@@ -533,6 +533,7 @@
   }
   function closeCard(quiet) {
     if (!viewer.on || viewer.busy) return;
+    if (hurry) hurry();
     const c = cards[viewer.i], k = viewer.card;
     viewer.on = false;
     map.pause(false);
@@ -562,6 +563,7 @@
   }
   function go(i, dx) {
     if (i < 0 || i >= cards.length || i === viewer.i || viewer.busy) return;
+    if (hurry) hurry();
     const old = viewer.card, dir = i > viewer.i ? 1 : -1;
     Object.assign(viewer, { i, turned: false, real: false });
     const k = (viewer.card = build(cards[i]));
@@ -582,9 +584,11 @@
     address(cards[i].id, false);
     near(i);
   }
+  let hurry = null; // makes a running photo effect finish at once, so that no tap is lost
   function turn() {
     const k = viewer.card;
     if (!k || viewer.busy) return;
+    if (hurry) hurry();
     viewer.turned = !viewer.turned;
     k.inner.classList.toggle("turned", viewer.turned);
     k.front.setAttribute("aria-hidden", String(viewer.turned));
@@ -594,15 +598,18 @@
 
   /* the drawing falls apart into squares and comes back as the photo */
   async function reveal() {
-    const k = viewer.card;
+    const k = viewer.card, turned = viewer.turned;
     if (!k || !k.photo || viewer.busy) return;
-    viewer.busy = true;
-    if (viewer.turned) {
-      viewer.busy = false;
-      turn();
-      viewer.busy = true;
-      await wait(520);
-    }
+    if (hurry) return hurry();
+    if (turned) turn();
+    let skip = false, done = () => {};
+    const mine = (hurry = () => {
+      skip = true;
+      hurry = null;
+      done();
+    });
+    if (turned) await Promise.race([wait(520), new Promise((ok) => (done = ok))]);
+    if (viewer.card !== k || !viewer.on) return;
     const to = !viewer.real, pw = k.aw * k.s, ph = k.ah * k.s, q = dpr();
     viewer.real = to;
     buttons();
@@ -617,7 +624,7 @@
     if (calm.matches) {
       if (to) photo();
       else if (img) img.remove();
-      viewer.busy = false;
+      hurry = null;
       return;
     }
     const fx = make("canvas");
@@ -651,9 +658,11 @@
     paint(to ? 0 : 1);
     k.front.append(fx);
     if (img) img.remove();
-    await new Promise((ok) => {
+    if (!skip) await new Promise((ok) => {
+      done = ok;
       const t0 = performance.now(), ms = to ? 1050 : 760;
       const run = (now) => {
+        if (skip) return;
         const p = Math.min(1, (now - t0) / ms);
         paint(to ? p : 1 - p);
         if (p < 1) requestAnimationFrame(run);
@@ -668,7 +677,7 @@
       } catch (_) {}
     }
     fx.remove();
-    viewer.busy = false;
+    if (hurry === mine) hurry = null;
   }
 
   /* pull the card aside with a finger */

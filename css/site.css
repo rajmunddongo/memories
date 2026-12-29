@@ -229,6 +229,7 @@ canvas.px { display: block; flex: none; }
 .compact .acts { padding-top: 3px; }
 .near .stop-btn b { top: 54px; visibility: hidden; }
 .near .stop-btn[aria-current="true"] b, .near span.stop-btn b { visibility: visible; }
+.near span.stop-btn b { margin-left: 24px; }
 @media (max-width: 380px) {
   .acts .btn svg { display: none; }
   .v-nav .btn { font-size: 25px; gap: 7px; padding: 0 5px 3px; }
