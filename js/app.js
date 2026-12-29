@@ -55,13 +55,8 @@
   const tr = (o) => (o ? o[lang] || o.en : "");
   const LOCALE = { en: "en-GB", hu: "hu-HU" };
   const day = (s) => new Date(s + "T12:00:00Z");
-  function date(s, how, until) {
-    const f = new Intl.DateTimeFormat(LOCALE[lang], { timeZone: "UTC", ...how });
-    if (until && f.formatRange) return f.formatRange(day(s), day(until));
-    return f.format(day(s));
-  }
-  const MONTH = { month: "long", year: "numeric" }, FULL = { day: "numeric", month: "long", year: "numeric" };
-  const when = (c) => (c.until ? date(c.date, { day: "numeric", month: "long", year: "numeric" }, c.until) : date(c.date, MONTH));
+  /* only the passport shows dates; postcards use theirs for the order alone */
+  const date = (s) => new Intl.DateTimeFormat(LOCALE[lang], { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(day(s));
   function placeOf(c) {
     const [name, ...rest] = tr(c.place).split(",");
     return { name: name.trim(), rest: rest.join(",").trim() };
@@ -196,7 +191,7 @@
   function thumb(c, w, h) {
     const b = make("button", "thumb"), i = make("img"), q = dpr();
     b.type = "button";
-    b.setAttribute("aria-label", placeOf(c).name + ", " + date(c.date, FULL));
+    b.setAttribute("aria-label", tr(c.place));
     b.style.width = w + 6 + "px";
     b.style.height = h + 6 + "px";
     const aw = c.upright ? 96 : 128, ah = c.upright ? 128 : 96, k = Math.ceil(Math.max(w / aw, h / ah) * q - 0.01) / q;
@@ -248,7 +243,7 @@
     const TW = small() ? 96 : 108, TH = small() ? 72 : 81;
     p.classList.toggle("closable", q.kind !== "latest");
     if (q.kind === "latest") {
-      row.append(thumb(latest, TW, TH), words(say("latest"), placeOf(latest).name, when(latest)));
+      row.append(thumb(latest, TW, TH), words(say("latest"), placeOf(latest).name, placeOf(latest).rest));
       parts.push(button(say("open"), "gold", () => openCard(cards.length - 1)));
     } else if (q.kind === "landmark") {
       const l = landmark(q.id), c = country(l.country), here = cards.filter((k) => k.landmark === q.id);
@@ -258,7 +253,7 @@
         here.forEach((k) => t.append(thumb(k, w, Math.round(w * 0.75))));
         parts.push(t);
       } else if (here.length) {
-        row.append(thumb(here[0], TW, TH), words(tr(c.name), tr(l.name), when(here[0]), c.map));
+        row.append(thumb(here[0], TW, TH), words(tr(c.name), tr(l.name), "", c.map));
         parts.push(button(say("open"), "gold", () => openCard(cards.indexOf(here[0]))));
       } else row.append(words(tr(c.name), tr(l.name), say("noPhoto"), c.map));
     } else if (q.kind === "flag") {
@@ -278,7 +273,7 @@
       row.append(s, words(say("next"), regionName(q.name, q.code), say("notYet")));
     } else if (q.kind === "cruise") {
       const c = cards.find((x) => x.landmark === q.id), stops = D.cruise.stops, s = stops[q.day];
-      row.append(thumb(c, TW, TH), words(when(c), D.cruise.name, ""));
+      row.append(thumb(c, TW, TH), words(placeOf(c).rest, D.cruise.name, ""));
       const steps = make("div", "days"), prev = button("", "", () => goDay(q.day - 1)), next = button("", "", () => goDay(q.day + 1)), mid = make("p", "stop");
       prev.append(icon("left"));
       next.append(icon("right"));
@@ -286,9 +281,7 @@
       next.setAttribute("aria-label", say("nextDay"));
       prev.disabled = q.day === 0;
       next.disabled = q.day === stops.length - 1;
-      const d = day(D.cruise.from);
-      d.setUTCDate(d.getUTCDate() + q.day);
-      mid.append(make("small", "", say("day", q.day + 1) + ", " + new Intl.DateTimeFormat(LOCALE[lang], { weekday: "long", timeZone: "UTC" }).format(d)), make("span", "", tr(s.name)));
+      mid.append(make("small", "", say("day", q.day + 1)), make("span", "", tr(s.name)));
       steps.append(prev, mid, next);
       parts.push(steps, button(say("open"), "gold", () => openCard(cards.indexOf(c))));
     }
@@ -415,12 +408,6 @@
     wave.style.width = 65 * p + "px";
     wave.style.height = 35 * p + "px";
     mark.append(wave);
-    const d = day(c.date), roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"][d.getUTCMonth()];
-    [d.getUTCDate() + " " + roman, d.getUTCFullYear()].forEach((t, i) => {
-      const q = make("span", "", t);
-      q.style.cssText = `width:${35 * p}px;font-size:${Math.max(12, Math.round(9.4 * p))}px;top:${(9.2 + i * 8) * p}px`;
-      mark.append(q);
-    });
     const gift = map.sprite(sprite, crisp(s * (c.upright ? 0.9 : 1)));
     if (gift) gift.classList.add("souvenir");
     back.append(split, msg, stamp, mark);
@@ -447,7 +434,7 @@
   function heading() {
     const c = cards[viewer.i], p = placeOf(c);
     $("v-title").textContent = p.name;
-    $("v-sub").textContent = c.until ? when(c) : (p.rest ? p.rest + ", " : "") + when(c);
+    $("v-sub").textContent = p.rest;
     const sub = $("v-sub"), beside = viewer.beside; // on a wide screen the title stands next to the card
     const line = $("v-title").parentElement.getBoundingClientRect().width, tight = $("viewer").classList.contains("compact") && window.innerHeight > window.innerWidth;
     const box = beside ? (window.innerWidth - (c.upright ? 104 : 136) * scale(c)) / 2 - 75 : tight ? line - 93 : line;
@@ -726,24 +713,16 @@
     s.style.width = (cards.length + BEFORE * 2 + 8) * sw + "px";
     $("lane").setAttribute("role", "group");
     $("lane").setAttribute("aria-label", say("path"));
-    let year = "";
     cards.forEach((c, i) => {
-      const y = c.date.slice(0, 4), b = make("button", "stop-btn");
-      if (y !== year) {
-        const m = make("span", "milestone", y);
-        m.style.left = (i + BEFORE) * sw - 7 + "px";
-        m.style.top = laneY(i - 0.5) * k - (k === 3 ? 54 : 48) + "px";
-        bits.push(m);
-        year = y;
-      }
+      const b = make("button", "stop-btn");
       b.type = "button";
       b.style.left = (i + BEFORE) * sw + "px";
       b.style.top = laneY(i) * k - 36 + "px";
       const off = map.sprite("stop", k), on = map.sprite("stop-on", k);
       if (off) (off.classList.add("off"), (off.style.marginTop = -0.5 * k + "px"));
       if (on) (on.classList.add("on"), (on.style.marginTop = -1.5 * k + "px"));
-      b.append(...[off, on].filter(Boolean), make("b", "", date(c.date, { day: "numeric", month: "short" })));
-      b.setAttribute("aria-label", placeOf(c).name + ", " + date(c.date, FULL));
+      b.append(...[off, on].filter(Boolean), make("b", "", placeOf(c).name));
+      b.setAttribute("aria-label", tr(c.place));
       b.onclick = () => go(i);
       bits.push(b);
     });
@@ -759,8 +738,18 @@
     s.replaceChildren(...bits);
     here();
   }
+  /* marks the current stop. Its name always shows, the others wherever they fit next to it */
   function here() {
-    [...$("strip").querySelectorAll("button.stop-btn")].forEach((b, i) => (i === viewer.i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+    const stops = [...$("strip").querySelectorAll(".stop-btn")], names = stops.map((b) => b.querySelector("b"));
+    stops.forEach((b, i) => (i === viewer.i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+    const half = names.map((n) => n.offsetWidth / 2), x = (i) => i * 26 * viewer.k;
+    names[viewer.i].style.visibility = "";
+    for (const way of [-1, 1])
+      for (let i = viewer.i + way, last = viewer.i; names[i]; i += way) {
+        const fits = Math.abs(x(i) - x(last)) > half[i] + half[last] + 6;
+        names[i].style.visibility = fits ? "" : "hidden";
+        if (fits) last = i;
+      }
   }
   function walker(look, f) {
     const w = $("walker"), key = look + viewer.k;
@@ -825,7 +814,7 @@
     h.id = "p-title";
     me.append(h, who);
     const more = make("dl", "more"), stamps = list.filter((x) => x.d);
-    [[say("home"), tr(D.home.name)], [say("first"), stamps.length ? date(stamps[0].d, FULL) : ""], [say("last"), stamps.length ? date(stamps[stamps.length - 1].d, FULL) : ""]].forEach(([a, b]) => {
+    [[say("home"), tr(D.home.name)], [say("first"), stamps.length ? date(stamps[0].d) : ""], [say("last"), stamps.length ? date(stamps[stamps.length - 1].d) : ""]].forEach(([a, b]) => {
       if (!b) return;
       const w = make("div");
       w.append(make("dt", "", a), make("dd", "", b));

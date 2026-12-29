@@ -3,6 +3,7 @@
  * at          longitude, latitude
  * picture     the front of the postcard: img/postcards/<id>.png, 128 x 96 pixels (upright: 96 x 128)
  * text        what is written on the back
+ * date        puts the postcards in order and dates the passport stamp; the postcard itself does not show it
  * photo       optional: the original photo, shown by the "See the photo" button
  * focus       optional: which part a small preview shows, 0 to 1 from the left and from the top
  *
@@ -76,7 +77,7 @@ window.MEMORIES = {
     {
       id: "paris", landmark: "paris", date: "2023-01-14", upright: true, photo: "photos/paris.jpg", focus: [0.5, 0.28],
       place: { en: "Paris, France", hu: "Párizs, Franciaország" },
-      text: { en: "The Panthéon on a rainy Saturday.", hu: "A Panthéon egy esős szombaton." },
+      text: { en: "The Panthéon in the rain.", hu: "A Panthéon esőben." },
       alt: { en: "A wet street leading to the dome of the Panthéon", hu: "Esős utca, a végén a Panthéon kupolája" },
     },
     {
@@ -94,7 +95,7 @@ window.MEMORIES = {
     {
       id: "tenerife", landmark: "tenerife", date: "2024-01-26", upright: false, photo: "photos/tenerife.jpg",
       place: { en: "Tenerife, Spain", hu: "Tenerife, Spanyolország" },
-      text: { en: "Palm trees and red flowers, in January.", hu: "Pálmák és piros virágok, januárban." },
+      text: { en: "Palm trees and red flowers along the road.", hu: "Pálmák és piros virágok az út mentén." },
       alt: { en: "A road lined with palm trees and red flowers", hu: "Pálmafás út piros virágokkal" },
     },
     {
@@ -104,8 +105,8 @@ window.MEMORIES = {
       alt: { en: "A city street with glass towers and a red bus", hu: "Városi utca üvegtornyokkal és egy piros busszal" },
     },
     {
-      id: "cruise", landmark: "cruise", date: "2024-06-24", until: "2024-07-01", upright: false,
-      place: { en: "MSC Musica", hu: "MSC Musica" },
+      id: "cruise", landmark: "cruise", date: "2024-06-24", upright: false,
+      place: { en: "MSC Musica, Mediterranean Sea", hu: "MSC Musica, Földközi-tenger" },
       text: {
         en: "Rome, Genoa, Cannes, Barcelona, Ibiza, a day at sea, Cagliari, and back to Rome.",
         hu: "Róma, Genova, Cannes, Barcelona, Ibiza, egy nap a tengeren, Cagliari, és vissza Rómába.",

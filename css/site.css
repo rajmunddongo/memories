@@ -148,7 +148,6 @@ canvas.px { display: block; flex: none; }
 .postage { position: absolute; right: 15px; top: 15px; display: block; }
 .mark { position: absolute; }
 .mark img { display: block; mix-blend-mode: multiply; }
-.mark span { position: absolute; left: 0; width: 100%; text-align: center; color: #33407f; font-family: "Jersey 10", sans-serif; line-height: 1; }
 .souvenir { position: absolute; right: 18px; bottom: 15px; }
 
 .acts { display: flex; justify-content: center; gap: 15px; padding: 9px 0 0; }
@@ -166,8 +165,6 @@ canvas.px { display: block; flex: none; }
 .stop-btn[aria-current="true"] canvas.off { display: none; }
 .stop-btn b { position: absolute; top: 60px; padding: 0 6px 1px; font-weight: 400; font-size: 22px; line-height: 24px; white-space: nowrap; color: var(--ink); }
 .stop-btn[aria-current="true"] b { background: var(--ink); color: var(--cream); }
-.milestone { position: absolute; padding: 0 6px 2px; background: #f6e0b0; font-size: 21px; line-height: 20px; box-shadow: 0 -3px 0 0 #7c4b35, 0 3px 0 0 #7c4b35, -3px 0 0 0 #7c4b35, 3px 0 0 0 #7c4b35; transform: translateX(-50%); }
-.milestone::after { content: ""; position: absolute; left: calc(50% - 2px); top: calc(100% + 3px); width: 3px; height: 9px; background: #7c4b35; }
 .walker { position: absolute; left: 50%; top: 0; z-index: 2; pointer-events: none; }
 .walker canvas { position: absolute; transform: translate(-50%, -100%); display: none; }
 .walker canvas.now { display: block; }
@@ -227,9 +224,7 @@ canvas.px { display: block; flex: none; }
 .compact .v-line .lang { position: absolute; right: 0; top: 0; }
 .compact .v-line .count { font-size: 25px; line-height: 24px; }
 .compact .acts { padding-top: 3px; }
-.near .stop-btn b { top: 54px; visibility: hidden; }
-.near .stop-btn[aria-current="true"] b, .near span.stop-btn b { visibility: visible; }
-.near span.stop-btn b { margin-left: 24px; }
+.near .stop-btn b { top: 54px; }
 @media (max-width: 380px) {
   .acts .btn svg { display: none; }
   .v-nav .btn { font-size: 25px; gap: 7px; padding: 0 5px 3px; }

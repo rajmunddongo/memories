@@ -112,6 +112,11 @@ def postmark():
         for x in range(int(c + math.sqrt(max(0, c * c - (y0 - c) ** 2))) + 1, d + waves):
             p.dot(x, round(y0 + 1.4 * math.sin((x - d) * .62)), ink)
     p.a[(p.a[..., 3] > 0) & (noise2(d, d + waves, 3, 3, 9) < .15), 3] = 0
+    x, y = xx - c, yy - c                          # a compass in the middle
+    rose = (np.abs(x) / 10.5) ** .62 + (np.abs(y) / 10.5) ** .62 <= 1
+    inner = (np.abs(x) / 8.6) ** .62 + (np.abs(y) / 8.6) ** .62 <= 1
+    dark = np.floor((np.arctan2(y, x) + math.pi) / (math.pi / 4)) % 2 == 0
+    p.fill(rose & (dark | ~inner), ink)
     return p
 
 
