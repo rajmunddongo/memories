@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Memories</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A little pixel world with a postcard from the places I have been.">
+<meta name="theme-color" content="#1c5f86">
+<meta name="color-scheme" content="light only">
+<link rel="icon" type="image/png" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+
+<main id="map" aria-label="Map">
+  <p class="tag" id="tag" hidden></p>
+  <p class="tag soft" id="tag-hover" hidden></p>
+</main>
+
+<div id="ui">
+  <header class="top">
+    <h1 class="title" id="title">Memories</h1>
+    <p class="count" id="count" aria-live="off"></p>
+  </header>
+
+  <div class="tools">
+    <div class="lang box" role="group" aria-label="Language">
+      <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+      <button type="button" data-lang="hu" lang="hu" aria-label="Magyar">HU</button>
+    </div>
+    <button type="button" class="tool box" id="passport-open"></button>
+    <button type="button" class="tool box" id="night"></button>
+    <div class="zoom box">
+      <button type="button" id="zoom-in"></button>
+      <button type="button" id="zoom-out"></button>
+    </div>
+  </div>
+
+  <section class="panel box" id="panel" aria-live="polite" hidden></section>
+
+  <nav class="places" id="places"></nav>
+</div>
+
+<section id="viewer" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="v-title" hidden>
+  <div class="sea" aria-hidden="true"></div>
+  <div class="lane" id="lane"><div class="strip" id="strip"></div><div class="walker" id="walker" aria-hidden="true"></div></div>
+  <header class="v-top">
+    <h2 class="title" id="v-title"></h2>
+    <div class="v-line">
+      <p class="count" id="v-sub"></p>
+      <div class="lang box" role="group" aria-label="Language">
+        <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+        <button type="button" data-lang="hu" lang="hu" aria-label="Magyar">HU</button>
+      </div>
+    </div>
+  </header>
+  <div class="stage" id="stage">
+    <div class="deck" id="deck">
+      <div class="under two" aria-hidden="true"></div>
+      <div class="under one" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div class="acts">
+    <button type="button" class="btn gold" id="turn"></button>
+    <button type="button" class="btn" id="photo" hidden></button>
+  </div>
+  <nav class="v-nav" id="v-nav">
+    <button type="button" class="btn" id="older"></button>
+    <button type="button" class="btn" id="to-map"></button>
+    <button type="button" class="btn" id="newer"></button>
+  </nav>
+</section>
+
+<section id="passport" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="p-title" hidden>
+  <div class="book" id="book">
+    <div class="pages" id="pages" tabindex="0"></div>
+    <div class="cover" id="cover" aria-hidden="true"></div>
+  </div>
+  <div class="p-nav">
+    <button type="button" class="btn" id="p-prev"></button>
+    <button type="button" class="btn gold" id="p-close"></button>
+    <button type="button" class="btn" id="p-next"></button>
+  </div>
+</section>
+
+<noscript><p class="nojs">This little world needs JavaScript to come alive.</p></noscript>
+
+<script src="js/world.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/places.js"></script>
+<script src="js/map.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

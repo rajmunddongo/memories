@@ -1,0 +1,4 @@
+numpy
+scipy
+pillow
+pillow-heif  # only to read iPhone photos
