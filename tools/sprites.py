@@ -862,8 +862,8 @@ def pin():
 
 
 def badge():
-    """little postcard that floats over places with photos"""
-    return art(["WWWWWWWWWW", "WBBCCWWRRW", "WBCCCWWRRW", "WEELEWWWWW", "WEEEEWMMMW", "WWWWWWWWWW"])
+    """little postcard that floats over places with photos: as small as it can be, the landmarks matter more"""
+    return art(["WWWWWW", "WCCWRW", "WEEWWW", "WWWWWW"])
 
 
 def glass():

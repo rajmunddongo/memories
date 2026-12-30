@@ -792,9 +792,9 @@
       const house = m.kind === "home"; // the smoke over it does not count
       if ((!m.cards && !m.door) || m.pop < 1 || selected === m) return;
       const fresh = unread && unread.has(m.id), hop = fresh && !reduced ? [0, 1, 2, 1, 0, 0, 0, 0][Math.floor(t / 130 + m.x) % 8] : 0;
-      const x = Math.round(m.x - ix - (house && m.cards ? 14 : 6)), y = Math.round(m.y - iy - m.h - 9 - hop + (m === ship ? 0 : house ? 7 : 1));
+      const [, , w, h] = S.badge, x = Math.round(m.x - ix - (house && m.cards ? w + 2 : w / 2)), y = Math.round(m.y - iy - m.h - 9 - hop + (m === ship ? 0 : house ? 7 : 1));
       if (m.door) spr("glass", house ? m.x - ix - (m.cards ? 0 : 6) : m.x - ix + m.w / 2 - 15, house ? y - 3 : y); // a whole map behind it
-      for (let i = Math.min(3, m.cards) - 1; i >= 0; i--) spr("badge", x + i * 2, y - i * 2);
+      for (let i = Math.min(3, m.cards) - 1; i >= 0; i--) spr("badge", x + i * 2, y + 8 - h - i * 2);
     }
     function drawCursor(m, ix, iy, t) {
       const k = reduced ? 0 : Math.floor(t / 380) % 2, x0 = Math.round(m.x - ix - (m.kind === "flag" ? 5 : m.w / 2 + 3)) - k, y0 = Math.round(m.y - iy - m.h - 2) - k;
