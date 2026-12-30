@@ -225,6 +225,31 @@ VILLAGES = [["......k......", "......w......", ".rrr.kwk.rrr.", "rrrRRwwsrrrRR",
 FIELD = [["abababababab", "abababababab", "abababababab", "abababababab", "abababababab", "abababababab"], ["aaaaaaaaaaaa", "bbbbbbbbbbbb", "aaaaaaaaaaaa", "bbbbbbbbbbbb", "aaaaaaaaaaaa", "bbbbbbbbbbbb"]]
 
 
+def slab(p, home, river, cold, grass, falls):
+    """The edge of the land: earth below it, a dark line around it, a shadow on whatever lies next to it. falls: where rivers leave."""
+    h, w = home.shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    p.fill(home & (nd.distance_transform_edt(home) < 1.5) & ~river, "#f4f8fd" if cold else grass)
+    below = np.zeros((h, w), int)
+    for k in range(CLIFF, 0, -1):
+        below[np.roll(home, k, 0) & ~home] = k
+    shadow = nd.shift(home.astype(float), (CLIFF + 4, 3), order=0) > .5
+    p.fill(shadow & ~home, p.a[..., :3].astype(float) * .68)
+    earth = {1: "#eccb8d", 2: "#d3a565", 3: "#b98650", 4: "#9b6b43", 5: "#7b5239"}
+    fall, near = np.zeros((h, w), bool), np.zeros((h, w), bool)
+    for x, y in falls:
+        near |= np.hypot(xx - x, yy - y) < 14
+    for k, c in earth.items():
+        m = below == k
+        p.fill(m, c)
+        p.fill(m & ((xx.astype(int) * 7 + k * 3) % 11 < 2) & (k > 1), earth[min(5, k + 1)])
+        fall |= m & np.roll(home & river, k, 0) & near
+    p.fill(fall, np.where((xx + yy)[..., None] % 3 < 1, rgb3("#eefaff"), rgb3("#8fd0ea")))
+    solid = home | (below > 0)
+    p.fill(nd.binary_dilation(solid) & ~solid, "#1c2040")
+    return below, shadow, solid
+
+
 def draw(season, g, clear=()):
     """clear: boxes (x, y, half width, height) of what will stand on the map."""
     C, own, rng = SEASONS[season], np.random.default_rng(5), np.random.default_rng(23)
@@ -287,26 +312,7 @@ def draw(season, g, clear=()):
     bank = land & nd.binary_dilation(big)
     p.fill(bank, p.a[..., :3].astype(float) * (np.array([.86, .9, .95]) if cold else .84))
 
-    # the edge of the slab: earth below it, a dark line around it, a shadow on the neighbours
-    p.fill(home & (nd.distance_transform_edt(home) < 1.5) & ~river, "#f4f8fd" if cold else C["lush"][3])
-    below = np.zeros((H, W), int)
-    for k in range(CLIFF, 0, -1):
-        below[np.roll(home, k, 0) & ~home] = k
-    shadow = nd.shift(home.astype(float), (CLIFF + 4, 3), order=0) > .5
-    p.fill(shadow & ~home, p.a[..., :3].astype(float) * .68)
-    earth = {1: "#eccb8d", 2: "#d3a565", 3: "#b98650", 4: "#9b6b43", 5: "#7b5239"}
-    fall, falls = np.zeros((H, W), bool), np.zeros((H, W), bool)
-    for lo, la in ((18.85, 45.92), (20.2, 46.13)):           # the Danube and the Tisza leave
-        x, y = xy(lo, la)
-        falls |= np.hypot(xx - x, yy - y) < 14
-    for k, c in earth.items():
-        m = below == k
-        p.fill(m, c)
-        p.fill(m & ((xx.astype(int) * 7 + k * 3) % 11 < 2) & (k > 1), earth[min(5, k + 1)])
-        fall |= m & np.roll(home & river, k, 0) & falls
-    p.fill(fall, np.where((xx + yy)[..., None] % 3 < 1, rgb3("#eefaff"), rgb3("#8fd0ea")))
-    solid = home | (below > 0)
-    p.fill(nd.binary_dilation(solid) & ~solid, "#1c2040")
+    below, shadow, solid = slab(p, home, river, cold, C["lush"][3], [xy(18.85, 45.92), xy(20.2, 46.13)])      # the Danube and the Tisza leave
 
     busy = lake | nd.binary_dilation(river & home, iterations=2) | ~home
     for x, y, half, tall in clear:

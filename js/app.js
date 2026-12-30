@@ -1,4 +1,4 @@
-/* The page around the maps: panel, postcards, path, passport, languages, the way to Hungary and back. */
+/* The page around the maps: panel, postcards, path, passport, languages, the way to Hungary and Budapest and back. */
 (function () {
   "use strict";
 
@@ -6,9 +6,18 @@
   const YEAR = window.SEASONS;
   const cards = D.postcards.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); // the same day: as listed
   const country = (id) => D.countries.find((c) => c.id === id);
-  const towns = D.hungary || [], town = (id) => towns.some((l) => l.id === id); // those stand on the map of Hungary
-  const landmark = (id) => D.landmarks.find((l) => l.id === id) || towns.find((l) => l.id === id);
-  for (const l of towns) if (!window.HUNGARY || !window.HUNGARY.sprites[l.sprite]) l.sprite = "church"; // until somebody draws it something of its own
+  /* The maps lie inside each other: Hungary behind the house, Budapest behind its Parliament.
+   * door: the marker on the map around it that opens it; at: where that map comes down; close: how much closer it is; notes: where the browser keeps what was found */
+  const LEVELS = [
+    { id: "", places: D.landmarks },
+    { id: "hungary", name: D.home.name, places: D.hungary, land: window.HUNGARY, jokes: window.MAGYAR, door: "home", at: [19.25, 47.12], close: 8, notes: "found" },
+    { id: "budapest", name: "Budapest", places: D.budapest, land: window.BUDAPEST, jokes: window.PESTI, door: "budapest", at: ((D.hungary || []).find((l) => l.id === "budapest") || {}).at, close: 9, notes: "found.budapest" },
+  ];
+  for (let k = 1; k < LEVELS.length; k++) if (!LEVELS[k].land || !(LEVELS[k].places || []).length || !LEVELS[k].at) LEVELS.length = k; // a map without places stays closed, and all behind it
+  const levelOf = (id) => Math.max(0, LEVELS.findIndex((q, k) => k && q.places.some((l) => l.id === id))); // on which map a place is
+  const town = (id) => levelOf(id) > 0;
+  const landmark = (id) => LEVELS.reduce((l, q) => l || q.places.find((o) => o.id === id), null);
+  for (const q of LEVELS.slice(1)) for (const l of q.places) if (!q.land.sprites[l.sprite]) l.sprite = "church"; // until somebody draws it something of its own
   const $ = (id) => document.getElementById(id);
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const wait = (ms) => new Promise((ok) => setTimeout(ok, calm.matches ? 0 : ms));
@@ -35,7 +44,7 @@
       title: "Memories", count: (n) => (n === 1 ? "1 country so far" : n + " countries so far"),
       latest: "Latest postcard", open: "Open the postcard", postcards: (n) => (n === 1 ? "1 postcard" : n + " postcards"),
       noPhoto: "No postcard from here yet", notYet: "I haven't been here yet", home: "Home", back: "The big map",
-      found: (n, all) => "Found: " + n + " of " + all, allFound: "That's all of them! You're an honorary Hungarian now.",
+      found: (n, all) => "Found: " + n + " of " + all, allFound: { hungary: "That's all of them! You're an honorary Hungarian now.", budapest: "That's all of them! Here are the keys to the city." },
       day: (i) => "Day " + i, atSea: "At sea", prevDay: "Previous day", nextDay: "Next day",
       turn: "Turn it over", turnBack: "Turn it back", photo: "See the photo", drawing: "See the pixels",
       older: "Older", map: "Map", newer: "Newer", next: "Where next?", path: "Postcards in order",
@@ -48,7 +57,7 @@
       title: "Emlékek", count: (n) => "Eddig " + n + " ország",
       latest: "Legújabb képeslap", open: "Képeslap megnyitása", postcards: (n) => n + " képeslap",
       noPhoto: "Innen még nincs képeslap", notYet: "Itt még nem jártam", home: "Itthon", back: "A nagy térkép",
-      found: (n, all) => "Megtalálva: " + n + " / " + all, allFound: "Mind megvan! Mostantól tiszteletbeli magyar vagy.",
+      found: (n, all) => "Megtalálva: " + n + " / " + all, allFound: { hungary: "Mind megvan! Mostantól tiszteletbeli magyar vagy.", budapest: "Mind megvan! Tessék, a város kulcsa." },
       day: (i) => i + ". nap", atSea: "Tengeren", prevDay: "Előző nap", nextDay: "Következő nap",
       turn: "Megfordítom", turnBack: "Megfordítom", photo: "Eredeti fotó", drawing: "Pixelkép",
       older: "Régebbi", map: "Térkép", newer: "Újabb", next: "Merre tovább?", path: "Képeslapok sorrendben",
@@ -134,30 +143,34 @@
     night: YEAR.days.fireworks, // they look best in the dark
     onPick: pick,
     onFind: find,
-    onBeyond: (way, where) => way > 0 && where === D.home.country && enter(),
+    onBeyond,
     onCount(n) {
       shown = n;
       count();
     },
     onMove: () => map === world && tags(),
   });
-  let map = world, hungary = null; // map: the one on show
-  const inland = () => map !== world;
-  const both = () => [world, hungary].filter(Boolean);
+  const maps = [world]; // the others are made as soon as somebody wants to see them
+  let map = world, level = 0; // the one on show
+  const inland = () => level > 0;
+  const every = () => maps.filter(Boolean);
+  function onBeyond(way, door) {
+    return way > 0 ? door && enter() : leave();
+  }
   const nothing = () => ({ kind: inland() ? "none" : "latest" }); // what there is to see while nothing is picked
-  const spotOf = (c) => (inland() || !town(c.landmark) ? c.landmark : "home"); // on the big map all of Hungary is one house
-  const drawing = (n, k) => both().reduce((d, m) => d || m.sprite(n, k), null);
+  const spotOf = (c) => (levelOf(c.landmark) > level ? LEVELS[level + 1].door : c.landmark); // on the big map all of Hungary is one house
+  const drawing = (n, k) => every().reduce((d, m) => d || m.sprite(n, k), null);
 
   const opened = new Set((notes.get("opened") || "").split(",").filter(Boolean));
   function unread() {
     const fresh = new Set(cards.filter((c) => !opened.has(c.id)).map((c) => c.landmark));
-    if (towns.length && (!notes.get("hungary") || towns.some((l) => fresh.has(l.id)))) fresh.add("home"); // also until somebody has been there
-    both().forEach((m) => m.unread(fresh));
+    for (let k = LEVELS.length - 1; k; k--) if (!notes.get(LEVELS[k].id) || LEVELS[k].places.some((l) => fresh.has(l.id))) fresh.add(LEVELS[k].door); // also until somebody has been there
+    every().forEach((m) => m.unread(fresh));
   }
   const latest = cards[cards.length - 1];
 
   function count() {
-    $("count").textContent = inland() ? say("found", found.size, hidden.length) : shown ? say("count", shown) : "\u00a0";
+    $("count").textContent = inland() ? say("found", eggs().found.size, eggs().all.length) : shown ? say("count", shown) : "\u00a0";
   }
   function nameOf(id) {
     if (id === "home") return tr(D.home.name);
@@ -184,9 +197,10 @@
     const b = $("bubble"), at = talk.who && !busy() && map.spot(talk.who), seen = at && at.x > -30 && at.x < window.innerWidth + 30 && at.y + at.h > 0 && at.y < window.innerHeight;
     b.hidden = !seen;
     if (seen) {
-      // clear of the title and of the buttons on the right
+      // clear of the title, of the buttons on the right and of the panel; and not over what is just happening
       const w = b.offsetWidth, h = b.offsetHeight, head = $("count").getBoundingClientRect(), tools = document.querySelector(".tools").getBoundingClientRect();
-      const below = at.y - h - 9 < head.bottom + 6 && at.x - w / 2 < Math.max(head.right, 330), y = below ? at.y + at.h + 9 : at.y - h - 9;
+      const below = talk.who.below || (at.y - h - 9 < head.bottom + 6 && at.x - w / 2 < Math.max(head.right, 330)), floor = $("panel").hidden || $("panel").offsetLeft + $("panel").offsetWidth < at.x ? 1e4 : $("panel").offsetTop + 3 - h;
+      const y = below ? Math.min(floor, at.y + at.h + 9) : at.y - h - 9;
       const room = (y < tools.bottom + 6 && y + h > tools.top - 6 ? tools.left - 6 : window.innerWidth) - 9, x = Math.round(Math.max(9, Math.min(room - w, at.x - w / 2)));
       b.classList.toggle("below", below);
       b.style.transform = `translate3d(${x}px,${Math.round(y)}px,0)`;
@@ -224,17 +238,25 @@
       label.timer = setTimeout(() => tell(null), 260);
     }, ms);
   }
-  /* and they are counted */
-  const hidden = (window.MAGYAR || { all: [] }).all, found = new Set((notes.get("found") || "").split(",").filter((id) => hidden.includes(id)));
+  /* and they are counted, on each map for itself */
+  const eggs = (k = level) => {
+    const q = LEVELS[k];
+    if (!q.found) {
+      q.all = q.jokes ? q.jokes.all : [];
+      q.found = new Set((notes.get(q.notes) || "").split(",").filter((id) => q.all.includes(id)));
+    }
+    return q;
+  };
   function discover(q) {
-    if (!inland() || found.has(q.id) || !hidden.includes(q.id)) return;
-    found.add(q.id);
-    notes.set("found", [...found].join(","));
+    const e = eggs();
+    if (!inland() || e.found.has(q.id) || !e.all.includes(q.id)) return;
+    e.found.add(q.id);
+    notes.set(e.notes, [...e.found].join(","));
     count();
     $("count").classList.remove("one-more");
     void $("count").offsetWidth;
     $("count").classList.add("one-more");
-    if (found.size === hidden.length) setTimeout(() => (map.celebrate("sparks"), speak(q, say("allFound"), 7000)), 2800);
+    if (e.found.size === e.all.length) setTimeout(() => (map.celebrate("sparks"), speak(q, say("allFound")[e.id], 7000)), 2800);
   }
   function find(q) {
     if (inland()) tell(q);
@@ -279,13 +301,17 @@
       if (choice.kind !== nothing().kind) choose(nothing(), true);
       return;
     }
-    if (hit.kind === "home") return enter();
-    if (hit.kind === "unvisited") return inland() ? leave(false, () => abroad(hit.name)) : choose({ kind: "unvisited", name: hit.name, code: hit.code });
+    if (hit.door) return enter();
+    if (hit.kind === "home") return;
+    if (hit.kind === "unvisited") return inland() ? leave(false, () => level || abroad(hit.name)) : choose({ kind: "unvisited", name: hit.name, code: hit.code });
+    const l = landmark(hit.id);
+    if (l && l.say) speak(hit.id, tr(l.say)); // the sights of Budapest have something to say
     if (choice.id === hit.id && hit.kind === "landmark") return openCard(cards.findIndex((c) => c.landmark === hit.id));
     choose({ kind: hit.kind, id: hit.id });
   }
-  /* somebody tapped a neighbour of Hungary */
+  /* somebody tapped a neighbour of Hungary (around Budapest there is only Hungary) */
   function abroad(name) {
+    if (!window.WORLD.names.includes(name)) return;
     const c = D.countries.find((q) => q.map === name), m = c && world.markers().find((q) => q.id === c.id || (landmark(q.id) || {}).country === c.id);
     if (m) pick(m);
     else choose({ kind: "unvisited", name, code: window.WORLD.codes[window.WORLD.names.indexOf(name)] });
@@ -386,7 +412,7 @@
         row.append(thumb(here[0], TW, TH), words(kind, tr(l.name), "", c.map));
         parts.push(button(say("open"), "gold", () => openCard(cards.indexOf(here[0]))));
       } else {
-        const s = make("span", "art"), k = town(q.id) && map.sprite(l.sprite, crisp(small() ? 1.5 : 2));
+        const s = make("span", "art"), d = town(q.id) && (LEVELS[level].land.sprites[l.sprite] || window.SPRITES[l.sprite]), k = d && map.sprite(l.sprite, crisp(Math.min(small() ? 1.5 : 2, TW / d[2])));
         if (k) (s.append(k), row.append(s));
         row.append(words(kind, tr(l.name), say("noPhoto"), c.map));
       }
@@ -491,7 +517,7 @@
   function insets() {
     const p = $("panel"), w = window.innerWidth, h = window.innerHeight, wide = p.offsetWidth < w * 0.6, right = p.offsetLeft + p.offsetWidth;
     const beside = wide && p.offsetHeight > h * 0.33 && right > w * 0.33; // the panel takes a real bite out of the left side
-    both().forEach((m) => m.insets({ top: Math.min(150, h * 0.2), bottom: p.hidden || wide ? 24 : h - p.offsetTop, left: beside ? right : 0, right: 0 }));
+    every().forEach((m) => m.insets({ top: Math.min(150, h * 0.2), bottom: p.hidden || wide ? 24 : h - p.offsetTop, left: beside ? right : 0, right: 0 }));
     const top = p.hidden ? h : p.offsetTop; // on a short screen the title makes way for the panel
     for (const e of [$("title"), $("count")]) e.style.visibility = e.getBoundingClientRect().bottom + 6 > top ? "hidden" : "";
   }
@@ -599,10 +625,11 @@
     back.setAttribute("aria-hidden", "true");
     k.msg = msg;
     const give = () => {
-      k.gift = drawing(sprite, crisp(s * (c.upright ? 0.9 : 1)));
+      const tall = (window.SPRITES[sprite] || (LEVELS[levelOf(c.landmark)].land || { sprites: {} }).sprites[sprite] || [])[3] || 1; // the sights of Budapest are larger than the others
+      k.gift = drawing(sprite, crisp(s * Math.min(c.upright ? 0.9 : 1, 40 / tall)));
       if (k.gift) (k.gift.classList.add("souvenir"), back.append(k.gift));
     };
-    if (town(c.landmark)) prepare().then(() => (give(), write(k)), () => {}); // the drawings of the towns come with their map
+    if (town(c.landmark)) prepare(levelOf(c.landmark)).then(() => (give(), write(k)), () => {}); // the drawings of the towns come with their map
     else give();
     return k;
   }
@@ -713,8 +740,8 @@
     if (hurry) hurry();
     const c = cards[viewer.i], k = viewer.card;
     viewer.on = false;
-    const other = inland() ? world : hungary;
-    if (!quiet && town(c.landmark) !== inland() && other && other.awake) swap(other); // underneath lies the map this postcard belongs to
+    const own = levelOf(c.landmark);
+    if (!quiet && own !== level && maps[own] && maps[own].awake) swap(own); // underneath lies the map this postcard belongs to
     map.pause(false);
     const here = spotOf(c) === "home" ? "latest" : landmark(c.landmark) ? "landmark" : "cruise";
     if (choice.kind !== "latest" || c !== latest) {
@@ -1115,7 +1142,7 @@
     map.pause(false);
     if (viewer.back && viewer.back.isConnected) viewer.back.focus({ preventScroll: true });
     if (c && c.id) {
-      if (inland()) (swap(world), address(false));
+      if (inland()) (swap(0), address(false));
       const spot = map.markers().find((m) => m.id === c.id) || map.markers().find((m) => (landmark(m.id) || {}).country === c.id);
       if (spot) choose({ kind: spot.kind, id: spot.id });
     }
@@ -1369,26 +1396,28 @@
     iris(false).onfinish = end;
   }
 
-  /* ------------------------------------------------------------------ Hungary, behind the house */
+  /* ------------------------------------------------------------------ from one map into the next */
   let moving = false;
   const beat = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  /* the second map is made as soon as somebody wants to see it */
-  function prepare() {
-    if (!window.HUNGARY) return Promise.reject(new Error("There is no map of Hungary"));
-    if (!hungary) {
-      const m = (hungary = window.createMap($("map"), { hungary: true, reduced: calm.matches, night, season: world.season(), onPick: pick, onFind: find, onBeyond: (way) => way < 0 && leave(), onMove: () => map === m && tags() }));
+  /* a map is made as soon as somebody wants to see it */
+  function prepare(k) {
+    if (!LEVELS[k]) return Promise.reject(new Error("There is no such map"));
+    if (!k) return Promise.resolve();
+    if (!maps[k]) {
+      const m = (maps[k] = window.createMap($("map"), { land: LEVELS[k].id, reduced: calm.matches, night, season: map.season(), onPick: pick, onFind: find, onBeyond, onMove: () => map === m && tags() }));
       m.canvas.hidden = true;
       m.there = m.ready.then(
         () => (m.start({}), m.pause(true), (m.awake = true), unread(), insets()),
-        (e) => (m.canvas.remove(), (hungary = null), Promise.reject(e))
+        (e) => (m.canvas.remove(), delete maps[k], Promise.reject(e))
       );
     }
-    return hungary.there;
+    return maps[k].there;
   }
-  /* the other map, all at once */
-  function swap(to, flying) {
-    const from = map;
+  /* another map, all at once */
+  function swap(k, flying) {
+    const from = map, to = maps[k];
     map = to;
+    level = k;
     if (!flying) (to.season(from.season(), true), to.home());
     from.select(null);
     from.canvas.hidden = true;
@@ -1399,25 +1428,26 @@
     tell(null);
     choice = nothing();
     $("back").hidden = $("pack").hidden = !inland();
-    if (inland()) notes.set("hungary", "1");
+    if (inland()) notes.set(LEVELS[k].id, "1");
     unread();
     language(); // another title, other places
     panel(true);
   }
-  /* Down from the big map: the camera falls on the house until every pixel is a large square, and out of the squares comes Hungary. */
-  function enter(quiet) {
-    if (inland() || moving || !towns.length) return false;
+  /* One map further in: the camera falls on the house (or on the Parliament) until every pixel is a large square, and out of the squares comes Hungary (or Budapest). */
+  function enter(quiet, then) {
+    const k = level + 1, L = LEVELS[k];
+    if (!L || moving) return false;
     moving = true;
     choose({ kind: "none" }, true); // the panel makes room
-    const here = prepare(), m = hungary, near = m.height() * (window.HUNGARY.scale / window.WORLD.scale), p = $("pack"), at = world.screen("home");
+    const up = map, here = prepare(k), m = maps[k], p = $("pack"), at = up.screen(L.door), first = p.hidden;
     p.hidden = false;
-    if (!calm.matches && at) {
+    if (first && !calm.matches && at) {
       // the backpack leaves the house: where that is, stays between us
       const b = p.getBoundingClientRect(), dx = at.x - b.left - b.width / 2, dy = at.y - b.top - b.height / 2;
       p.animate([{ transform: `translate(${dx}px,${dy}px) scale(.3)` }, { transform: `translate(${dx * 0.55}px,${dy * 0.55 - 110}px) scale(.8) rotate(-12deg)`, offset: 0.45 }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(.4,.1,.5,1)" });
     }
-    Promise.all([here, calm.matches ? null : new Promise((ok) => world.dive(m.middle, near, 1150, ok))])
-      .then(() => m.season(world.season(), true))
+    Promise.all([here, calm.matches ? null : new Promise((ok) => up.dive(L.at, m.height() * L.close, 1150, ok))])
+      .then(() => m.season(up.season(), true))
       .then(async () => {
         m.home();
         if (!calm.matches) {
@@ -1426,45 +1456,53 @@
           m.pause(false);
           await m.canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: "steps(4)" }).finished;
         }
-        if (!quiet) address("hungary", true);
-        swap(m, true);
+        if (!quiet) address(L.id, true);
+        swap(k, true);
         if (!calm.matches) for (const n of [4, 2, 1]) (await beat(90), m.squares(n));
         moving = false;
+        if (then) then();
       })
       .catch(() => {
         moving = false;
-        p.hidden = true;
-        world.home();
-        choose({ kind: "latest" }, true);
+        p.hidden = first;
+        up.home();
+        choose(nothing(), true);
       });
     return true;
   }
   function leave(quiet, then) {
+    const k = level - 1, L = LEVELS[level];
     if (!inland() || moving) return false;
     moving = true;
-    const m = map, near = m.height() * (window.HUNGARY.scale / window.WORLD.scale);
+    const m = map, near = m.height() * L.close;
     choose({ kind: "none" }, true);
-    Promise.all([world.season(m.season(), true), calm.matches ? null : new Promise((ok) => m.home(420, ok))]).then(async () => {
-      if (calm.matches) world.home();
+    Promise.all([prepare(k).then(() => maps[k].season(m.season(), true)), calm.matches ? null : new Promise((ok) => m.home(420, ok))]).then(async () => {
+      const up = maps[k];
+      if (calm.matches) up.home();
       else {
         for (const n of [2, 4, 8]) (m.squares(n), await beat(80));
-        world.canvas.hidden = false;
-        world.pause(false);
-        world.rise(m.middle, near, 1100);
+        up.canvas.hidden = false;
+        up.pause(false);
+        up.rise(L.at, near, 1100);
         await m.canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: "steps(4)" }).finished;
         m.squares(1);
       }
-      swap(world, true);
+      swap(k, true);
       if (!quiet) address("", false);
       moving = false;
       if (then) then();
-    });
+    }, () => (moving = false));
     return true;
   }
+  /* through all the maps in between */
+  function goTo(k, quiet) {
+    if (k > level) enter(quiet, () => goTo(k, quiet));
+    else if (k < level) leave(quiet, () => goTo(k, quiet));
+  }
 
-  /* ------------------------------------------------------------------ the address bar: every postcard, the backpack and Hungary have their own link */
+  /* ------------------------------------------------------------------ the address bar: every postcard, the backpack, Hungary and Budapest have their own link */
   const LIFE = Date.now(), step = () => (history.state && history.state.life === LIFE ? history.state : { deep: 0 }); // only the steps we took ourselves
-  const base = () => (inland() ? "hungary" : "");
+  const base = () => LEVELS[level].id;
   /* with push: something opens over the map on show; without: another postcard takes its place; without an id: it closes */
   function address(id, push) {
     try {
@@ -1482,8 +1520,7 @@
     if (bag.on && !home) return closeBag(true), void setTimeout(follow, 120);
     if (i >= 0) return viewer.on ? go(i) : openCard(i, true);
     if (home) return bag.on ? undefined : openBag(true);
-    if (id === "hungary" && !inland()) enter(true);
-    else if (id !== "hungary" && inland()) leave(true);
+    goTo(Math.max(0, LEVELS.findIndex((q) => q.id === id)), true);
   }
   window.addEventListener("popstate", follow);
 
@@ -1492,10 +1529,10 @@
   function language() {
     document.documentElement.lang = lang;
     document.title = say("title");
-    const t = $("title"), was = t.textContent, name = inland() ? tr(D.home.name) : say("title");
+    const t = $("title"), was = t.textContent, name = inland() ? tr(LEVELS[level].name) : say("title");
     if (was !== name || !t.children.length) t.replaceChildren(...[...name].map((ch) => make("span", "", ch)));
     t.setAttribute("aria-label", name);
-    fill($("back"), say("back"), "left");
+    fill($("back"), level > 1 ? tr(LEVELS[level - 1].name) : say("back"), "left");
     $("pack").setAttribute("aria-label", say("toBag"));
     $("pack").title = say("toBag");
     count();
@@ -1561,7 +1598,7 @@
     if (hold.done) return void (hold.done = false); // the end of a long press
     if (seasonMenu(false)) return;
     night = !night;
-    both().forEach((m) => m.night(night));
+    every().forEach((m) => m.night(night));
     dayAndNight();
   };
   /* hold the sun or the moon: the four seasons */
@@ -1712,7 +1749,7 @@
       if (bag.on) dress();
     }, 120);
   });
-  if (calm.addEventListener) calm.addEventListener("change", () => both().forEach((m) => m.calm(calm.matches)));
+  if (calm.addEventListener) calm.addEventListener("change", () => every().forEach((m) => m.calm(calm.matches)));
 
   /* ------------------------------------------------------------------ begin */
   language();
@@ -1730,30 +1767,30 @@
       if (b) $("pack").replaceChildren(b);
       dayAndNight();
       unread();
-      const direct = cards.findIndex((c) => "#" + c.id === location.hash), toBag = D.backpack && location.hash === "#backpack", toHungary = location.hash === "#hungary";
+      const direct = cards.findIndex((c) => "#" + c.id === location.hash), toBag = D.backpack && location.hash === "#backpack", further = LEVELS.findIndex((q) => q.id && "#" + q.id === location.hash);
       map.start({
-        intro: direct < 0 && !toBag && !toHungary,
+        intro: direct < 0 && !toBag && further < 0,
         then() {
           world.awake = true;
           shown = D.countries.length;
           count();
-          /* the map underneath, when the link leads to something that belongs to Hungary */
-          const under = (still) => prepare().then(() => still() && !inland() && swap(hungary), () => {});
+          /* the map underneath, when the link leads to something that belongs to Hungary or Budapest */
+          const under = (k, still) => prepare(k).then(() => still() && !inland() && swap(k), () => {});
           if (direct >= 0) {
             address("", false); // so that "back" leads to the map
             choice = { kind: "latest" };
             panel(false);
             map.select(spotOf(cards[direct]), { fly: false, look: cards[direct].id });
             openCard(direct, true);
-            if (town(cards[direct].landmark)) under(() => viewer.on);
+            if (town(cards[direct].landmark)) under(levelOf(cards[direct].landmark), () => viewer.on);
           } else if (toBag) {
             address("", false);
             choice = { kind: "none" };
             openBag(true);
-            under(() => bag.on);
-          } else if (toHungary) {
+            under(1, () => bag.on);
+          } else if (further > 0) {
             address("", false);
-            enter();
+            goTo(further);
           } else {
             panel(true);
             choose({ kind: "latest" });

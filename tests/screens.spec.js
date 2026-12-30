@@ -15,7 +15,7 @@ const onMap = async (site) => {
     };
     look("before anything is picked");
     for (const b of document.querySelectorAll("#places button:not(.turner)")) {
-      if (b.textContent === MEMORIES.home.name[document.documentElement.lang]) continue; // that is the next map
+      if (b.textContent === MEMORIES.home.name[document.documentElement.lang] || b.textContent === "Budapest") continue; // that is the next map
       b.click();
       if (document.querySelector("#panel h2, #panel .stop").textContent.trim() === "") wrong.push([b.textContent, "has no name"]);
       look(b.textContent);
@@ -31,21 +31,23 @@ const onMap = async (site) => {
   return wrong;
 };
 
-const inHungary = async (site) => {
-  await site.page.evaluate(() => (location.hash = "hungary"));
-  await site.run(400);
+/* the maps behind the house, with the name of everything there is to find */
+const onInner = async (site, id) => {
+  await site.page.evaluate((id) => (location.hash = id), id);
+  await site.run(700);
   const wrong = await site.page.evaluate(() => (eyes.shown("#back") && eyes.shown("#pack") ? [] : ["the corners are empty"]));
   wrong.push(...(await onMap(site)));
   await site.page.evaluate(() => document.querySelector("#panel .x").click());
   wrong.push(...(await site.page.evaluate(() => {
     const frame = ["#title", "#count", "#what", "#ui .lang", "#passport-open", "#night", ".zoom", "#back", "#pack"];
-    return MAGYAR.scenery.filter((q) => !q.turns).flatMap((q) => {
-      theMap.poke({ ...theMap.surprises()[0], ...q, x: 0, y: 0, woke: true, s: null, away: [], dark: null, go: "" });
+    return { hungary: MAGYAR, budapest: PESTI }[theMap.land].scenery.filter((q) => !q.turns).flatMap((q) => {
+      theMap.poke({ ...theMap.surprises()[0], ...q, x: 0, y: 0, woke: true, s: null, away: [], dark: null, go: "", with: "" });
       const bad = eyes.shown("#what") ? [...eyes.outside("#what"), ...eyes.crowd(...frame)] : ["its name does not show"];
       return bad.length ? [[document.querySelector("#what").textContent, ...bad]] : [];
     });
   })));
-  await site.click("#back", 400);
+  await site.page.evaluate(() => (location.hash = ""));
+  await site.run(700);
   return wrong;
 };
 
@@ -121,7 +123,8 @@ for (const [name, size] of SCREENS)
   test(`everything fits on ${name}`, async ({ visit }) => {
     const site = await visit({ size, lang: "hu-HU", calm: true });
     expect.soft(await onMap(site), "the map").toEqual([]);
-    expect.soft(await inHungary(site), "Hungary").toEqual([]);
+    expect.soft(await onInner(site, "hungary"), "Hungary").toEqual([]);
+    expect.soft(await onInner(site, "budapest"), "Budapest").toEqual([]);
     expect.soft(await inPassport(site), "the passport").toEqual([]);
     expect.soft(await atHome(site), "the backpack").toEqual([]);
     expect.soft(await onPostcards(site), "the postcards").toEqual([]);

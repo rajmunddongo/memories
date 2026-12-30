@@ -325,6 +325,33 @@ window.MEMORIES = {
     { id: "kecskemet", sprite: "kecskemet", name: "Kecskemét", what: { en: "Cifra Palace", hu: "Cifrapalota" }, at: [19.86, 46.75] },
   ],
 
+  /* The map behind Budapest: tap the capital on the map of Hungary and it opens.
+   *
+   * The same as above, with two differences:
+   * at      counts art pixels from the left and from the top of img/budapest/land-summer.png: this is no street map
+   * say     what it says when somebody taps it
+   *
+   * The drawings are in tools/sights.py. All the small surprises in between are listed in js/pesti.js.
+   */
+  budapest: [
+    { id: "orszaghaz", sprite: "bigparliament", name: { en: "The Parliament", hu: "Országház" }, what: { en: "Kossuth Square", hu: "Kossuth tér" }, at: [440, 353], say: { en: "I'm 96 metres tall. So is the Basilica. We don't talk about it.", hu: "96 méter magas vagyok. A Bazilika is. Erről nem beszélünk." } },
+    { id: "bazilika", sprite: "basilica", name: { en: "St Stephen's Basilica", hu: "Szent István-bazilika" }, what: { en: "St Stephen's Square", hu: "Szent István tér" }, at: [458, 404], say: { en: "I'm 96 metres tall. So is the Parliament. We should talk about it.", hu: "96 méter magas vagyok. A Parlament is. Erről azért beszélhetnénk." } },
+    { id: "budai-var", sprite: "budacastle", name: { en: "Buda Castle", hu: "Budai vár" }, what: { en: "Castle Hill", hu: "Várhegy" }, at: [330, 403], say: { en: "I've been rebuilt more often than you've restarted your computer.", hu: "Engem többször újraépítettek, mint ahányszor te újraindítottad a géped." } },
+    { id: "halaszbastya", sprite: "bastion", name: { en: "Fisherman's Bastion", hu: "Halászbástya" }, what: { en: "And Matthias Church", hu: "Meg a Mátyás-templom" }, at: [332, 344], say: { en: "The only battle up here is for the best selfie spot.", hu: "Itt fent csak a legjobb szelfihelyért folyik harc." } },
+    { id: "gellert-hegy", sprite: "citadella", name: { en: "Gellért Hill", hu: "Gellért-hegy" }, what: { en: "The Citadella", hu: "Citadella" }, at: [356, 450], say: { en: "“Just one more bend.” They've been saying that for six bends.", hu: "„Már csak egy kanyar.” Ezt mondták hat kanyarral ezelőtt is." } },
+    { id: "gellert-furdo", sprite: "gellert", name: { en: "Gellért Baths", hu: "Gellért fürdő" }, what: { en: "At the foot of the hill", hu: "A hegy lábánál" }, at: [380, 483], say: { en: "No sea? No problem. We have a button for waves.", hu: "Nincs tenger? Sebaj. A hullámokhoz van egy gombunk." } },
+    { id: "margitsziget", sprite: "watertower", name: { en: "Margaret Island", hu: "Margitsziget" }, what: { en: "The Water Tower", hu: "Víztorony" }, at: [401, 276], say: { en: "Full of water, on an island, and I still can't swim.", hu: "Tele vagyok vízzel, szigeten lakom, és még mindig nem tudok úszni." } },
+    { id: "janos-hegy", sprite: "lookout", name: { en: "János Hill", hu: "János-hegy" }, what: { en: "Elizabeth Lookout", hu: "Erzsébet-kilátó" }, at: [252, 262], say: { en: "527 metres. From up here even the traffic jam looks tidy.", hu: "527 méter. Innen még a dugó is rendezettnek tűnik." } },
+    { id: "operahaz", sprite: "opera", name: { en: "The Opera House", hu: "Operaház" }, what: { en: "Andrássy Avenue", hu: "Andrássy út" }, at: [508, 386], say: { en: "I wasn't allowed to be bigger than Vienna's. Prettier? Nobody mentioned that.", hu: "Nem lehettem nagyobb a bécsinél. Szebb? Arról nem volt szó." } },
+    { id: "hosok-tere", sprite: "heroes", name: { en: "Heroes' Square", hu: "Hősök tere" }, what: { en: "The end of Andrássy Avenue", hu: "Az Andrássy út végén" }, at: [560, 326], say: { en: "Seven chieftains, one archangel, four hundred skateboards.", hu: "Hét vezér, egy arkangyal, négyszáz gördeszka." } },
+    { id: "szechenyi", sprite: "baths", name: { en: "Széchenyi Baths", hu: "Széchenyi fürdő" }, what: { en: "City Park", hu: "Városliget" }, at: [596, 291], say: { en: "Snow on your hat, 38 degrees everywhere else.", hu: "A sapkádon hó, alatta 38 fok." } },
+    { id: "vajdahunyad", sprite: "vajdahunyad", name: { en: "Vajdahunyad Castle", hu: "Vajdahunyad vára" }, what: { en: "City Park", hu: "Városliget" }, at: [618, 350], say: { en: "The first version of me was cardboard. Then things got serious.", hu: "Először kartonból voltam. Aztán komolyra fordult a dolog." } },
+    { id: "zsinagoga", sprite: "synagogue", name: { en: "The Great Synagogue", hu: "Dohány utcai zsinagóga" }, what: { en: "Dohány Street", hu: "Erzsébetváros" }, at: [510, 436], say: { en: "The largest one in Europe. And yes, that's an organ you hear.", hu: "Európában én vagyok a legnagyobb. És igen, ez tényleg orgona." } },
+    { id: "vasarcsarnok", sprite: "market", name: { en: "The Great Market Hall", hu: "Nagy Vásárcsarnok" }, what: { en: "Fővám Square", hu: "Fővám tér" }, at: [470, 466], say: { en: "Paprika downstairs, lángos upstairs, self-control nowhere.", hu: "Lent paprika, fent lángos, önuralom sehol." } },
+    { id: "keleti", sprite: "keleti", name: { en: "Keleti Station", hu: "Keleti pályaudvar" }, what: { en: "Baross Square", hu: "Baross tér" }, at: [594, 406], say: { en: "They call me the Eastern Station. The train to Vienna leaves from here.", hu: "Keleti vagyok. Innen megy a bécsi vonat. Ne kérdezd." } },
+    { id: "new-york", sprite: "cafe", name: { en: "New York Palace", hu: "New York-palota" }, what: { en: "The Grand Boulevard", hu: "Nagykörút" }, at: [550, 428], say: { en: "They say the key is at the bottom of the Danube, so that I can never close.", hu: "Azt mondják, a kulcsom a Duna alján van, hogy sose zárhassak be." } },
+  ],
+
   /* The backpack in the corner of the map of Hungary.
    *
    * id          which drawing the note belongs to: "closed" is there before the bag opens, "me" is the name label

@@ -16,10 +16,10 @@ function content({ on, search = "", change = (text) => text } = {}) {
     }
   }
   const box = vm.createContext({ window, document: { documentElement: { dataset: {} } }, location: { search }, URLSearchParams, Date: Day });
-  for (const f of ["world", "sprites", "backpack", "places", "seasons", "hungary", "magyar"]) vm.runInContext(f === "places" ? change(read("js/places.js")) : read(`js/${f}.js`), box);
-  const { MEMORIES: D, SPRITES: S, SEASONS: Y, WORLD: W, HUNGARY: H, MAGYAR: M, BACKPACK: B, STAMPS } = window;
+  for (const f of ["world", "sprites", "backpack", "places", "seasons", "hungary", "magyar", "budapest", "pesti"]) vm.runInContext(f === "places" ? change(read("js/places.js")) : read(`js/${f}.js`), box);
+  const { MEMORIES: D, SPRITES: S, SEASONS: Y, WORLD: W, HUNGARY: H, MAGYAR: M, BUDAPEST: C, PESTI: P, BACKPACK: B, STAMPS } = window;
   const cards = D.postcards.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)), i = (id) => cards.findIndex((c) => c.id === id);
-  return { D, S, Y, W, H, M, B, STAMPS, cards, latest: cards[cards.length - 1].id, newer: (id) => cards[i(id) + 1].id, older: (id) => cards[i(id) - 1].id };
+  return { D, S, Y, W, H, M, C, P, B, STAMPS, cards, latest: cards[cards.length - 1].id, newer: (id) => cards[i(id) + 1].id, older: (id) => cards[i(id) - 1].id };
 }
 
 module.exports = { ROOT, read, content };

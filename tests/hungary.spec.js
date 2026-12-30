@@ -1,12 +1,11 @@
 /* The map behind the house. */
-const { test, expect, PHONE, SMALL, DESK } = require("./site");
+const { test, expect, everybodySpeaks, PHONE, SMALL, DESK } = require("./site");
 const { D, H, M, S } = require("./content").content();
 
 const IN = 2600, turn = 3300; // how long the zoom takes, and a new season
 const state = async (site) => [await site.text("#title"), await site.hash(), (await site.page.locator("#back:not([hidden]) + #pack:not([hidden])").count()) === 1];
 const HERE = ["Hungary", "#hungary", true], AWAY = ["Memories", "", false];
 const counted = async (site) => +(await site.text("#count")).match(/\d+/)[0];
-const seasons = ["winter", "spring", "summer", "autumn"];
 
 test("tap Hungary and the map zooms in; a button leads back", async ({ visit }) => {
   const site = await visit();
@@ -95,14 +94,14 @@ test("our own house is not on it", async ({ visit }) => {
   const site = await visit({ calm: true, at: "#hungary" });
   await site.run(400);
   const markers = await site.page.evaluate(() => theMap.markers());
-  expect(markers).toEqual(D.hungary.map((l) => ({ id: l.id, kind: "landmark" })));
+  expect(markers.map((m) => [m.id, m.kind])).toEqual(D.hungary.map((l) => [l.id, "landmark"]));
   for (const q of [...D.hungary, ...M.scenery]) expect(`${q.id} ${q.sprite || q.f} ${q.name ? JSON.stringify(q.name) : ""}`).not.toMatch(/home|house|itthon|otthon/i);
 });
 
 test("every town can be visited, with a postcard or without", async ({ visit }) => {
   const site = await visit({ calm: true, at: "#hungary" });
   await site.run(400);
-  for (const l of D.hungary) {
+  for (const l of D.hungary.filter((l) => l.id !== "budapest")) { // that one has a map of its own
     await site.pick(l.name.en || l.name, 100);
     expect([await site.text(".panel h2"), await site.text(".panel .kind")]).toEqual([l.name.en || l.name, l.what.en]);
     if (!D.postcards.some((c) => c.landmark === l.id)) expect(await site.text(".panel .date")).toBe("No postcard from here yet");
@@ -110,9 +109,9 @@ test("every town can be visited, with a postcard or without", async ({ visit }) 
 });
 
 test("postcards from Hungary live on this map", async ({ visit }) => {
-  const site = await visit({ places: 'MEMORIES.postcards.find((c) => c.id === "prague").landmark = "budapest";', at: "#hungary" });
+  const site = await visit({ places: 'MEMORIES.postcards.find((c) => c.id === "prague").landmark = "eger";', at: "#hungary" });
   await site.run(IN);
-  await site.pick("Budapest");
+  await site.pick("Eger");
   await site.click(".panel .btn.gold", 900);
   expect(await site.hash()).toBe("#prague");
   await site.click("#to-map", 900);
@@ -123,7 +122,7 @@ test("postcards from Hungary live on this map", async ({ visit }) => {
   expect(await state(site), "one from abroad leads to the big map").toEqual(AWAY);
   expect(await site.text(".panel h2")).toBe("Prague");
 
-  const direct = await visit({ places: 'MEMORIES.postcards.find((c) => c.id === "prague").landmark = "budapest";', at: "#prague" });
+  const direct = await visit({ places: 'MEMORIES.postcards.find((c) => c.id === "prague").landmark = "eger";', at: "#prague" });
   await direct.run(600);
   await direct.click("#to-map", 900);
   expect(await state(direct), "from a link as well").toEqual(HERE);
@@ -223,26 +222,12 @@ test("a tap tells what it is, and a moment later the name is gone", async ({ vis
   expect(await name(), "it stays in Hungary").toBe("");
 });
 
-for (const lang of ["en-GB", "hu-HU"])
+for (const lang of process.env.QUICK ? ["hu-HU"] : ["en-GB", "hu-HU"])
   test(`everybody in Hungary can be read on the smallest phone (${lang})`, async ({ visit }) => {
     test.setTimeout(40000);
-    const site = await visit({ size: SMALL, lang, calm: true, at: "?season=winter#hungary" }), wrong = [], met = new Set();
+    const site = await visit({ size: SMALL, lang, calm: true, at: "?season=winter#hungary" });
     await site.run(400);
-    for (const season of seasons) {
-      if (season !== "winter") (await site.page.evaluate(() => document.querySelector("#places .turner").click()), await site.run(400));
-      const who = await site.page.evaluate(() => theMap.surprises().filter((q) => q.say && q.at).map((q) => q.at));
-      for (const at of who) {
-        await site.show(at, 0.75, 0.45);
-        const [id, ...bad] = await site.page.evaluate(([x, y]) => {
-          const q = theMap.surprises().find((o) => o.at && o.at[0] === x && o.at[1] === y);
-          if (q.turns) return [q.id];
-          theMap.poke(q);
-          return [q.id, ...(eyes.said() ? [] : ["says nothing"]), ...eyes.outside("#bubble")];
-        }, at);
-        met.add(id);
-        if (bad.length) wrong.push([season, id, ...bad]);
-      }
-    }
+    const { wrong, met } = await everybodySpeaks(site);
     expect(wrong).toEqual([]);
     expect(M.scenery.filter((q) => q.id && !q.dark && !met.has(q.id)).map((q) => q.id), "never met").toEqual([]);
   });
@@ -250,8 +235,7 @@ for (const lang of ["en-GB", "hu-HU"])
 test("the train is late, and at night the stag comes out", async ({ visit }) => {
   const site = await visit({ at: "?season=summer#hungary", size: DESK });
   await site.run(IN);
-  const where = () => site.page.evaluate(() => { const r = HUNGARY.rail, d = [...document.querySelectorAll(".world")]; return r.length; });
-  expect(await where()).toBeGreaterThan(200);
+  expect(await site.page.evaluate(() => HUNGARY.rail.length)).toBeGreaterThan(200);
   expect(await site.page.evaluate(() => theMap.surprises().some((q) => q.id === "stag"))).toBe(false);
   await site.click("#night", 1500);
   expect(await site.page.evaluate(() => theMap.surprises().some((q) => q.id === "stag"))).toBe(true);

@@ -5,11 +5,12 @@ const git = (what) => execSync("git " + what, { encoding: "utf8" }).split("\n").
 const RULES = [
   [/^js\/places|^photos\/|^img\/(postcards|stamps)\//, "data", "postcards"],
   [/^js\/(hungary|magyar)|^img\/hungary\//, "data", "hungary"],
+  [/^js\/(budapest|pesti)|^img\/budapest\//, "data", "budapest"],
   [/^js\/backpack|^img\/home\//, "data", "backpack"],
   [/^js\/seasons|^img\/(fall|lane)/, "data", "seasons"],
   [/^js\/(world|sprites)|^img\/[^/]+$/, "data"],
-  [/^js\/map/, "map", "hungary"],
-  [/^(js\/app|css\/|index)/, "screens", "postcards", "passport"],
+  [/^js\/map/, "map", "hungary", "budapest"],
+  [/^(js\/app|css\/|index)/, "screens", "postcards", "passport", "hungary", "budapest"],
   [/^tests\/(site|content)/, "map", "postcards"],
 ];
 const changed = [...git("diff --name-only HEAD"), ...git("ls-files --others --exclude-standard")];

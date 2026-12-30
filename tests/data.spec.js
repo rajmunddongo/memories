@@ -4,7 +4,7 @@ const fs = require("fs"), path = require("path");
 const { ROOT, read, content } = require("./content");
 
 const there = (f) => fs.existsSync(path.join(ROOT, f)), list = (d) => fs.readdirSync(path.join(ROOT, d));
-const { D, S, Y, W, H, M, B, STAMPS } = content();
+const { D, S, Y, W, H, M, C, P, B, STAMPS } = content();
 
 const twice = (o, where) => {
   for (const l of ["en", "hu"]) expect(typeof o === "string" ? o : o && o[l], `${where} (${l})`).toMatch(/\S/);
@@ -19,7 +19,7 @@ test("every postcard has its picture, its landmark and its words", () => {
   once(D.postcards.map((c) => c.id));
   for (const c of D.postcards) {
     expect(png(`img/postcards/${c.id}.png`), c.id).toEqual(c.upright ? [96, 128] : [128, 96]);
-    expect([...D.landmarks.map((l) => l.id), D.cruise.id], c.id).toContain(c.landmark);
+    expect([...[...D.landmarks, ...D.hungary, ...D.budapest].map((l) => l.id), D.cruise.id], c.id).toContain(c.landmark);
     twice(c.place, c.id + " place");
     twice(c.alt, c.id + " alt");
     if (c.text && (c.text.en || c.text.hu)) twice(c.text, c.id + " text");
@@ -100,41 +100,60 @@ test("everything a season brings has been drawn", () => {
   expect(Y.scenery.spring.filter((q) => q.egg != null).map((q) => q.egg)).toEqual([0, 1, 2, 3, 4, 5]);
 });
 
-test("every town of Hungary has its drawing and its stamp", () => {
-  once([...D.landmarks, ...D.countries, ...D.hungary].map((q) => q.id));
-  for (const l of D.hungary) {
-    expect(Object.keys(H.sprites), l.id).toContain(l.sprite);
-    expect(png(`img/stamps/post-${l.sprite}.png`), l.id).toEqual(STAMPS["post-" + l.sprite]);
-    twice(l.name, l.id);
-    if (l.what) twice(l.what, l.id);
-  }
-  for (const s of Y.all) expect(png(`img/hungary/land-${s}.png`)).toEqual([H.w, H.h]);
-});
+/* the maps behind the house: which places and jokes are on them, and where their land is */
+const INNER = [
+  ["Hungary", "img/hungary", D.hungary, H, M, ([x, y]) => x > 16.1 && x < 22.9 && y > 45.7 && y < 48.6, [M.train]],
+  ["Budapest", "img/budapest", D.budapest, C, P, ([x, y]) => x > 205 && x < 660 && y > 180 && y < 520, P.lines],
+];
+test("no place is named twice", () => once([...D.landmarks, ...D.countries, ...D.hungary, ...D.budapest].map((q) => q.id)));
 
-test("everything to find in Hungary has been drawn, stands in Hungary and has something to say", () => {
-  const code = read("js/map.js"), moves = code.slice(code.indexOf("const MOVES"), code.indexOf("const BURSTS")), bursts = code.slice(code.indexOf("const BURSTS"), code.indexOf("const SKY"));
-  const all = Object.keys({ ...S, ...H.sprites }), some = (k) => new RegExp(`\\b${k}\\b`);
-  once(M.scenery.filter((q) => q.id).map((q) => q.id));
-  for (const q of M.scenery) {
-    const where = q.id || q.f[0];
-    for (const f of [...q.f, q.up].filter(Boolean)) expect(all, where).toContain(f);
-    if (q.go === "stroll") for (const f of q.f) expect(all, where).toContain(f + "-left");
-    if (q.go) expect(moves, where).toMatch(some(q.go));
-    if (q.burst) expect(bursts, where).toMatch(some(q.burst));
-    if (q.when) expect(read("js/seasons.js"), where).toMatch(some(q.when));
-    expect(q.at[0] > 16.1 && q.at[0] < 22.9 && q.at[1] > 45.7 && q.at[1] < 48.6, `${where} at ${q.at}`).toBe(true);
-    twice(q.say, where);
-    twice(q.name, where + " name");
-    if (q.turns) twice(q.bye, where);
-  }
-  for (const s of Y.all) {
-    expect(M.scenery.filter((q) => q.turns && q.s.includes(s)), `somebody turns ${s} into the next season`).toHaveLength(1);
-    expect(M.guests[s].length, `somebody flies over in ${s}`).toBeGreaterThan(0);
-    for (const g of M.guests[s]) (g.f.forEach((f) => expect(g.lang ? all.filter((n) => n.startsWith(f)) : all, s).toContain(g.lang ? f + ":hu" : f)), g.say && twice(g.say, g.f[0]), twice(g.name, g.f[0] + " name"));
-  }
-  twice(M.train.say, "train");
-  twice(M.train.name, "train name");
-});
+for (const [name, folder, places, land, jokes, inside, lines] of INNER) {
+  test(`every place in ${name} has its drawing and its stamp`, () => {
+    for (const l of places) {
+      expect(Object.keys(land.sprites), l.id).toContain(l.sprite);
+      expect(png(`img/stamps/post-${l.sprite}.png`), l.id).toEqual(STAMPS["post-" + l.sprite]);
+      expect(inside(l.at), `${l.id} at ${l.at}`).toBe(true);
+      twice(l.name, l.id);
+      if (l.what) twice(l.what, l.id);
+      if (l.say) twice(l.say, l.id);
+    }
+    for (const s of Y.all) expect(png(`${folder}/land-${s}.png`)).toEqual([land.w, land.h]);
+  });
+
+  test(`everything to find in ${name} has been drawn, stands there and has something to say`, () => {
+    const code = read("js/map.js"), moves = code.slice(code.indexOf("const MOVES"), code.indexOf("const BURSTS")), bursts = code.slice(code.indexOf("const BURSTS"), code.indexOf("const SKY"));
+    const all = Object.keys({ ...S, ...land.sprites }), some = (k) => new RegExp(`\\b${k}\\b`), seasons = (id) => jokes.scenery.filter((q) => q.id === id).flatMap((q) => q.s || Y.all);
+    for (const id of new Set(jokes.scenery.map((q) => q.id).filter(Boolean))) once(seasons(id)); // the same thing may look different in another season
+    for (const q of jokes.scenery) {
+      const where = q.id || q.f[0];
+      for (const f of [...q.f, q.up].filter(Boolean)) expect(all, where).toContain(f);
+      if (q.go === "stroll" && !q.same) for (const f of q.f) expect(all, where).toContain(f + "-left");
+      if (q.go) expect(moves, where).toMatch(some(q.go));
+      if (q.burst) expect(bursts, where).toMatch(some(q.burst));
+      if (q.when) expect(read("js/seasons.js"), where).toMatch(some(q.when));
+      if (q.with) expect(jokes.all, where).toContain(q.with);
+      expect(inside(q.at), `${where} at ${q.at}`).toBe(true);
+      twice(q.say, where);
+      twice(q.name, where + " name");
+      if (q.turns) twice(q.bye, where);
+    }
+    for (const s of Y.all) {
+      expect(jokes.scenery.filter((q) => q.turns && q.s.includes(s)), `somebody turns ${s} into the next season`).toHaveLength(1);
+      expect(jokes.guests[s].length, `somebody flies over in ${s}`).toBeGreaterThan(0);
+      for (const g of jokes.guests[s]) {
+        for (const f of g.f) expect(all, s).toContain(g.lang ? f + ":hu" : f);
+        for (const q of [g, g.drop].filter(Boolean)) (twice(q.say, q.f), twice(q.name, q.f + " name"));
+        if (g.drop) expect(all, s).toContain(g.drop.f);
+      }
+    }
+    for (const q of lines) {
+      twice(q.say, q.id);
+      twice(q.name, q.id + " name");
+      for (const f of q.cars || []) expect(all, q.id).toContain(f);
+      if (q.way && q.way !== "rail") expect(land.lines[q.way].length, q.id).toBeGreaterThan(20);
+    }
+  });
+}
 
 test("everything in the backpack has been drawn", () => {
   once(D.backpack.map((t) => t.id));
@@ -156,6 +175,6 @@ test("nothing points to a file that is not there", () => {
 test("the site stays light", () => {
   const size = (f) => fs.statSync(path.join(ROOT, f)).size / 1024;
   const first = [...list("js").map((f) => "js/" + f), ...list("css").map((f) => "css/" + f), "img/sprites.png", "img/world-shade.png", "img/world-winter.png", "img/trim.png"];
-  expect(first.reduce((n, f) => n + size(f), 0), "kB before the map shows").toBeLessThan(540);
-  for (const f of [...list("img").map((f) => "img/" + f), ...list("img/hungary").map((f) => "img/hungary/" + f)].filter((f) => f.endsWith(".png"))) expect(size(f), f).toBeLessThan(120);
+  expect(first.reduce((n, f) => n + size(f), 0), "kB before the map shows").toBeLessThan(600);
+  for (const f of [...list("img").map((f) => "img/" + f), ...INNER.flatMap(([, d]) => list(d).map((f) => d + "/" + f))].filter((f) => f.endsWith(".png"))) expect(size(f), f).toBeLessThan(120);
 });

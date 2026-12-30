@@ -4,9 +4,11 @@ Run it after changing the drawings. Adding a country, a photo or a text in
 js/places.js does not need it.
 """
 import backpack
+import budapest
 import cards
 import hungary
 import scenes
+import sights
 import sprites
 import stamps
 import towns
@@ -26,9 +28,10 @@ KEEP_CLEAR = [
 
 if __name__ == "__main__":
     drawn = sprites.build()
-    stamps.build({**drawn, **towns.sprites()})
+    stamps.build({**drawn, **towns.sprites(), **sights.sprites()})
     scenes.build()
     cards.build()
     backpack.build()
     world.build(KEEP_CLEAR)
     hungary.build()
+    budapest.build()

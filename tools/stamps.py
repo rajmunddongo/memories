@@ -83,7 +83,7 @@ def passport(sprite, name, date, shape, ink):
 
 
 def postage(sprite, name, sky, ground="#2f8fbe"):
-    w, h = max(34, sprite.w + 10, letters(name).shape[1] + 10), max(42, sprite.h + 15 if name == "MAGYARORSZÁG" else 0)
+    w, h = max(34, sprite.w + 10, letters(name).shape[1] + 10), max(42, sprite.h + 15 if name in ("MAGYARORSZÁG", "BUDAPEST") else 0)
     p = Px(w, h, "#ffffff")
     for x in range(1, w, 3):
         p.a[0, x, 3] = p.a[h - 1, x, 3] = 0
@@ -138,7 +138,10 @@ POSTAGE = {"crete": ("HELLAS", DUSK), "amsterdam": ("NEDERLAND", NIGHT), "paris"
            # the towns of Hungary
            "church": ("MAGYARORSZÁG", DAY), "parliament": ("MAGYARORSZÁG", DUSK), "tihany": ("MAGYARORSZÁG", DAY), "esztergom": ("MAGYARORSZÁG", DAY), "gyor": ("MAGYARORSZÁG", GREY), "sopron": ("MAGYARORSZÁG", GREY), "keszthely": ("MAGYARORSZÁG", DAY),
            "bory": ("MAGYARORSZÁG", DUSK), "pecs": ("MAGYARORSZÁG", HOT), "holloko": ("MAGYARORSZÁG", DAY), "eger": ("MAGYARORSZÁG", DUSK), "diosgyor": ("MAGYARORSZÁG", GREY), "tokaj": ("MAGYARORSZÁG", HOT),
-           "debrecen": ("MAGYARORSZÁG", DAY), "gyula": ("MAGYARORSZÁG", DUSK), "szeged": ("MAGYARORSZÁG", DAY), "kecskemet": ("MAGYARORSZÁG", DAY)}
+           "debrecen": ("MAGYARORSZÁG", DAY), "gyula": ("MAGYARORSZÁG", DUSK), "szeged": ("MAGYARORSZÁG", DAY), "kecskemet": ("MAGYARORSZÁG", DAY),
+           # the sights of Budapest
+           "bigparliament": ("BUDAPEST", DUSK), "basilica": ("BUDAPEST", DAY), "budacastle": ("BUDAPEST", DUSK), "bastion": ("BUDAPEST", DAY), "citadella": ("BUDAPEST", DAY), "gellert": ("BUDAPEST", GREY), "watertower": ("BUDAPEST", DAY), "lookout": ("BUDAPEST", DUSK),
+           "opera": ("BUDAPEST", NIGHT), "heroes": ("BUDAPEST", DAY), "baths": ("BUDAPEST", SNOW), "vajdahunyad": ("BUDAPEST", DUSK), "synagogue": ("BUDAPEST", DAY), "market": ("BUDAPEST", GREY), "keleti": ("BUDAPEST", DUSK), "cafe": ("BUDAPEST", NIGHT)}
 
 
 def build(sprites):
@@ -159,6 +162,7 @@ def build(sprites):
 
 
 if __name__ == "__main__":
+    import sights
     import towns
     from sprites import all_sprites
-    build({**all_sprites(), **towns.sprites()})
+    build({**all_sprites(), **towns.sprites(), **sights.sprites()})

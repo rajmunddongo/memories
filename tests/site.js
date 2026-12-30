@@ -16,12 +16,13 @@ function before(kept) {
   for (const [k, v] of Object.entries(kept)) if (localStorage.getItem("memories." + k) == null) localStorage.setItem("memories." + k, v);
 
   let make, started;
-  const maps = []; // the big one, and Hungary as soon as somebody has been there
+  const maps = []; // the big one, then Hungary and Budapest as soon as somebody has been there
   Object.defineProperty(window, "theMap", { get: () => maps.find((m) => !m.canvas.hidden) }); // the one on show
   window.started = new Promise((ok) => (started = ok));
   Object.defineProperty(window, "createMap", {
     get: () => make && ((...a) => {
       const map = make(...a), start = map.start;
+      map.land = a[1].land || "";
       map.start = (o) => (start(o), started());
       maps.push(map);
       return map;
@@ -65,8 +66,8 @@ function before(kept) {
   });
 
   const RAD = Math.PI / 180, merc = (l) => Math.log(Math.tan(Math.PI / 4 + (l * RAD) / 2)) / RAD;
-  const land = () => (theMap === maps[0] ? WORLD : HUNGARY);
-  const art = ([lon, lat]) => [(lon - land().west) * land().scale, (merc(land().north) - merc(lat)) * land().scale];
+  const land = () => ({ hungary: window.HUNGARY, budapest: window.BUDAPEST })[theMap.land] || WORLD;
+  const art = ([lon, lat]) => land().flat ? [lon, lat] : [(lon - land().west) * land().scale, (merc(land().north) - merc(lat)) * land().scale];
   const shown = (e) => !!e && !e.hidden && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== "hidden";
   const call = (e) => (e.id ? "#" + e.id : e.getAttribute("class") ? "." + e.getAttribute("class").split(" ")[0] : `${e.tagName.toLowerCase()} "${(e.textContent || (e.src || "").split("/").pop()).slice(0, 24)}"`);
   /* the room something takes: of a line of text only its letters count */
@@ -92,7 +93,7 @@ function before(kept) {
     },
     frame: () => animate.call(document.documentElement, [], { duration: 1 }).finished.then(() => {}),
     camera() {
-      const t = land() === WORLD ? { id: "home", at: MEMORIES.home.at } : MEMORIES.hungary[0], tall = (t.sprite ? HUNGARY.sprites[t.sprite] : SPRITES.home0)[3];
+      const t = theMap.land ? MEMORIES[theMap.land][0] : { id: "home", at: MEMORIES.home.at }, tall = (t.sprite ? land().sprites[t.sprite] : SPRITES.home0)[3];
       const [x, y] = art(t.at).map(Math.round), at = theMap.screen(t.id), c = theMap.canvas, z = parseFloat(c.style.width) / c.width;
       return { z, left: x - at.x / z, top: y - tall / 2 - at.y / z };
     },
@@ -199,6 +200,27 @@ class Site {
   }
 }
 
+/* pokes everybody on the map on show, through all four seasons: who says nothing, or something that leaves the screen? */
+async function everybodySpeaks(site) {
+  const wrong = [], met = new Set();
+  for (const season of ["winter", "spring", "summer", "autumn"]) {
+    if (season !== "winter") (await site.page.evaluate(() => document.querySelector("#places .turner").click()), await site.run(400));
+    const who = await site.page.evaluate(() => theMap.surprises().filter((q) => q.say && q.at).map((q) => q.at));
+    for (const at of who) {
+      await site.show(at, 0.75, 0.45);
+      const [id, ...bad] = await site.page.evaluate(([x, y]) => {
+        const q = theMap.surprises().find((o) => o.at && o.at[0] === x && o.at[1] === y);
+        if (q.turns) return [q.id];
+        theMap.poke(q);
+        return [q.id, ...(eyes.said() ? [] : ["says nothing"]), ...eyes.outside("#bubble")];
+      }, at);
+      met.add(id);
+      if (bad.length) wrong.push([season, id, ...bad]);
+    }
+  }
+  return { wrong, met };
+}
+
 const test = base.extend({
   visit: async ({ browser }, use, info) => {
     const open = [], trouble = [];
@@ -225,4 +247,4 @@ const test = base.extend({
   },
 });
 
-module.exports = { test, expect, PHONE, SMALL, SIDEWAYS, TABLET, DESK };
+module.exports = { test, expect, everybodySpeaks, PHONE, SMALL, SIDEWAYS, TABLET, DESK };
