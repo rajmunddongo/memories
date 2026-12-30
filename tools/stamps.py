@@ -133,7 +133,7 @@ STAMPS = {  # file: sprite, lettering, date of the first photo there, shape, ink
 DAY, DUSK, GREY, SNOW, NIGHT, HOT = ["#4f9fdb", "#8fcfee", "#d8f1ee", "#fff0c8"], ["#57337a", "#c75a80", "#f68f6c", "#ffd795"], ["#7f9fc0", "#a9c3da", "#d5e2ec"], ["#8fb7de", "#c9def0", "#ffffff"], ["#12143c", "#2b2560", "#57337a"], ["#7fc4e0", "#c9e6e0", "#fbe6b8", "#f9c987"]
 POSTAGE = {"crete": ("HELLAS", DUSK), "amsterdam": ("NEDERLAND", NIGHT), "paris": ("FRANCE", GREY), "prague": ("ČESKO", DAY), "vasa": ("SVERIGE", ["#3a2a3f", "#6b4a4a", "#b9774a"]),
            "tenerife": ("ESPAÑA", DAY), "london": ("UK", GREY), "cruise": ("M. MUSICA", DUSK), "castle": ("DEUTSCHLAND", SNOW),
-           "caleche": ("TUNISIE", HOT), "crayfish": ("SVERIGE", ["#1c3f86", "#3f74c4", "#8fb7e4"]), "portofino": ("ITALIA", DAY), "ibiza": ("ESPAÑA", DAY), "hohewand": ("ÖSTERREICH", DAY), "mosque": ("ABU DHABI", HOT), "dubai": ("DUBAI", DUSK),
+           "caleche": ("TUNISIE", HOT), "crayfish": ("SVERIGE", ["#1c3f86", "#3f74c4", "#8fb7e4"]), "portofino": ("ITALIA", DAY), "ibiza": ("ESPAÑA", DAY), "peak": ("ÖSTERREICH", DAY, "hohewand"), "mosque": ("ABU DHABI", HOT), "dubai": ("DUBAI", DUSK),
            "basalt": ("ÍSLAND", DAY), "bari": ("ITALIA", DAY), "orava": ("SLOVENSKO", GREY), "krakow": ("POLSKA", ["#1b3a92", "#3a69c4", "#8fb3e6"])}
 
 
@@ -143,8 +143,8 @@ def build(sprites):
         p = passport(sprites[sprite], name, date, shape, ink)
         size[file] = [p.w, p.h]
         p.save(ROOT / "img" / "stamps" / f"{file}.png")
-    for sprite, (name, sky) in POSTAGE.items():
-        p = postage(sprites[sprite], name, sky)
+    for sprite, (name, sky, *art) in POSTAGE.items():     # a small landmark can have a larger drawing on its stamp
+        p = postage(sprites[art[0] if art else sprite], name, sky)
         size["post-" + sprite] = [p.w, p.h]
         p.save(ROOT / "img" / "stamps" / f"post-{sprite}.png")
     js = ROOT / "js" / "sprites.js"                 # their sizes, so the page can leave room before they have loaded

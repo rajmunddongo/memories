@@ -274,6 +274,18 @@ def hohewand():
     return p.outline(INK)
 
 
+def peak():
+    """a small limestone peak for the map: snow on top, a fir, somebody in a yellow helmet"""
+    p = Px(19, 18)
+    p.poly([(2, 15), (5, 8), (8, 3), (9, 2), (12, 6), (14, 10), (16, 15)], "#a9afc4"); p.poly([(2, 15), (5, 8), (8, 3), (9, 2), (9, 8), (7, 15)], "#dfe3f0"); p.poly([(12, 6), (14, 10), (16, 15), (12, 15), (11, 10)], "#7f87a5")
+    p.poly([(6, 6), (8, 3), (9, 2), (11, 5), (9, 5), (8, 7)], "#ffffff"); p.line(10, 8, 11, 12, "#6e7699"); p.dot(5, 11, "#b9bfd4"); p.dot(4, 13, "#b9bfd4")
+    p.rect(8, 9, 2, 1, "#f2f53c"); p.rect(8, 10, 2, 2, "#3d6fd0"); p.dot(8, 12, "#2b2836"); p.dot(9, 13, "#2b2836"); p.dot(10, 9, "#f3b98d")      # the climber
+    p.rows(13, 9, ["..l..", ".lg..", ".lgg.", "..g..", ".lgg.", "llggd", "..b.."], dict(l="#7fc24f", g="#3f9147", d="#2f7a4e", b="#6b4530"))
+    p.rows(1, 11, [".l.", ".g.", "lgg", "lgd"], dict(l="#7fc24f", g="#3f9147", d="#2f7a4e"))
+    p.rect(1, 15, 17, 2, "#4fa64a"); p.rect(1, 15, 17, 1, "#8cc95a")
+    return p.outline(INK)
+
+
 def basalt():
     """the black beach at Reynisfjara: a cliff of basalt pillars, a cave, a needle in the sea"""
     p = Px(33, 27)
@@ -615,7 +627,7 @@ LOOKS = {  # shirt, its shade, trousers, shoes, backpack, and what else he wore 
     "london": ("#2b2c3a", "#eef0f6", "#23243a", "#3a3c4c", None, "open"), "neuschwanstein": ("#2b2c3a", "#5d5646", "#23243a", "#ffffff", None, "open"),
     "cruise": ("#ffffff", "#2a5c9e", "#ffffff", "#8a5a3a", None, "captain stripes"),
     "tunisia-carriage": ("#f2f3f8", "#8d95ad", "#3f5fa8", "#2b2836", None, "straw shorts"), "tunisia-dolphin": ("#4f9fe6", "#2f78c0", "#23305c", "#6b5140", None, "straw shorts"),
-    "tunisia-palm": ("#f3b98d", "#d98f6a", "#20222e", "#2b2836", None, "shorts"), "illusion-museum": ("#ffffff", "#c2c8dc", "#dcc8a4", "#ffffff", None, "shorts"),
+    "tunisia-palm": ("#4fb0e6", "#2f83bf", "#2b4c9a", "#8a5a3a", None, "straw shorts"), "illusion-museum": ("#ffffff", "#c2c8dc", "#dcc8a4", "#ffffff", None, "shorts"),
     "linkoping": ("#2b2c3a", "#eef0f6", "#23243a", "#3a3c4c", None, "open party"), "portofino": ("#2f3360", "#d7cfc0", "#7fa3d0", "#ffffff", "#a05a2c", "shorts"),
     "santa-margherita": ("#2f3360", "#d7cfc0", "#7fa3d0", "#ffffff", "#a05a2c", "glasses shorts"), "photo-night": ("#d92f3f", "#8a1626", "#c93a3f", "#ffffff", None, "flowers shorts"),
     "sa-caleta": ("#9c2a40", "#5f1428", "#b7a793", "#8a5a3a", None, ""), "es-cubells": ("#9c2a40", "#5f1428", "#b7a793", "#8a5a3a", None, ""),
@@ -799,7 +811,7 @@ def puff(r):
 def all_sprites():
     s = {n: f() for n, f in dict(crete=crete, amsterdam=amsterdam, paris=paris, prague=prague, vasa=vasa, tenerife=tenerife, london=london, castle=neuschwanstein, cruise=cruise, liner=liner,
                                  tram=tram, church=church, hillcastle=hillcastle, chapel=chapel, lakechurch=lakechurch, walled=walled, bran=bran, luzzu=luzzu, camel=camel, dubai=dubai, pisa=pisa,
-                                 moose=moose, caleche=caleche, crayfish=crayfish, portofino=portofino, ibiza=ibiza, mosque=mosque, hohewand=hohewand, basalt=basalt, bari=bari, orava=orava, krakow=krakow, engine=engine, carriage=carriage, rowboat=rowboat, pin=pin, badge=badge, port=port).items()}
+                                 moose=moose, caleche=caleche, crayfish=crayfish, portofino=portofino, ibiza=ibiza, mosque=mosque, hohewand=hohewand, peak=peak, basalt=basalt, bari=bari, orava=orava, krakow=krakow, engine=engine, carriage=carriage, rowboat=rowboat, pin=pin, badge=badge, port=port).items()}
     s["liner-left"] = s["liner"].flipped()
     s["engine-right"], s["rowboat-right"] = s["engine"].flipped(), s["rowboat"].flipped()
     for i, f in enumerate(planes()):
