@@ -16,11 +16,14 @@ function before(kept) {
   for (const [k, v] of Object.entries(kept)) if (localStorage.getItem("memories." + k) == null) localStorage.setItem("memories." + k, v);
 
   let make, started;
+  const maps = []; // the big one, and Hungary as soon as somebody has been there
+  Object.defineProperty(window, "theMap", { get: () => maps.find((m) => !m.canvas.hidden) }); // the one on show
   window.started = new Promise((ok) => (started = ok));
   Object.defineProperty(window, "createMap", {
     get: () => make && ((...a) => {
-      const map = (window.theMap = make(...a)), start = map.start;
+      const map = make(...a), start = map.start;
       map.start = (o) => (start(o), started());
+      maps.push(map);
       return map;
     }),
     set: (f) => (make = f),
@@ -62,7 +65,8 @@ function before(kept) {
   });
 
   const RAD = Math.PI / 180, merc = (l) => Math.log(Math.tan(Math.PI / 4 + (l * RAD) / 2)) / RAD;
-  const art = ([lon, lat]) => [(lon - WORLD.west) * WORLD.scale, (merc(WORLD.north) - merc(lat)) * WORLD.scale];
+  const land = () => (theMap === maps[0] ? WORLD : HUNGARY);
+  const art = ([lon, lat]) => [(lon - land().west) * land().scale, (merc(land().north) - merc(lat)) * land().scale];
   const shown = (e) => !!e && !e.hidden && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== "hidden";
   const call = (e) => (e.id ? "#" + e.id : e.getAttribute("class") ? "." + e.getAttribute("class").split(" ")[0] : `${e.tagName.toLowerCase()} "${(e.textContent || (e.src || "").split("/").pop()).slice(0, 24)}"`);
   /* the room something takes: of a line of text only its letters count */
@@ -77,7 +81,7 @@ function before(kept) {
     const r = room(e);
     return r.left < f.left - 1 || r.top < f.top - 1 || r.right > f.right + 1 || r.bottom > f.bottom + 1 ? [`${call(e)} leaves ${within === document ? "the screen" : call(within)}: ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`] : [];
   });
-  const touch = (type, x, y) => document.querySelector(".world").dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 77, pointerType: "touch", clientX: x, clientY: y }));
+  const touch = (type, x, y) => theMap.canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 77, pointerType: "touch", clientX: x, clientY: y }));
   window.eyes = {
     async rest() {
       do await Promise.all(waiting).then(tick);
@@ -88,8 +92,9 @@ function before(kept) {
     },
     frame: () => animate.call(document.documentElement, [], { duration: 1 }).finished.then(() => {}),
     camera() {
-      const home = art(MEMORIES.home.at).map(Math.round), at = theMap.screen("home"), c = document.querySelector(".world"), z = parseFloat(c.style.width) / c.width;
-      return { z, left: home[0] - at.x / z, top: home[1] - SPRITES.home0[3] / 2 - at.y / z };
+      const t = land() === WORLD ? { id: "home", at: MEMORIES.home.at } : MEMORIES.hungary[0], tall = (t.sprite ? HUNGARY.sprites[t.sprite] : SPRITES.home0)[3];
+      const [x, y] = art(t.at).map(Math.round), at = theMap.screen(t.id), c = theMap.canvas, z = parseFloat(c.style.width) / c.width;
+      return { z, left: x - at.x / z, top: y - tall / 2 - at.y / z };
     },
     at(place) {
       const [x, y] = art(place), c = this.camera();

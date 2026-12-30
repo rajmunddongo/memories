@@ -535,13 +535,9 @@ def sprites(s):
         o[f"stork{i}"], o[f"bunny{i}"], o[f"lamb{i}"] = stork(i), bunny(i), lamb(i)
         o[f"sunflower{i}"], o[f"camp{i}"], o[f"bottle{i}"] = sunflower(i), camp(i), bottle(i)
         o[f"scarecrow{i}"], o[f"squirrel{i}"], o[f"pumpkin{i}"], o[f"bat{i}"] = scarecrow(i), squirrel(i), pumpkin(i), bat(i)
-        for n in ("home",):
-            for q in ("winter", "spring", "autumn"):
-                o[f"{q}:{n}{i}"] = house(s[f"{n}{i}"], q, i)
-            o[f"xmas:{n}{i}"] = house(s[f"{n}{i}"], "winter", i, 1 + i)
-    for q in ("winter", "spring", "autumn"):
-        o[f"{q}:homestead"] = house(s["homestead"], q, 0)
-    o["xmas:homestead"] = house(s["homestead"], "winter", 0, 1)
+        for q in ("winter", "spring", "autumn"):
+            o[f"{q}:home{i}"] = house(s[f"home{i}"], q, i)
+        o[f"xmas:home{i}"] = house(s[f"home{i}"], "winter", i, 1 + i)
     for i in range(3):
         o[f"fir{i}"], o[f"xmoose{i}"], o[f"dolphin{i}"], o[f"hedgehog{i}"] = fir(i), lit_moose(i, s["moose"]), dolphin(i), hedgehog(i)
     o["bunny-left0"], o["bunny-left1"] = o["bunny0"], o["bunny1"]

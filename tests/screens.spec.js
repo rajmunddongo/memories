@@ -8,13 +8,15 @@ const onMap = async (site) => {
   const wrong = await site.page.evaluate(() => {
     const wrong = [], look = (where) => {
       for (const a of document.getAnimations()) a.finish();
-      const frame = ["#title", "#count", "#ui .lang", "#passport-open", "#night", ".zoom", "#panel"], inside = [".kind", "h2", ".date", ".thumb", ".btn", ".stop", ".art", ".x svg"];
+      const frame = ["#title", "#count", "#ui .lang", "#passport-open", "#night", ".zoom", "#panel", "#back", "#pack"], inside = [".kind", "h2", ".date", ".thumb", ".btn", ".stop", ".art", ".x svg"];
       const bad = [...eyes.outside(...frame), ...eyes.within("#panel", ...inside), ...eyes.crowd(...frame), ...eyes.crowd(...inside.map((q) => "#panel " + q))];
       if (bad.length) wrong.push([where, ...bad]);
     };
-    look("the latest postcard");
+    look("before anything is picked");
     for (const b of document.querySelectorAll("#places button:not(.turner)")) {
+      if (b.textContent === MEMORIES.home.name[document.documentElement.lang]) continue; // that is the next map
       b.click();
+      if (document.querySelector("#panel h2, #panel .stop").textContent.trim() === "") wrong.push([b.textContent, "has no name"]);
       look(b.textContent);
       for (let next; (next = document.querySelector("#panel .days .btn:last-child")) && !next.disabled; ) (next.click(), look(b.textContent + ", " + document.querySelector("#panel .stop").innerText.replace(/\s+/g, " ")));
     }
@@ -25,6 +27,16 @@ const onMap = async (site) => {
   const menu = [...(await site.eyes("outside", "#seasons", "#seasons button")), ...(await site.eyes("crowd", "#seasons", "#night", "#passport-open", "#ui .lang", ".zoom"))];
   if (menu.length) wrong.push(["the seasons", ...menu]);
   await site.page.keyboard.press("Escape");
+  return wrong;
+};
+
+const inHungary = async (site) => {
+  await site.page.evaluate(() => (location.hash = "hungary"));
+  await site.run(400);
+  const wrong = await site.page.evaluate(() => (eyes.shown("#back") && eyes.shown("#pack") ? [] : ["the corners are empty"]));
+  wrong.push(...(await onMap(site)));
+  await site.page.evaluate(() => document.querySelector("#panel .x").click());
+  await site.click("#back", 400);
   return wrong;
 };
 
@@ -100,6 +112,7 @@ for (const [name, size] of SCREENS)
   test(`everything fits on ${name}`, async ({ visit }) => {
     const site = await visit({ size, lang: "hu-HU", calm: true });
     expect.soft(await onMap(site), "the map").toEqual([]);
+    expect.soft(await inHungary(site), "Hungary").toEqual([]);
     expect.soft(await inPassport(site), "the passport").toEqual([]);
     expect.soft(await atHome(site), "the backpack").toEqual([]);
     expect.soft(await onPostcards(site), "the postcards").toEqual([]);

@@ -1,4 +1,4 @@
-/* The page around the map: panel, postcards, path, passport, languages. */
+/* The page around the maps: panel, postcards, path, passport, languages, the way to Hungary and back. */
 (function () {
   "use strict";
 
@@ -6,7 +6,9 @@
   const YEAR = window.SEASONS;
   const cards = D.postcards.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); // the same day: as listed
   const country = (id) => D.countries.find((c) => c.id === id);
-  const landmark = (id) => D.landmarks.find((l) => l.id === id);
+  const towns = D.hungary || [], town = (id) => towns.some((l) => l.id === id); // those stand on the map of Hungary
+  const landmark = (id) => D.landmarks.find((l) => l.id === id) || towns.find((l) => l.id === id);
+  for (const l of towns) if (!window.HUNGARY || !window.HUNGARY.sprites[l.sprite]) l.sprite = "church"; // until somebody draws it something of its own
   const $ = (id) => document.getElementById(id);
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const wait = (ms) => new Promise((ok) => setTimeout(ok, calm.matches ? 0 : ms));
@@ -32,32 +34,34 @@
     en: {
       title: "Memories", count: (n) => (n === 1 ? "1 country so far" : n + " countries so far"),
       latest: "Latest postcard", open: "Open the postcard", postcards: (n) => (n === 1 ? "1 postcard" : n + " postcards"),
-      noPhoto: "No postcard from here yet", notYet: "I haven't been here yet", home: "Home", homeText: "Every trip starts here and ends with laundry.",
+      noPhoto: "No postcard from here yet", notYet: "I haven't been here yet", home: "Home", back: "The big map",
+      found: (n, all) => "Found: " + n + " of " + all, allFound: "That's all of them! You're an honorary Hungarian now.",
       day: (i) => "Day " + i, atSea: "At sea", prevDay: "Previous day", nextDay: "Next day",
       turn: "Turn it over", turnBack: "Turn it back", photo: "See the photo", drawing: "See the pixels",
       older: "Older", map: "Map", newer: "Newer", next: "Where next?", path: "Postcards in order",
       passport: "Passport", name: "Name", close: "Close", countries: "Countries", cards: "Postcards", first: "First stamp", last: "Latest stamp", page: (i, n) => "Page " + i + " of " + n, prevPage: "Previous page", nextPage: "Next page",
       toNight: "Switch to night", toDay: "Switch to day", zoomIn: "Zoom in", zoomOut: "Zoom out", places: "Places on the map", mapLabel: "Map of the places I've been",
-      bag: "My backpack", toBag: "Open the backpack next to the house", lid: "Open the backpack", closeBag: "Close the bag",
+      bag: "My backpack", toBag: "Open my backpack", lid: "Open the backpack", closeBag: "Close the bag",
       seasons: "Seasons", toSeason: { winter: "Make it winter", spring: "Make it spring", summer: "Make it summer", autumn: "Make it autumn" }, eggs: (n) => n + " of 6", allEggs: "All six! The bunny is proud of you.",
     },
     hu: {
       title: "Emlékek", count: (n) => "Eddig " + n + " ország",
       latest: "Legújabb képeslap", open: "Képeslap megnyitása", postcards: (n) => n + " képeslap",
-      noPhoto: "Innen még nincs képeslap", notYet: "Itt még nem jártam", home: "Itthon", homeText: "Minden út itt kezdődik, és mosással ér véget.",
+      noPhoto: "Innen még nincs képeslap", notYet: "Itt még nem jártam", home: "Itthon", back: "A nagy térkép",
+      found: (n, all) => "Megtalálva: " + n + " / " + all, allFound: "Mind megvan! Mostantól tiszteletbeli magyar vagy.",
       day: (i) => i + ". nap", atSea: "Tengeren", prevDay: "Előző nap", nextDay: "Következő nap",
       turn: "Megfordítom", turnBack: "Megfordítom", photo: "Eredeti fotó", drawing: "Pixelkép",
       older: "Régebbi", map: "Térkép", newer: "Újabb", next: "Merre tovább?", path: "Képeslapok sorrendben",
       passport: "Útlevél", name: "Név", close: "Bezárás", countries: "Országok", cards: "Képeslapok", first: "Első pecsét", last: "Legutóbbi pecsét", page: (i, n) => i + ". oldal, összesen " + n, prevPage: "Előző oldal", nextPage: "Következő oldal",
       toNight: "Legyen éjszaka", toDay: "Legyen nappal", zoomIn: "Közelítés", zoomOut: "Távolítás", places: "Helyek a térképen", mapLabel: "Térkép a helyekről, ahol jártam",
-      bag: "A hátizsákom", toBag: "A ház melletti hátizsák kinyitása", lid: "A hátizsák kinyitása", closeBag: "Becsukom",
+      bag: "A hátizsákom", toBag: "A hátizsákom kinyitása", lid: "A hátizsák kinyitása", closeBag: "Becsukom",
       seasons: "Évszakok", toSeason: { winter: "Legyen tél", spring: "Legyen tavasz", summer: "Legyen nyár", autumn: "Legyen ősz" }, eggs: (n) => n + " a 6-ból", allEggs: "Mind a hat! A nyuszi büszke rád.",
     },
   };
   let lang = notes.get("lang") || ((navigator.language || "en").toLowerCase().startsWith("hu") ? "hu" : "en");
   if (!WORDS[lang]) lang = "en";
   const say = (k, ...a) => (typeof WORDS[lang][k] === "function" ? WORDS[lang][k](...a) : WORDS[lang][k]);
-  const tr = (o) => (o ? o[lang] || o.en : "");
+  const tr = (o) => (typeof o === "string" ? o : o ? o[lang] || o.en : ""); // the same word in both languages needs no list
   const LOCALE = { en: "en-GB", hu: "hu-HU" };
   const day = (s) => new Date(s + "T12:00:00Z");
   /* only the passport shows dates; postcards use theirs for the order alone */
@@ -122,29 +126,41 @@
   const artOf = (c) => "img/postcards/" + c.id + ".png";
   const photoOf = (c) => (c.photo ? picture(c.photo).catch(() => null) : Promise.resolve(null));
 
-  /* ------------------------------------------------------------------ the map */
+  /* ------------------------------------------------------------------ the maps */
   let choice = { kind: "latest" }; // what the panel is about
   let shown = 0;
-  const map = window.createMap($("map"), {
+  const world = window.createMap($("map"), {
     reduced: calm.matches,
     night: YEAR.days.fireworks, // they look best in the dark
     onPick: pick,
     onFind: find,
+    onBeyond: (way, where) => way > 0 && where === D.home.country && enter(),
     onCount(n) {
       shown = n;
       count();
     },
-    onMove: tags,
+    onMove: () => map === world && tags(),
   });
+  let map = world, hungary = null; // map: the one on show
+  const inland = () => map !== world;
+  const both = () => [world, hungary].filter(Boolean);
+  const nothing = () => ({ kind: inland() ? "none" : "latest" }); // what there is to see while nothing is picked
+  const spotOf = (c) => (inland() || !town(c.landmark) ? c.landmark : "home"); // on the big map all of Hungary is one house
+  const drawing = (n, k) => both().reduce((d, m) => d || m.sprite(n, k), null);
+
   const opened = new Set((notes.get("opened") || "").split(",").filter(Boolean));
-  const unread = () => map.unread(new Set(cards.filter((c) => !opened.has(c.id)).map((c) => c.landmark)));
+  function unread() {
+    const fresh = new Set(cards.filter((c) => !opened.has(c.id)).map((c) => c.landmark));
+    if (towns.length && (!notes.get("hungary") || towns.some((l) => fresh.has(l.id)))) fresh.add("home"); // also until somebody has been there
+    both().forEach((m) => m.unread(fresh));
+  }
   const latest = cards[cards.length - 1];
 
   function count() {
-    $("count").textContent = shown ? say("count", shown) : "\u00a0";
+    $("count").textContent = inland() ? say("found", found.size, hidden.length) : shown ? say("count", shown) : "\u00a0";
   }
   function nameOf(id) {
-    if (id === "home") return say("home");
+    if (id === "home") return tr(D.home.name);
     if (D.cruise && id === D.cruise.id) return D.cruise.name;
     const l = landmark(id), c = country(id);
     return l ? tr(l.name) : c ? tr(c.place || c.name) : "";
@@ -191,8 +207,24 @@
     void b.offsetWidth;
     b.classList.add("in");
   }
+  /* on the map of Hungary they are counted */
+  const hidden = (window.MAGYAR || { all: [] }).all, found = new Set((notes.get("found") || "").split(",").filter((id) => hidden.includes(id)));
+  function discover(q) {
+    if (!inland() || found.has(q.id) || !hidden.includes(q.id)) return;
+    found.add(q.id);
+    notes.set("found", [...found].join(","));
+    count();
+    $("count").classList.remove("one-more");
+    void $("count").offsetWidth;
+    $("count").classList.add("one-more");
+    if (found.size === hidden.length) setTimeout(() => (map.celebrate("sparks"), speak(q, say("allFound"), 7000)), 2800);
+  }
   function find(q) {
-    if (q.turns) return turnTo(following());
+    discover(q);
+    if (q.turns) {
+      if (q.bye) speak(q, tr(q.bye));
+      return turnTo(following());
+    }
     if (q.egg != null) {
       map.found(q);
       const all = ++talk.eggs === 6;
@@ -203,7 +235,7 @@
   const following = () => YEAR.all[(YEAR.all.indexOf(map.season()) + 1) % 4];
   /* the season spreads from the house; the page around the map changes a moment later */
   function turnTo(to) {
-    if (to === "spring") (map.found(), (talk.eggs = 0));
+    if (to === "spring") (world.found(), (talk.eggs = 0));
     map.season(to).then(
       (ok) =>
         ok &&
@@ -221,22 +253,24 @@
     const c = document.querySelector('meta[name="theme-color"]'), b = $("places").querySelector(".turner");
     if (c) c.content = YEAR.sea[now];
     if (b) b.textContent = say("toSeason")[following()];
-    if (choice.kind === "home" && !$("panel").hidden) panel(false);
   }
 
   function pick(hit) {
-    if (hit.kind === "sea") {
-      if (choice.kind !== "latest") choose({ kind: "latest" }, true);
+    if (moving) return;
+    if (hit.kind === "sea" || hit.kind === "ground") {
+      if (choice.kind !== nothing().kind) choose(nothing(), true);
       return;
     }
-    if (hit.kind === "unvisited") {
-      choose({ kind: "unvisited", name: hit.name, code: hit.code });
-      return;
-    }
-    const same = choice.id === hit.id;
-    if (same && hit.kind === "landmark") return openCard(cards.indexOf(cards.filter((c) => c.landmark === hit.id)[0]));
-    if (same && hit.kind === "home") return openBag();
+    if (hit.kind === "home") return enter();
+    if (hit.kind === "unvisited") return inland() ? leave(false, () => abroad(hit.name)) : choose({ kind: "unvisited", name: hit.name, code: hit.code });
+    if (choice.id === hit.id && hit.kind === "landmark") return openCard(cards.findIndex((c) => c.landmark === hit.id));
     choose({ kind: hit.kind, id: hit.id });
+  }
+  /* somebody tapped a neighbour of Hungary */
+  function abroad(name) {
+    const c = D.countries.find((q) => q.map === name), m = c && world.markers().find((q) => q.id === c.id || (landmark(q.id) || {}).country === c.id);
+    if (m) pick(m);
+    else choose({ kind: "unvisited", name, code: window.WORLD.codes[window.WORLD.names.indexOf(name)] });
   }
   /* postcards from a day of the cruise, wherever they are on the map */
   const cruiseDay = (c) => (D.cruise && c.date ? Math.round((day(c.date) - day(D.cruise.from)) / 864e5) : -1);
@@ -245,7 +279,7 @@
     choice = next;
     if (next.kind === "cruise") next.day = next.day || 0;
     panel(true); // first, so the map knows how much room is left
-    if (next.kind === "latest" && !stay) map.select(latest.landmark, { look: latest.id });
+    if (next.kind === "latest" && !stay) map.select(spotOf(latest), { look: latest.id });
     else if (next.id) {
       const here = cards.filter((c) => c.landmark === next.id);
       map.select(next.id, { look: here.length ? here[here.length - 1].id : "" });
@@ -316,15 +350,16 @@
     const p = $("panel"), row = make("div", "row"), parts = [row], q = choice;
     if (sliding) sliding.cancel();
     sliding = null;
-    if (q.kind === "latest" && away()) return slideOut();
+    if (q.kind === "none" || (q.kind === "latest" && away())) return slideOut();
     p.dataset.kind = q.kind;
     p.hidden = false; // first, so that its width is known
+    $("ui").classList.add("reading");
     const TW = p.clientWidth < 320 ? 96 : 108, TH = TW * 0.75;
     if (q.kind === "latest") {
       row.append(thumb(latest, TW, TH), words(say("latest"), placeOf(latest).name, placeOf(latest).rest));
       parts.push(button(say("open"), "gold", () => openCard(cards.length - 1)));
     } else if (q.kind === "landmark") {
-      const l = landmark(q.id), c = country(l.country), here = cards.filter((k) => k.landmark === q.id);
+      const l = landmark(q.id), c = country(l.country) || { name: l.what, map: D.home.country }, here = cards.filter((k) => k.landmark === q.id);
       const kind = tr(c.name) === tr(l.name) ? "" : tr(c.name);
       if (here.length > 1) {
         row.append(words(kind, tr(l.name), say("postcards", here.length), c.map));
@@ -332,7 +367,11 @@
       } else if (here.length) {
         row.append(thumb(here[0], TW, TH), words(kind, tr(l.name), "", c.map));
         parts.push(button(say("open"), "gold", () => openCard(cards.indexOf(here[0]))));
-      } else row.append(words(kind, tr(l.name), say("noPhoto"), c.map));
+      } else {
+        const s = make("span", "art"), k = town(q.id) && map.sprite(l.sprite, crisp(small() ? 1.5 : 2));
+        if (k) (s.append(k), row.append(s));
+        row.append(words(kind, tr(l.name), say("noPhoto"), c.map));
+      }
     } else if (q.kind === "flag") {
       const c = country(q.id), s = make("span", "art"), k = crisp(small() ? 1.5 : 2);
       s.append(stampImage(c, k));
@@ -341,8 +380,6 @@
       row.append(s, words(c.place ? tr(c.name) : "", tr(c.place || c.name), more.length ? say("postcards", more.length) : say("noPhoto"), c.map));
       if (more.length > 1) parts.push(thumbs(more));
       else if (more.length) parts.push(button(placeOf(more[0]).name, "gold", () => openCard(cards.indexOf(more[0]))));
-    } else if (q.kind === "home") {
-      row.append(D.backpack ? doorway() : make("span", "art"), words(tr(D.home.name), say("home"), say("homeText"), D.home.country));
     } else if (q.kind === "unvisited") {
       const s = make("span", "art"), k = map.sprite("sign", crisp(5));
       if (k) s.append(k);
@@ -386,10 +423,11 @@
   const away = () => closed === latest.id;
   function putAway() {
     if (choice.kind === "latest") notes.set("closed", (closed = latest.id));
-    choose({ kind: "latest" }, true);
+    choose(nothing(), true);
   }
   function slideOut() {
     const p = $("panel"), end = () => ((sliding = null), (p.hidden = true), insets());
+    $("ui").classList.remove("reading");
     if (p.hidden || calm.matches) return end();
     sliding = p.animate([{ transform: `translateY(${pull.at}px)` }, { transform: `translateY(${p.offsetHeight + 60}px)` }], { duration: 200, easing: "ease-in", fill: "forwards" });
     sliding.onfinish = () => (sliding.cancel(), end());
@@ -435,7 +473,7 @@
   function insets() {
     const p = $("panel"), w = window.innerWidth, h = window.innerHeight, wide = p.offsetWidth < w * 0.6, right = p.offsetLeft + p.offsetWidth;
     const beside = wide && p.offsetHeight > h * 0.33 && right > w * 0.33; // the panel takes a real bite out of the left side
-    map.insets({ top: Math.min(150, h * 0.2), bottom: p.hidden || wide ? 24 : h - p.offsetTop, left: beside ? right : 0, right: 0 });
+    both().forEach((m) => m.insets({ top: Math.min(150, h * 0.2), bottom: p.hidden || wide ? 24 : h - p.offsetTop, left: beside ? right : 0, right: 0 }));
     const top = p.hidden ? h : p.offsetTop; // on a short screen the title makes way for the panel
     for (const e of [$("title"), $("count")]) e.style.visibility = e.getBoundingClientRect().bottom + 6 > top ? "hidden" : "";
   }
@@ -455,6 +493,11 @@
     }
     if (width() > room) Object.assign(el.style, { whiteSpace: "normal", maxWidth: room + "px" });
     el.classList.toggle("small", size < 60);
+  }
+  /* the name of the map; where there is hardly any height, the count stands next to it */
+  function headline() {
+    const top = document.querySelector(".top"), beside = getComputedStyle(top).display === "flex";
+    fit($("title"), beside ? document.querySelector("#ui > .tools").getBoundingClientRect().left - top.getBoundingClientRect().left - $("count").offsetWidth - 33 : window.innerWidth - 36);
   }
 
   /* ------------------------------------------------------------------ a postcard */
@@ -534,13 +577,15 @@
     wave.style.width = 65 * p + "px";
     wave.style.height = 35 * p + "px";
     mark.append(wave);
-    const gift = map.sprite(sprite, crisp(s * (c.upright ? 0.9 : 1)));
-    if (gift) gift.classList.add("souvenir");
     back.append(split, msg, stamp, mark);
-    if (gift) back.append(gift);
     back.setAttribute("aria-hidden", "true");
     k.msg = msg;
-    k.gift = gift;
+    const give = () => {
+      k.gift = drawing(sprite, crisp(s * (c.upright ? 0.9 : 1)));
+      if (k.gift) (k.gift.classList.add("souvenir"), back.append(k.gift));
+    };
+    if (town(c.landmark)) prepare().then(() => (give(), write(k)), () => {}); // the drawings of the towns come with their map
+    else give();
     return k;
   }
   /* the handwriting gets smaller until the message fits */
@@ -650,13 +695,15 @@
     if (hurry) hurry();
     const c = cards[viewer.i], k = viewer.card;
     viewer.on = false;
+    const other = inland() ? world : hungary;
+    if (!quiet && town(c.landmark) !== inland() && other && other.awake) swap(other); // underneath lies the map this postcard belongs to
     map.pause(false);
-    const here = landmark(c.landmark) ? "landmark" : "cruise";
+    const here = spotOf(c) === "home" ? "latest" : landmark(c.landmark) ? "landmark" : "cruise";
     if (choice.kind !== "latest" || c !== latest) {
-      choice = { kind: here, id: c.landmark, day: here === "cruise" ? Math.max(0, cruiseDay(c)) : 0 };
+      choice = here === "latest" ? { kind: here } : { kind: here, id: c.landmark, day: here === "cruise" ? Math.max(0, cruiseDay(c)) : 0 };
       panel(false);
     }
-    map.select(c.landmark, { look: c.id, travel: true });
+    map.select(spotOf(c), { look: c.id, travel: true });
     if (here === "cruise") map.port(choice.day || 0);
     if (!quiet) address("", false);
     const end = () => {
@@ -1050,6 +1097,7 @@
     map.pause(false);
     if (viewer.back && viewer.back.isConnected) viewer.back.focus({ preventScroll: true });
     if (c && c.id) {
+      if (inland()) (swap(world), address(false));
       const spot = map.markers().find((m) => m.id === c.id) || map.markers().find((m) => (landmark(m.id) || {}).country === c.id);
       if (spot) choose({ kind: spot.kind, id: spot.id });
     }
@@ -1064,26 +1112,8 @@
   /* ------------------------------------------------------------------ at home: the backpack next to the front door */
   const B = window.BACKPACK, all = (D.backpack || []).filter((t) => t.id === "me" || (t.id !== "closed" && B.pieces[t.id]));
   const packed = () => all.filter((t) => !t.season || t.season.includes(map.season())); // skis in winter, the via ferrata set from spring to autumn
-  const both = (x) => (typeof x === "string" ? x : tr(x)), OUTSIDE = ["shoes", "laptop", "boots", "buds", "ferrata", "skis", "cody"]; // these are there before the bag opens
+  const either = (x) => (typeof x === "string" ? x : tr(x)), OUTSIDE = ["shoes", "laptop", "boots", "buds", "ferrata", "skis", "cody"]; // these are there before the bag opens
   const packing = () => Promise.all(["things", "doorstep-" + map.season(), "street-" + map.season()].map((n) => picture("img/home/" + n + ".png")));
-  /* the house in its panel: small, but somebody left a backpack there */
-  function doorway() {
-    const b = button("", "", () => openBag()), k = crisp(small() ? 2.5 : 3);
-    b.className = "art door";
-    b.setAttribute("aria-label", say("toBag"));
-    b.style.width = 31 * k + "px";
-    b.style.height = 27 * k + "px";
-    for (const [n, x, y] of [["homestead", 5, 0], ["satchel", 23, 16], ["cody0", 0, 18]]) {
-      const c = map.sprite(n, k);
-      if (!c) continue;
-      c.style.left = x * k + "px";
-      c.style.top = y * k + "px";
-      if (n === "satchel") c.classList.add("leaning");
-      b.append(c);
-    }
-    packing().catch(() => {});
-    return b;
-  }
   function sketch(w, h, draw) {
     const c = make("canvas"), g = c.getContext("2d");
     c.width = w;
@@ -1126,7 +1156,7 @@
       const at = spot(t.id), b = put(button("", "", () => look(t.id)), ...at, LAYERS.indexOf(t.id === "me" ? "pocket" : t.id) + 1);
       b.className = "thing" + (["tablet", "reader", "pad"].includes(t.id) ? " pops" : "");
       b.dataset.id = t.id;
-      b.setAttribute("aria-label", both(t.name));
+      b.setAttribute("aria-label", either(t.name));
       if (t.id === "cody") b.append(piece("cody", "asleep", at), piece("cody-awake", "awake", at));
       else if (t.id !== "me") b.append(piece(t.id, "", at));
       parts.push(b);
@@ -1188,7 +1218,7 @@
   }
   function read() {
     const t = (D.backpack || []).find((x) => x.id === bag.id) || all[0], n = $("b-note"), kind = n.querySelector(".kind"), hand = n.querySelector(".hand"), link = $("b-link"), u = bag.unit;
-    kind.textContent = both(t.name);
+    kind.textContent = either(t.name);
     hand.textContent = tr(t.text);
     link.hidden = !t.link;
     if (t.link) {
@@ -1274,9 +1304,9 @@
     $("yard").classList.add("fresh");
     if (held) $("yard").querySelector('[data-id="me"]').focus({ preventScroll: true });
   }
-  /* the picture opens from the house on the map, and closes on it again */
+  /* the picture opens from the backpack in the corner, and closes on it again */
   function iris(opens) {
-    const p = map.screen("home") || { x: window.innerWidth / 2, y: window.innerHeight / 2 }, x = Math.round(p.x), y = Math.round(p.y);
+    const b = $("pack").getBoundingClientRect(), x = Math.round(b.width ? b.left + b.width / 2 : window.innerWidth / 2), y = Math.round(b.width ? b.top + b.height / 2 : window.innerHeight / 2);
     const r = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))), f = [0, r].map((v) => ({ clipPath: `circle(${v}px at ${x}px ${y}px)` }));
     return $("bag").animate(opens ? f : f.reverse(), { duration: opens ? 520 : 360, easing: "steps(13)" });
   }
@@ -1308,7 +1338,7 @@
     map.pause(false);
     if (!quiet) address("", false);
     $("ui").inert = $("map").inert = false;
-    const back = viewer.back && viewer.back.isConnected ? viewer.back : $("panel").querySelector(".door"), s = $("bag");
+    const back = viewer.back && viewer.back.isConnected ? viewer.back : $("pack"), s = $("bag");
     if (back) back.focus({ preventScroll: true });
     const end = () => {
       s.hidden = true;
@@ -1321,28 +1351,120 @@
     iris(false).onfinish = end;
   }
 
-  /* ------------------------------------------------------------------ the address bar: every postcard has its own link */
-  let steady = false;
+  /* ------------------------------------------------------------------ Hungary, behind the house */
+  let moving = false;
+  const beat = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  /* the second map is made as soon as somebody wants to see it */
+  function prepare() {
+    if (!window.HUNGARY) return Promise.reject(new Error("There is no map of Hungary"));
+    if (!hungary) {
+      const m = (hungary = window.createMap($("map"), { hungary: true, reduced: calm.matches, night, season: world.season(), onPick: pick, onFind: find, onBeyond: (way) => way < 0 && leave(), onMove: () => map === m && tags() }));
+      m.canvas.hidden = true;
+      m.there = m.ready.then(
+        () => (m.start({}), m.pause(true), (m.awake = true), unread(), insets()),
+        (e) => (m.canvas.remove(), (hungary = null), Promise.reject(e))
+      );
+    }
+    return hungary.there;
+  }
+  /* the other map, all at once */
+  function swap(to, flying) {
+    const from = map;
+    map = to;
+    if (!flying) (to.season(from.season(), true), to.home());
+    from.select(null);
+    from.canvas.hidden = true;
+    to.canvas.hidden = false;
+    from.pause(true);
+    to.pause(false);
+    talk.who = null;
+    choice = nothing();
+    $("back").hidden = $("pack").hidden = !inland();
+    if (inland()) notes.set("hungary", "1");
+    unread();
+    language(); // another title, other places
+    panel(true);
+  }
+  /* Down from the big map: the camera falls on the house until every pixel is a large square, and out of the squares comes Hungary. */
+  function enter(quiet) {
+    if (inland() || moving || !towns.length) return false;
+    moving = true;
+    choose({ kind: "none" }, true); // the panel makes room
+    const here = prepare(), m = hungary, near = m.height() * (window.HUNGARY.scale / window.WORLD.scale), p = $("pack"), at = world.screen("home");
+    p.hidden = false;
+    if (!calm.matches && at) {
+      // the backpack leaves the house: where that is, stays between us
+      const b = p.getBoundingClientRect(), dx = at.x - b.left - b.width / 2, dy = at.y - b.top - b.height / 2;
+      p.animate([{ transform: `translate(${dx}px,${dy}px) scale(.3)` }, { transform: `translate(${dx * 0.55}px,${dy * 0.55 - 110}px) scale(.8) rotate(-12deg)`, offset: 0.45 }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(.4,.1,.5,1)" });
+    }
+    Promise.all([here, calm.matches ? null : new Promise((ok) => world.dive(m.middle, near, 1150, ok))])
+      .then(() => m.season(world.season(), true))
+      .then(async () => {
+        m.home();
+        if (!calm.matches) {
+          m.squares(8);
+          m.canvas.hidden = false;
+          m.pause(false);
+          await m.canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: "steps(4)" }).finished;
+        }
+        if (!quiet) address("hungary", true);
+        swap(m, true);
+        if (!calm.matches) for (const n of [4, 2, 1]) (await beat(90), m.squares(n));
+        moving = false;
+      })
+      .catch(() => {
+        moving = false;
+        p.hidden = true;
+        world.home();
+        choose({ kind: "latest" }, true);
+      });
+    return true;
+  }
+  function leave(quiet, then) {
+    if (!inland() || moving) return false;
+    moving = true;
+    const m = map, near = m.height() * (window.HUNGARY.scale / window.WORLD.scale);
+    choose({ kind: "none" }, true);
+    Promise.all([world.season(m.season(), true), calm.matches ? null : new Promise((ok) => m.home(420, ok))]).then(async () => {
+      if (calm.matches) world.home();
+      else {
+        for (const n of [2, 4, 8]) (m.squares(n), await beat(80));
+        world.canvas.hidden = false;
+        world.pause(false);
+        world.rise(m.middle, near, 1100);
+        await m.canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: "steps(4)" }).finished;
+        m.squares(1);
+      }
+      swap(world, true);
+      if (!quiet) address("", false);
+      moving = false;
+      if (then) then();
+    });
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ the address bar: every postcard, the backpack and Hungary have their own link */
+  const LIFE = Date.now(), step = () => (history.state && history.state.life === LIFE ? history.state : { deep: 0 }); // only the steps we took ourselves
+  const base = () => (inland() ? "hungary" : "");
+  /* with push: something opens over the map on show; without: another postcard takes its place; without an id: it closes */
   function address(id, push) {
     try {
-      const url = id ? "#" + id : location.pathname + location.search, there = location.hash === url; // somebody pasted the link, or came back to it
-      if (push && !there) history.pushState({ card: id }, "", url);
-      else if (!id && history.state && history.state.card && steady) {
-        steady = false;
-        history.back();
-      } else history.replaceState(id ? { card: id } : null, "", url);
-      if (push) steady = !there;
+      const q = step(), url = (n) => (n ? "#" + n : location.pathname + location.search), there = location.hash === "#" + id; // somebody pasted the link, or came back to it
+      if (push && !there) history.pushState({ life: LIFE, deep: q.deep + 1, under: base() }, "", url(id));
+      else if (id) history.replaceState({ ...q, life: LIFE }, "", url(id));
+      else if (q.deep && q.under === base()) history.back();
+      else history.replaceState({ ...q, life: LIFE }, "", url(base()));
     } catch (_) {}
   }
   function follow() {
-    if (viewer.busy || bag.busy) return void setTimeout(follow, 120); // let the running animation finish first
-    const i = cards.findIndex((c) => "#" + c.id === location.hash), home = D.backpack && location.hash === "#backpack";
-    if (home && viewer.on) return closeCard(true), void setTimeout(follow, 120);
+    if (viewer.busy || bag.busy || moving) return void setTimeout(follow, 120); // let the running animation finish first
+    const id = location.hash.slice(1), i = cards.findIndex((c) => c.id === id), home = D.backpack && id === "backpack";
+    if (viewer.on && i < 0) return closeCard(true), void setTimeout(follow, 120);
+    if (bag.on && !home) return closeBag(true), void setTimeout(follow, 120);
+    if (i >= 0) return viewer.on ? go(i) : openCard(i, true);
     if (home) return bag.on ? undefined : openBag(true);
-    if (bag.on) return closeBag(true), i < 0 ? undefined : void setTimeout(follow, 120);
-    if (i >= 0 && !viewer.on) openCard(i, true);
-    else if (i >= 0) go(i);
-    else if (viewer.on) closeCard(true);
+    if (id === "hungary" && !inland()) enter(true);
+    else if (id !== "hungary" && inland()) leave(true);
   }
   window.addEventListener("popstate", follow);
 
@@ -1351,10 +1473,14 @@
   function language() {
     document.documentElement.lang = lang;
     document.title = say("title");
-    const t = $("title"), was = t.textContent;
-    if (was !== say("title") || !t.children.length) t.replaceChildren(...[...say("title")].map((ch) => make("span", "", ch)));
-    t.setAttribute("aria-label", say("title"));
+    const t = $("title"), was = t.textContent, name = inland() ? tr(D.home.name) : say("title");
+    if (was !== name || !t.children.length) t.replaceChildren(...[...name].map((ch) => make("span", "", ch)));
+    t.setAttribute("aria-label", name);
+    fill($("back"), say("back"), "left");
+    $("pack").setAttribute("aria-label", say("toBag"));
+    $("pack").title = say("toBag");
     count();
+    headline();
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
     $("map").setAttribute("aria-label", say("mapLabel"));
     $("passport-open").setAttribute("aria-label", say("passport"));
@@ -1415,7 +1541,7 @@
     if (hold.done) return void (hold.done = false); // the end of a long press
     if (seasonMenu(false)) return;
     night = !night;
-    map.night(night);
+    both().forEach((m) => m.night(night));
     dayAndNight();
   };
   /* hold the sun or the moon: the four seasons */
@@ -1508,7 +1634,9 @@
   $("zoom-in").append(icon("plus", 2));
   $("zoom-out").append(icon("minus", 2));
   $("zoom-in").onclick = () => map.zoom(1.35);
-  $("zoom-out").onclick = () => map.zoom(1 / 1.35);
+  $("zoom-out").onclick = () => (inland() && map.low() ? leave() : map.zoom(1 / 1.35));
+  $("back").onclick = () => leave();
+  $("pack").onclick = () => openBag();
   $("turn").onclick = turn;
   $("photo").onclick = reveal;
   $("older").onclick = () => go(viewer.i - 1);
@@ -1543,13 +1671,13 @@
     if (pan) (e.preventDefault(), map.pan(...pan));
     else if (e.key === "+" || e.key === "=") map.zoom(1.35);
     else if (e.key === "-") map.zoom(1 / 1.35);
-    else if (e.key === "Escape" && !$("panel").hidden) putAway();
+    else if (e.key === "Escape") $("panel").hidden ? leave() : putAway();
   });
   let sizing = 0, across = window.innerWidth;
   window.addEventListener("resize", () => {
     clearTimeout(sizing);
     sizing = setTimeout(() => {
-      fit($("title"), window.innerWidth - 36);
+      headline();
       if (across !== window.innerWidth && !$("panel").hidden) panel(false); // a phone turned to its side
       else insets();
       across = window.innerWidth;
@@ -1564,40 +1692,48 @@
       if (bag.on) dress();
     }, 120);
   });
-  if (calm.addEventListener) calm.addEventListener("change", () => map.calm(calm.matches));
+  if (calm.addEventListener) calm.addEventListener("change", () => both().forEach((m) => m.calm(calm.matches)));
 
   /* ------------------------------------------------------------------ begin */
   language();
   season(map.season());
-  fit($("title"), window.innerWidth - 36);
+  headline();
   if (!calm.matches)
     [...$("title").children].forEach((s, i) => s.animate([{ transform: "translateY(-180px)" }, { transform: "translateY(9px)", offset: 0.6 }, { transform: "translateY(-6px)", offset: 0.8 }, { transform: "none" }], { duration: 640, delay: 60 + i * 55, easing: "ease-out", fill: "backwards" }));
   map.ready
     .then(() => (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 1500))]) : null))
     .then(() => {
-      fit($("title"), window.innerWidth - 36);
+      headline();
       const p = map.sprite("passport", crisp(2));
       if (p) $("passport-open").replaceChildren(p);
+      const b = map.sprite("pack", crisp(3));
+      if (b) $("pack").replaceChildren(b);
       dayAndNight();
       unread();
-      const direct = cards.findIndex((c) => "#" + c.id === location.hash), toBag = D.backpack && location.hash === "#backpack";
+      const direct = cards.findIndex((c) => "#" + c.id === location.hash), toBag = D.backpack && location.hash === "#backpack", toHungary = location.hash === "#hungary";
       map.start({
-        intro: direct < 0 && !toBag,
+        intro: direct < 0 && !toBag && !toHungary,
         then() {
+          world.awake = true;
           shown = D.countries.length;
           count();
+          /* the map underneath, when the link leads to something that belongs to Hungary */
+          const under = (still) => prepare().then(() => still() && !inland() && swap(hungary), () => {});
           if (direct >= 0) {
             address("", false); // so that "back" leads to the map
             choice = { kind: "latest" };
             panel(false);
-            map.select(cards[direct].landmark, { fly: false, look: cards[direct].id });
+            map.select(spotOf(cards[direct]), { fly: false, look: cards[direct].id });
             openCard(direct, true);
+            if (town(cards[direct].landmark)) under(() => viewer.on);
           } else if (toBag) {
             address("", false);
-            choice = { kind: "home", id: "home" };
-            panel(false);
-            map.select("home", { fly: false });
+            choice = { kind: "none" };
             openBag(true);
+            under(() => bag.on);
+          } else if (toHungary) {
+            address("", false);
+            enter();
           } else {
             panel(true);
             choose({ kind: "latest" });

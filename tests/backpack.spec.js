@@ -9,25 +9,23 @@ const take = async (site, id) => {
   await site.run(260);
 };
 
-test("the picture of the house opens the front door, and the bag opens by itself", async ({ visit }) => {
+test("the backpack waits in the corner of the map of Hungary, and opens by itself", async ({ visit }) => {
   const site = await visit();
-  await site.pick("Home");
-  const door = await site.page.locator("#panel .door").boundingBox();
-  expect(Math.min(door.width, door.height)).toBeGreaterThan(43);
-  await site.click("#panel .door", 700);
+  expect(await site.eyes("shown", "#pack"), "not on the big map").toBe(false);
+  await site.pick("Hungary", 2600);
+  const corner = await site.page.locator("#pack").boundingBox();
+  expect(Math.min(corner.width, corner.height)).toBeGreaterThan(43);
+  await site.click("#pack", 700);
   expect([await open(site), await site.hash()]).toEqual([true, "#backpack"]);
   const before = (await things(site)).length;
   await site.run(2200);
   expect((await things(site)).length).toBeGreaterThan(before);
   await site.click("#b-close", 900);
-  expect([await open(site), await site.hash()]).toEqual([false, ""]);
-  await site.click("#panel .door", 700);
+  expect([await open(site), await site.hash()]).toEqual([false, "#hungary"]);
+  await site.click("#pack", 700);
   await site.page.goBack();
   await site.run(900);
-  expect(await open(site), "the back button closes it, too").toBe(false);
-  await site.tap([19.7, 46.95], 8);
-  await site.run(700);
-  expect(await open(site), "and a second tap on the house opens it").toBe(true);
+  expect([await open(site), await site.hash()], "the back button closes it, too").toEqual([false, "#hungary"]);
 });
 
 for (const [season, there, away] of [["winter", "skis", "ferrata"], ["summer", "ferrata", "skis"]])

@@ -1,16 +1,16 @@
-/* The living map. Draws the pixel world on one small canvas, enlarged so that every
+/* The living maps. Draws a pixel world on one small canvas, enlarged so that every
  * art pixel stays a sharp square, and moves everything that lives in it.
  *
- *   const map = createMap(element, { reduced, night, onPick, onFind, onCount, onMove });
+ *   const map = createMap(element, { reduced, night, season, onPick, onFind, onCount, onMove, onBeyond });
  *   map.ready.then(() => map.start({ intro: true, then }));
+ *
+ * With { hungary: true } it is the map behind the house: the same life on another piece of land.
  *
  * Distances are in art pixels unless a name says otherwise.
  */
 (function () {
   "use strict";
 
-  const W = window.WORLD;
-  const S = window.SPRITES;
   const D = window.MEMORIES;
   const T = window.SEASONS;
   const INK = "#23204a";
@@ -18,8 +18,6 @@
 
   const RAD = Math.PI / 180;
   const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2)) / RAD;
-  const NORTH = merc(W.north);
-  const project = (p) => [(p[0] - W.west) * W.scale, (NORTH - merc(p[1])) * W.scale];
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -55,7 +53,7 @@
     { c: "Malta", at: [16.6, 35.7], f: ["luzzu"], bob: 1, pass: true, burst: "rain", say: { en: "Ahoy!", hu: "Ahoj!" } },
     { c: "Tunisia", at: [9.3, 33], f: ["camel"], pass: true, burst: "sand", say: { en: "Need a lift?", hu: "Elvigyelek?" } },
     { c: "Sweden", at: [15.3, 62.7], f: ["moose"], pass: true, burst: "leaves", say: { en: "Hej!", hu: "Hej!" } },
-    { c: "Hungary", at: [17.3, 46.9], f: ["cody0", "cody0", "cody0", "cody0", "cody0", "cody0", "cody1", "cody0", "cody1"], ms: 240, burst: "hearts", say: { en: "Woof!", hu: "Vau!" } },
+    { c: "Hungary", at: [17.1, 47.0], f: ["cody0", "cody0", "cody0", "cody0", "cody0", "cody0", "cody1", "cody0", "cody1"], ms: 240, burst: "hearts", say: { en: "Woof!", hu: "Vau!" } },
   ];
   /* How scenery moves: time and drawing in, distance from its place and maybe another drawing out. */
   const MOVES = {
@@ -72,9 +70,15 @@
     leap(t, q) {
       const p = ((t + q.x * 71) % 7600) / 1500;
       if (p > 1) return null;
-      return [-13 + 26 * p, -4 * 15 * p * (1 - p) + 4, "dolphin" + (p < 0.34 ? 0 : p < 0.64 ? 1 : 2)];
+      return [-13 + 26 * p, -4 * 15 * p * (1 - p) + 4, q.f[0].slice(0, -1) + (p < 0.34 ? 0 : p < 0.64 ? 1 : 2)];
     },
     fly: (t) => [Math.sin(t * 0.0009) * 5 + 4, Math.sin(t * 0.0017) * 2 - 17],
+    /* there and back again: far, how many pixels to each side; pace, how fast; it looks where it goes */
+    stroll(t, q) {
+      const way = (q.far * 2) / q.pace, p = ((t + q.x * 97) % (way * 2 + 5200)) / way, out = p < 1 + 2600 / way, e = clamp(out ? p : p - 1 - 2600 / way, 0, 1);
+      return [q.far * (out ? -1 + 2 * e : 1 - 2 * e), 0, q.f[e < 1 ? Math.floor(t / q.ms) % q.f.length : 0] + (out ? "" : "-left")];
+    },
+    hover: (t, q) => [Math.sin(t * 0.0008 + q.x) * 7, Math.sin(t * 0.0013 + q.y) * 3],
   };
   const BURSTS = {
     snow: ["#ffffff", "#dbe6f4", "#9fc0e2"], petals: ["#ffc2d6", "#ee8fb2", "#ffffff"], leaves: ["#e8812f", "#d24a30", "#f0a637", "#e9c23f"], sparks: ["#ffd25a", "#fff0b3", "#ff8a6b", "#ffffff"],
@@ -88,24 +92,55 @@
     autumn: { n: 26, fall: 13, wind: 10, sway: 7, lat: [64, 38], c: ["#e8562f", "#f7b733", "#c23a2a", "#ffd24a"] },
   };
   const TILE = 256;
-  /* south of this line it does not snow; tools/world.py paints the snow with the same one */
-  const snowLine = (lon) => 44.2 + 3.4 * (0.5 - clamp((lon - 8) * 0.035, -0.45, 0.5));
+
+  /* The two pieces of land. middle: what the view opens on; turns: where a new season begins; feast: where the fireworks of the 20th of August are */
+  const ABROAD = {
+    land: window.WORLD, ground: "img/world-", shade: "img/world-shade.png",
+    middle: D.home.at, turns: D.home.at, feast: "home", fit: [400, 250], clouds: 11, lamps: [8, 5], aurora: true, rain: [-4.7, 56.6],
+    scenery: [...SCENERY, ...T.all.flatMap((s) => T.scenery[s].map((q) => ({ ...q, s })))],
+    guests: T.guests,
+    snowLine: (lon) => 44.2 + 3.4 * (0.5 - clamp((lon - 8) * 0.035, -0.45, 0.5)), // south of this line it does not snow; tools/world.py paints the snow with the same one
+    sails: [[-14.5, 41.5], [-4.6, 45.8], [25.2, 38.2], [19.6, 56.4], [3.4, 60.5], [34, 43.2], [-20, 57], [18.6, 34.4], [29, 32.9], [-9, 61.3]],
+    butterflies: [[9.6, 47.9], [17.2, 51.7], [2.6, 46.8], [22.6, 46.6], [-1.6, 52.4], [12.6, 43.6], [25.6, 44.6], [-4.4, 41.6]],
+    /* the ones that come and go; drawn and found by the same rule */
+    wild(project) {
+      const whale = project([-14.2, 62.6]), nessie = project([-1.4, 58.6]), balloons = [[34.6, 38.5], [36.4, 39.4], [35.4, 37.6]].map((p, i) => ({ at: project(p), n: "balloon" + i, p: i * 2.1 }));
+      return [
+        { c: "Iceland", burst: "rain", say: { en: "Pfffff!", hu: "Pfffff!" }, go: (t) => ((t %= 15000), t < 4000 && ["whale" + (t < 500 || t > 3500 ? 2 : Math.floor(t / 500) % 2), ...whale]) },
+        { c: "United Kingdom", burst: "rain", say: { en: "You saw nothing.", hu: "Te nem láttál semmit." }, go: (t) => ((t = (t + 6000) % 19000), t < 6000 && ["nessie" + (Math.floor(t / 625) % 2), nessie[0] + t / 500, nessie[1]]) },
+        ...balloons.map((b) => ({ c: "Turkey", burst: "sparks", say: { en: "What a view!", hu: "Micsoda kilátás!" }, go: (t) => [b.n, b.at[0] + Math.sin(t * 0.00018 + b.p) * 7, b.at[1] - 14 + Math.sin(t * 0.0007 + b.p) * 4] })),
+      ];
+    },
+  };
+  const INLAND = window.HUNGARY && {
+    land: window.HUNGARY, ground: "img/hungary/land-", sheet: "img/hungary/sprites.png",
+    middle: [19.25, 47.12], turns: [18.72, 46.02], feast: "budapest", fit: [470, 330], clouds: 5, lamps: [80, 14], ice: true, // the lake freezes over
+    scenery: window.MAGYAR.scenery,
+    guests: window.MAGYAR.guests,
+    train: window.MAGYAR.train,
+    sails: [[17.62, 46.8], [18.02, 47.0]],
+    butterflies: [[16.9, 47.2], [18.3, 46.6], [19.5, 46.5], [20.9, 47.1], [21.9, 47.8], [20.1, 47.4]],
+  };
 
   window.createMap = function (host, opts) {
-    const { onPick, onFind, onCount, onMove } = opts;
+    const { onPick, onFind, onCount, onMove } = opts, inland = !!opts.hungary;
+    const M = inland ? INLAND : ABROAD, W = M.land, S = { ...window.SPRITES, ...W.sprites };
+    const NORTH = merc(W.north), project = (p) => [(p[0] - W.west) * W.scale, (NORTH - merc(p[1])) * W.scale];
     let reduced = !!opts.reduced;
 
     /* ---------------------------------------------------------------- the canvas */
     const view = makeCanvas(1, 1);
     view.className = "world";
     view.setAttribute("aria-hidden", "true");
-    host.prepend(view);
+    const first = host.querySelector(".world"); // a second map lies on top of the first
+    if (first) first.after(view);
+    else host.prepend(view);
     const ctx = view.getContext("2d", { alpha: false });
 
     const base = makeCanvas(W.w, W.h); // the ground: shadow, with the visited countries in colour
     const bctx = base.getContext("2d");
     const lights = makeCanvas(W.w, W.h); // towns at night
-    let atlas, day, shade, ids, mask, maskData, buckets, veil;
+    let atlas, sheet, day, shade, ids, mask, maskData, buckets, veil, settled = false;
 
     let dpr = 1, vw = 1, vh = 1, minZoom = 1, maxZoom = 6, homeZoom = 2;
     const cam = { x: 0, y: 0, z: 2 };
@@ -113,24 +148,24 @@
     let left = 0, top = 0; // art coordinates of the view's corner
 
     /* ---------------------------------------------------------------- the season */
-    let season = T.now, turn = null; // turn: the next season on its way over the map, from one point outwards
+    let season = opts.season || T.now, turn = null; // turn: the next season on its way over the map, from one point outwards
     const grounds = new Map(); // the painted land; only the season on show is fetched
     function ground(s) {
-      if (!grounds.has(s)) grounds.set(s, loadImage("img/world-" + s + ".png").catch((e) => (grounds.delete(s), Promise.reject(e))));
+      if (!grounds.has(s)) grounds.set(s, loadImage(M.ground + s + ".png").catch((e) => (grounds.delete(s), Promise.reject(e))));
       return grounds.get(s);
     }
     const seasonAt = (x, y) => (turn && Math.hypot(x - turn.x, y - turn.y) <= turn.r ? turn.to : season);
     const look = (n, s) => (s === "winter" && T.days.christmas && S["xmas:" + n] ? "xmas:" + n : S[s + ":" + n] ? s + ":" + n : n);
-    const scenery = [...SCENERY, ...T.all.flatMap((s) => T.scenery[s].map((q) => ({ ...q, s })))].filter((q) => !q.when || T.days[q.when]).map((q) => ({ ...q }));
+    const scenery = M.scenery.filter((q) => !q.when || T.days[q.when]).map((q) => ({ ...q }));
     scenery.forEach((q) => (q.away = T.all.filter((s) => scenery.some((o) => o.s === s && o.instead === q.f[0])))); // somebody else stands there in these seasons
     const here = (q) => {
       const s = seasonAt(q.x, q.y);
-      return q.woke && !q.found && (q.s ? q.s === s : !q.away.includes(s)) && (!q.c || awake.has(q.c)) ? s : "";
+      return q.woke && !q.found && (q.s ? q.s.includes(s) : !q.away.includes(s)) && (!q.c || awake.has(q.c)) && (q.dark == null || q.dark === dark > 0.5) ? s : "";
     };
 
     /* ---------------------------------------------------------------- places */
     const visited = new Map(); // map name -> country
-    D.countries.forEach((c) => c.map && visited.set(c.map, c));
+    if (!inland) D.countries.forEach((c) => c.map && visited.set(c.map, c));
     const awake = new Set([D.home.country, ...visited.keys()]);
     const markers = [];
     const byId = new Map();
@@ -146,22 +181,24 @@
       return m;
     }
     const cardsAt = (id) => D.postcards.filter((p) => p.landmark === id);
-    D.landmarks.forEach((l) => {
+    const towns = D.hungary || [];
+    (inland ? towns : D.landmarks).forEach((l) => {
       const c = D.countries.find((q) => q.id === l.country);
       addMarker({ id: l.id, kind: "landmark", at: l.at, sprite: S[l.sprite] ? l.sprite : "church", country: c && c.map, cards: cardsAt(l.id).length });
     });
     D.countries.forEach((c) => {
-      if (!c.at || !c.map) return;
+      if (inland || !c.at || !c.map) return;
       const here = project(c.at);
       const taken = D.landmarks.some((l) => l.country === c.id && Math.hypot(...project(l.at).map((v, i) => v - here[i])) < 20);
       const flag = S["flag:" + c.map + ":0"] ? "flag:" + c.map : "flag:any";
       if (!taken) addMarker({ id: c.id, kind: "flag", at: c.at, sprite: flag + ":0", flag, country: c.map, cards: 0 });
     });
-    addMarker({ id: "home", kind: "home", at: D.home.at, sprite: "home0", country: D.home.country, cards: 0 });
+    // our house stands for the whole country; on the map of Hungary it is not to be seen
+    if (!inland) addMarker({ id: "home", kind: "home", at: D.home.at, sprite: "home0", country: D.home.country, cards: towns.reduce((n, l) => n + cardsAt(l.id).length, 0) });
 
     /* ---------------------------------------------------------------- the cruise */
     let ship = null;
-    if (D.cruise) {
+    if (D.cruise && !inland) {
       const pts = [], stops = [];
       let len = 0;
       D.cruise.stops.forEach((s) => {
@@ -212,19 +249,12 @@
 
     /* ---------------------------------------------------------------- small lives */
     const rnd = seeded(20260);
-    const clouds = Array.from({ length: 11 }, (_, i) => ({ n: "cloud" + (i % 3), x: rnd() * W.w, y: 20 + rnd() * (W.h - 120), v: 1.1 + rnd() * 1.4 }));
-    const sails = [[-14.5, 41.5], [-4.6, 45.8], [25.2, 38.2], [19.6, 56.4], [3.4, 60.5], [34, 43.2], [-20, 57], [18.6, 34.4], [29, 32.9], [-9, 61.3]].map(([a, b], i) => {
+    const clouds = Array.from({ length: M.clouds }, (_, i) => ({ n: "cloud" + (i % 3), x: rnd() * W.w, y: 20 + rnd() * (W.h - 120), v: 1.1 + rnd() * 1.4 }));
+    const sails = M.sails.map(([a, b], i) => {
       const [x, y] = project([a, b]);
       return { x, y, n: "sail" + (i % 2), p: rnd() * 9 };
     });
-    const balloons = [[34.6, 38.5], [36.4, 39.4], [35.4, 37.6]].map((p, i) => ({ at: project(p), n: "balloon" + i, p: i * 2.1 }));
-    const whale = project([-14.2, 62.6]), nessie = project([-1.4, 58.6]), rain = project([-4.7, 56.6]);
-    /* the ones that come and go; drawn and found by the same rule */
-    const wild = [
-      { c: "Iceland", burst: "rain", say: { en: "Pfffff!", hu: "Pfffff!" }, go: (t) => ((t %= 15000), t < 4000 && ["whale" + (t < 500 || t > 3500 ? 2 : Math.floor(t / 500) % 2), ...whale]) },
-      { c: "United Kingdom", burst: "rain", say: { en: "You saw nothing.", hu: "Te nem láttál semmit." }, go: (t) => ((t = (t + 6000) % 19000), t < 6000 && ["nessie" + (Math.floor(t / 625) % 2), nessie[0] + t / 500, nessie[1]]) },
-      ...balloons.map((b) => ({ c: "Turkey", burst: "sparks", say: { en: "What a view!", hu: "Micsoda kilátás!" }, go: (t) => [b.n, b.at[0] + Math.sin(t * 0.00018 + b.p) * 7, b.at[1] - 14 + Math.sin(t * 0.0007 + b.p) * 4] })),
-    ];
+    const rain = M.rain && project(M.rain), wild = M.wild ? M.wild(project) : [];
     wild.forEach((q) => {
       q.pass = true;
       q.now = () => {
@@ -255,14 +285,15 @@
       const a = railPts[lo - 1], b = railPts[lo], f = (d - a.d) / Math.max(0.001, b.d - a.d);
       return { x: mix(a.x, b.x, f), y: mix(a.y, b.y, f), dx: b.x - a.x };
     };
-    const train = { d: 40, boost: 0 };
+    const train = { d: 40, boost: 0, ...M.train };
+    train.now = () => ((p) => ({ x: p.x, y: p.y, w: 14, h: 12 }))(onRail(train.d));
     const puffs = []; // smoke and dust
     const rings = []; // where somebody touched the sea
     const birds = { t: 4000, x: 0, y: 0, v: 0, up: 0 };
     const bits = []; // whatever flies up when something is tapped, and the fireworks
     const flakes = Array.from({ length: 640 }, () => ({ x: rnd() * TILE, y: rnd() * TILE, v: 0.7 + rnd() * 0.7, p: rnd() * 6.283, k: rnd() }));
-    const snowTop = Array.from({ length: W.w }, (_, x) => project([0, snowLine(W.west + x / W.scale)])[1]);
-    const butterflies = [[9.6, 47.9], [17.2, 51.7], [2.6, 46.8], [22.6, 46.6], [-1.6, 52.4], [12.6, 43.6], [25.6, 44.6], [-4.4, 41.6]].map((p, i) => ({ at: project(p), p: i * 1.7, c: ["#ffffff", "#ffd23a", "#ff9dbf", "#8fd0ff"][i % 4] }));
+    const snowTop = Array.from({ length: W.w }, (_, x) => (M.snowLine ? project([0, M.snowLine(W.west + x / W.scale)])[1] : W.h + 99));
+    const butterflies = M.butterflies.map((p, i) => ({ at: project(p), p: i * 1.7, c: ["#ffffff", "#ffd23a", "#ff9dbf", "#8fd0ff"][i % 4] }));
     const star = { t: 3000, x: 0, y: 0, on: false }; // a shooting star
     const air = { x: 0, y: 0 }; // how far the wind has carried things
     let rockets = 600, flurry = 0; // flurry: somebody shakes the map like a snow globe
@@ -286,10 +317,8 @@
     const body = (f) => ["me:" + me.look + ":" + f, "me:" + seasonAt(me.x, me.y) + ":" + f].find((n) => S[n]) || "traveller" + f;
     const tall = (n) => (S[n] ? S[n][3] - 1 : 18); // some hats reach higher than others
     const standAt = (m) => (m === ship ? { x: ship.x, y: ship.y } : { x: m.x + Math.round(m.kind === "flag" ? -9 : m.w / 2 + 5), y: m.y + 1 });
-    {
-      const h = byId.get("home");
-      Object.assign(me, standAt(h));
-    }
+    if (inland) me.at = ""; // he comes out of the corner with the backpack as soon as there is somewhere to go
+    else Object.assign(me, standAt(byId.get("home")));
     function travelTo(id, look) {
       const m = byId.get(id);
       if (!m) return;
@@ -297,13 +326,14 @@
         me.look = look || "";
         return;
       }
+      if (!me.at && !me.trip) Object.assign(me, toArt(vw - 46, vh - 40));
       const to = standAt(m), dist = Math.hypot(to.x - me.x, to.y - me.y);
       if (reduced || dist < 3) {
         Object.assign(me, to, { at: id, trip: null, look: look || "" });
         return;
       }
-      const fly = dist > 46 || m === ship || me.at === (ship && ship.id);
-      me.trip = { x0: me.x, y0: me.y, to, id, look: look || "", t: 0, fly, ms: fly ? clamp(620 + dist * 7, 900, 2700) : dist * 34, lift: fly ? clamp(dist * 0.2, 8, 46) : 0 };
+      const fly = !inland && (dist > 46 || m === ship || me.at === (ship && ship.id)); // Hungary is small enough to run
+      me.trip = { x0: me.x, y0: me.y, to, id, look: look || "", t: 0, fly, ms: fly ? clamp(620 + dist * 7, 900, 2700) : inland ? clamp(dist * 14, 260, 2400) : dist * 34, lift: fly ? clamp(dist * 0.2, 8, 46) : 0 };
       me.trail = [];
       if (fly) puffs.push({ x: me.x, y: me.y - 4, t: 0, big: 1 });
     }
@@ -323,7 +353,7 @@
       vh = r.height;
       minZoom = Math.max(vw / W.w, vh / W.h);
       const low = Math.ceil(minZoom * dpr) / dpr;
-      homeZoom = snap(Math.max(2, low, Math.min(vw / 400, vh / 250)));
+      homeZoom = snap(Math.max(2, low, Math.min(vw / M.fit[0], vh / M.fit[1])));
       maxZoom = Math.max(homeZoom + 2, 6);
       const w = Math.ceil(vw / minZoom) + 2, h = Math.ceil(vh / minZoom) + 2;
       if (view.width !== w || view.height !== h) {
@@ -335,8 +365,10 @@
       keepInside();
       dirty = true;
     }
+    let deep = false, squares = 1; // on the way into another map: closer than fingers can get; the size of the squares in which it comes into focus
+    const closest = () => (deep ? 99 : maxZoom);
     function keepInside() {
-      cam.z = clamp(cam.z, minZoom, maxZoom);
+      cam.z = clamp(cam.z, minZoom, closest());
       const hw = vw / 2 / cam.z, hh = vh / 2 / cam.z;
       cam.x = clamp(cam.x, hw, W.w - hw);
       cam.y = clamp(cam.y, hh, W.h - hh);
@@ -349,7 +381,7 @@
     }
     let fly = null, follow = null, dirty = true;
     function flyTo(x, y, z, ms, then) {
-      const to = aim(x, y, clamp(z || cam.z, minZoom, maxZoom));
+      const to = aim(x, y, clamp(z || cam.z, minZoom, closest()));
       if (reduced) {
         Object.assign(cam, to);
         dirty = true;
@@ -367,8 +399,9 @@
         fly.t = Math.min(1, fly.t + dt / fly.ms);
         const e = ease(fly.t);
         cam.z = Math.exp(mix(Math.log(fly.from.z), Math.log(fly.to.z), e)) * (1 - fly.dip * Math.sin(Math.PI * fly.t));
-        cam.x = mix(fly.from.x, fly.to.x, e);
-        cam.y = mix(fly.from.y, fly.to.y, e);
+        const near = deep ? easeOut(e) : e; // first over the place, then down
+        cam.x = mix(fly.from.x, fly.to.x, near);
+        cam.y = mix(fly.from.y, fly.to.y, near);
         keepInside();
         if (fly.t === 1) {
           const then = fly.then;
@@ -397,7 +430,7 @@
     }
 
     /* ---------------------------------------------------------------- the opening: light spreads from home */
-    const [homeX, homeY] = project(D.home.at);
+    const [homeX, homeY] = project(M.middle), turnAt = project(M.turns);
     const STEPS = 640;
     function prepareLight() {
       const c = makeCanvas(W.w, W.h), x = c.getContext("2d", { willReadFrequently: true });
@@ -413,6 +446,7 @@
           ids.data[i] = k;
           if (k && on[k]) far = Math.max(far, (dist[i] = Math.hypot(q - homeX, y - homeY)));
         }
+      if (!shade) return void [...scenery, ...markers].forEach((q) => (q.wake = 0)); // nothing is hidden, so there is no light to spread
       buckets = Array.from({ length: STEPS + 1 }, () => []);
       for (let i = 0, y = 0; y < W.h; y++)
         for (let q = 0; q < W.w; q++, i++)
@@ -428,10 +462,12 @@
     /* a season's land, with everything still in shadow on top; the sea is never in shadow */
     function paint(x, img, over) {
       x.drawImage(img, 0, 0);
-      x.drawImage(over, 0, 0);
+      if (over) x.drawImage(over, 0, 0);
     }
     /* what stays dark once the light has been everywhere */
     function keepVeil() {
+      settled = true;
+      if (!shade) return;
       const x = (veil = makeCanvas(W.w, W.h)).getContext("2d");
       x.drawImage(shade, 0, 0);
       x.globalCompositeOperation = "destination-out";
@@ -441,6 +477,7 @@
     function light(to) {
       to = clamp(Math.floor(to), 0, STEPS);
       if (to <= lit && lit) return;
+      if (!shade) return void (lit = to);
       const d = maskData.data;
       for (let b = lit; b <= to; b++) for (const i of buckets[b]) d[i * 4 + 3] = 255;
       lit = to;
@@ -515,12 +552,12 @@
       turn = null;
     }
     function change(to, x, y) {
-      if (opening || !veil || to === (turn ? turn.to : season)) return Promise.resolve(false);
+      if (opening || !settled || to === (turn ? turn.to : season)) return Promise.resolve(false);
       return ground(to).then((img) => {
         if (opening || to === (turn ? turn.to : season)) return false;
         if (turn) endTurn(); // somebody cannot wait
         dirty = true;
-        if (reduced) {
+        if (reduced || x == null) {
           paint(bctx, img, veil);
           season = to;
           return true;
@@ -580,7 +617,7 @@
         if (!n || !awake.has(n)) continue;
         const c = per.get(n) || 0;
         per.set(n, c + 1);
-        if (c % 8 || taken.some((t) => Math.hypot(t[0] - q, t[1] - y) < 5)) continue; // towns keep some distance, big countries get more
+        if (c % M.lamps[0] || taken.some((t) => Math.hypot(t[0] - q, t[1] - y) < M.lamps[1])) continue; // towns keep some distance, big countries get more
         taken.push([q, y]);
         const size = r();
         if (size < 0.34) x.drawImage(glowSmall, q - 5, y - 5);
@@ -598,7 +635,7 @@
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = clamp(d * 1.4 - 0.4, 0, 1);
       ctx.drawImage(lights, ix, iy, w, h, 0, 0, w, h);
-      if (iy < 150 && !reduced && season !== "summer") {
+      if (M.aurora && iy < 150 && !reduced && season !== "summer") {
         // northern lights; in summer the nights up there are too bright for them
         for (let x = -(ix % 3); x < w; x += 3) {
           const q = x + ix, s = Math.sin(q * 0.045 + t * 0.00032) + Math.sin(q * 0.021 - t * 0.0002);
@@ -613,10 +650,13 @@
       }
       if (ship && ship.up) ctx.drawImage(glow, Math.round(ship.x) - ix - 22, Math.round(ship.y) - 7 - iy - 22);
       if (me.trip || me.at) ctx.drawImage(glowSmall, Math.round(me.x) - ix - 5, Math.round(me.y) - iy - 13);
-      for (const q of scenery) if (q.glow && here(q)) ctx.drawImage(glow, Math.round(q.x) - ix - 22, Math.round(q.y) - 8 - iy - 22);
+      for (const q of scenery) {
+        const s = q.glow && here(q), p = s && pose(q, s, t); // the light goes where they go
+        if (p) ctx.drawImage(glow, Math.round(p.x) - ix - 22, Math.round(p.y) - 8 - iy - 22);
+      }
       // lamps, windows and lanterns are as bright as by day
       ctx.globalCompositeOperation = "source-over";
-      for (const q of [byId.get("home"), ...scenery]) {
+      for (const q of [byId.get("home"), ...scenery].filter(Boolean)) {
         const s = q.kind ? q.up && q.pop === 1 && seasonAt(q.x, q.y) : here(q), p = s && (q.kind ? { n: look("home" + (Math.floor(t / 600) % 2), s), x: q.x, y: q.y, w: q.w, h: q.h } : pose(q, s, t));
         if (p && S["lit:" + p.n]) spr("lit:" + p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1);
       }
@@ -639,7 +679,7 @@
     /* ---------------------------------------------------------------- drawing */
     function spr(n, x, y) {
       const s = S[n];
-      if (s) ctx.drawImage(atlas, s[0], s[1], s[2], s[3], Math.round(x), Math.round(y), s[2], s[3]);
+      if (s) ctx.drawImage(s[4] ? sheet : atlas, s[0], s[1], s[2], s[3], Math.round(x), Math.round(y), s[2], s[3]);
     }
     function dots(x, y, w, h, c) {
       ctx.fillStyle = c;
@@ -674,9 +714,11 @@
       }
     }
     function drawBadge(m, ix, iy, t) {
-      if (!m.cards || m.pop < 1 || selected === m) return;
+      const door = m.kind === "home"; // a whole map behind it
+      if ((!m.cards && !door) || m.pop < 1 || selected === m) return;
       const fresh = unread && unread.has(m.id), hop = fresh && !reduced ? [0, 1, 2, 1, 0, 0, 0, 0][Math.floor(t / 130 + m.x) % 8] : 0;
-      const x = Math.round(m.x - ix - 6), y = Math.round(m.y - iy - m.h - 9 - hop + (m === ship ? 0 : 1));
+      const x = Math.round(m.x - ix - (door && m.cards ? 14 : 6)), y = Math.round(m.y - iy - m.h - 9 - hop + (m === ship ? 0 : door ? 7 : 1)); // the smoke over the house does not count
+      if (door) spr("glass", m.x - ix - (m.cards ? 0 : 6), y - 3);
       for (let i = Math.min(3, m.cards) - 1; i >= 0; i--) spr("badge", x + i * 2, y - i * 2);
     }
     function drawCursor(m, ix, iy, t) {
@@ -712,7 +754,7 @@
       const time = reduced ? 0 : t, since = q.hit == null ? 1e9 : clock - q.hit;
       const go = q.go && !reduced ? MOVES[q.go](time, q) : [0, 0];
       if (!go) return null;
-      let n = q.f.length > 1 && !reduced ? q.f[Math.floor((t + q.x * 31) / q.ms) % q.f.length] : q.f[Math.min(q.f.length - 1, q.f.length > 10 ? 6 : 0)];
+      let n = q.f.length > 1 && !reduced ? q.f[Math.floor((t + q.x * 31) / (q.whirl && since < 2600 ? q.ms / 4 : q.ms)) % q.f.length] : q.f[Math.min(q.f.length - 1, q.f.length > 10 ? 6 : 0)];
       if (go[2]) n = go[2];
       if (q.night && dark > 0.5) n = q.night;
       if (q.up && since < 2600) n = q.up;
@@ -806,7 +848,7 @@
     /* ---------------------------------------------------------------- guests in the sky */
     const pickOne = (list) => list[Math.floor(rnd() * list.length)];
     function invite() {
-      const all = T.guests[season].filter((g) => !T.days[g.not] && (g.dark == null || g.dark === dark > 0.5)), g = pickOne(all);
+      const all = M.guests[season].filter((g) => !T.days[g.not] && (g.dark == null || g.dark === dark > 0.5)), g = pickOne(all);
       if (!g) return;
       const aw = vw / cam.z, ah = vh / cam.z;
       const q = { ...g, s: season };
@@ -867,6 +909,13 @@
       spr(p.n, x - p.w / 2, y - p.h + 1);
     }
 
+    const lens = makeCanvas(1, 1);
+    function coarse(w, h) {
+      const n = squares, a = (lens.width = Math.ceil(w / n)), b = (lens.height = Math.ceil(h / n));
+      lens.getContext("2d").drawImage(view, 0, 0, a * n, b * n, 0, 0, a, b);
+      ctx.drawImage(lens, 0, 0, a, b, 0, 0, a * n, b * n);
+    }
+
     let frameMs = 33;
     function draw(t) {
       const z = cam.z;
@@ -881,7 +930,7 @@
       ctx.drawImage(base, ix, iy, w, h, 0, 0, w, h);
 
       // glints on the water
-      for (let i = 0; i < W.glints.length; i += 2) {
+      for (let i = 0; i < (M.ice && season === "winter" ? 0 : W.glints.length); i += 2) {
         const x = W.glints[i] - ix, y = W.glints[i + 1] - iy;
         if (x < -4 || y < -2 || x > w || y > h) continue;
         const phase = (i * 397 + (reduced ? 0 : Math.floor(t / 480))) % 9;
@@ -907,7 +956,8 @@
       drawRoute(ix, iy, t);
 
       // cloud shadows, then clouds, below everything you can tap
-      const soft = opening ? 0 : cloudFade;
+      const solid = deep ? clamp(2.4 - z / (homeZoom * 1.5), 0, 1) : 1; // everything on the ground steps aside on the way down
+      const soft = opening ? 0 : cloudFade * solid;
       if (soft > 0) {
         for (const pass of [0, 1])
           for (const c of clouds) {
@@ -937,7 +987,7 @@
       }
       if (lit >= STEPS) {
         for (const s of sails)
-          if (seen(s.x, s.y, 20)) {
+          if (seen(s.x, s.y, 20) && !(M.ice && season === "winter")) {
             const time = reduced ? 0 : t, x = s.x + Math.sin(time * 0.00012 + s.p) * 9, q = S[s.n];
             list.push([s.y, () => (dots(x - ix - 5, s.y - iy, 10, 1, "#bff0e4"), spr(s.n, x - ix - q[2] / 2, s.y - iy - q[3] + 1 + (Math.sin(time * 0.002 + s.p) > 0.4 ? 1 : 0)))]);
           }
@@ -949,20 +999,22 @@
             list.push([p.y, () => spr(n, p.x - ix - q[2] / 2, p.y - iy - q[3] + 2)]);
           }
       }
-      if (!me.trip && !(ship && me.at === ship.id) && !(opening && opening.t < 200)) {
+      if (!me.trip && me.at && !(ship && me.at === ship.id) && !(opening && opening.t < 200)) {
         const idle = reduced ? 0 : Math.floor(t / 520) % 2;
         list.push([me.y + 0.5, () => (dots(me.x - ix - 4, me.y - iy, 8, 1, "rgba(18,28,62,.3)"), spr(body(0), me.x - ix - 6, me.y - iy - tall(body(0)) - idle))]);
       } else if (me.trip && !me.trip.fly) list.push([me.y + 0.5, () => ((f) => spr(f, me.x - ix - 6, me.y - iy - tall(f)))(body(1 + (Math.floor(t / 130) % 2)))]);
       list.sort((a, b) => a[0] - b[0]);
-      for (const l of list) l[1]();
+      ctx.globalAlpha = solid;
+      if (solid) for (const l of list) l[1]();
+      ctx.globalAlpha = 1;
 
       // smoke, whale, monster, balloons, rain, birds
-      if (lit >= STEPS && !reduced) {
+      if (lit >= STEPS && !reduced && solid === 1) {
         for (const q of wild) {
           const p = q.now();
           if (p && seen(p.x, p.y, 40)) spr(p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1);
         }
-        if (awake.has("United Kingdom") && seen(...rain, 60)) {
+        if (rain && awake.has("United Kingdom") && seen(...rain, 60)) {
           const x = Math.round(rain[0] - ix), y = Math.round(rain[1] - iy), s = seasonAt(...rain), wet = s === "spring" ? (t % 26000) / 26000 : 0;
           if (wet > 0.42) {
             // in spring the sun comes out in between
@@ -1017,7 +1069,7 @@
       if (dark > 0.5) drawBats(ix, iy, t);
       drawBits(true, ix, iy); // fireworks shine in the dark
       if (star.on) for (let i = 0; i < 12; i++) dots(star.x - i * 1.6 - ix, star.y - i * 0.8 - iy, 1, 1, i < 3 ? "#ffffff" : i < 7 ? "#cfe0ff" : "#7f97d8");
-      for (const m of markers) if (m.up && seen(m.x, m.y, 50)) drawBadge(m, ix, iy, t);
+      if (solid === 1) for (const m of markers) if (m.up && seen(m.x, m.y, 50)) drawBadge(m, ix, iy, t);
 
       if (me.trip && me.trip.fly) {
         const q = me.trip, p = tripPoint(q, q.t), n = tripPoint(q, Math.min(1, q.t + 0.02));
@@ -1030,12 +1082,13 @@
         spr("plane" + dir, p.x - ix - s[2] / 2, p.y - p.up - iy - s[3] / 2 - 4);
       }
       drawGuests(ix, iy, t);
-      if (selected && selected.up && !opening) drawCursor(selected, ix, iy, t);
+      if (selected && selected.up && !opening && !deep) drawCursor(selected, ix, iy, t);
       else if (hovered && hovered !== selected && hovered.up) {
         const m = hovered;
         spr("pin", m.x - ix - 5 + (m.kind === "flag" ? 5 : 0), m.y - iy - m.h - 11 - (m.cards ? 9 : 0));
       }
 
+      if (squares > 1) coarse(w, h);
       const fx = Math.round(-(left - ix) * z * dpr) / dpr, fy = Math.round(-(top - iy) * z * dpr) / dpr;
       view.style.width = view.width * z + "px";
       view.style.height = view.height * z + "px";
@@ -1077,7 +1130,7 @@
         if (lit >= STEPS && !turn) {
           if (T.days.fireworks && (season === "winter" || season === "summer") && (rockets -= dt) < 0) {
             rockets = (dark > 0.5 ? 160 : 420) + rnd() * 520;
-            const m = season === "summer" ? byId.get("home") : pickOne(markers.filter((q) => q !== ship && q.x > left - 10 && q.x < left + aw + 10 && q.y > top && q.y < top + ah + 30));
+            const m = season === "summer" ? byId.get(M.feast) : pickOne(markers.filter((q) => q !== ship && q.x > left - 10 && q.x < left + aw + 10 && q.y > top && q.y < top + ah + 30));
             if (m && bits.length < 620) rocket(m.x + (rnd() - 0.5) * (season === "summer" ? 60 : 24), m.y - m.h * 0.7);
           }
           if (T.days.hearts && season === "winter" && rnd() < dt / 330 && byId.has("paris")) burst("hearts", byId.get("paris").x, byId.get("paris").y - 24, 1);
@@ -1127,6 +1180,15 @@
 
     /* ---------------------------------------------------------------- touching the map */
     let gesture = null, glide = null;
+    const held = () => deep || (fly && fly.held); // on the way from one map to the other nobody else steers
+    /* Past the last step of the zoom lies the other map. way: 1 closer, -1 further; true if there was one */
+    function beyond(way, px, py) {
+      const p = toArt(px, py), m = markerAt(px, py), n = m && m.kind === "home" ? D.home.country : W.names[ids.data[clamp(Math.floor(p.y), 0, W.h - 1) * W.w + clamp(Math.floor(p.x), 0, W.w - 1)]];
+      if (!opts.onBeyond || !opts.onBeyond(way, n)) return false;
+      fingers.clear();
+      gesture = null;
+      return true;
+    }
     const fingers = new Map();
     const toArt = (px, py) => ({ x: left + px / cam.z, y: top + py / cam.z });
     function markerAt(px, py) {
@@ -1183,13 +1245,14 @@
         if (Math.hypot(q.x - p.x, q.y - p.y) < 9) {
           train.boost = 1;
           for (let i = 0; i < 4; i++) puffs.push({ x: q.x + i * 3 - 4, y: q.y - 9 - i * 2, t: -i * 90 });
+          if (train.say && onFind) onFind(train);
           return;
         }
       }
       const n = W.names[ids.data[clamp(y, 0, W.h - 1) * W.w + clamp(x, 0, W.w - 1)]];
       if (n) {
         const c = visited.get(n);
-        if (n === D.home.country) return onPick({ id: "home", kind: "home" });
+        if (n === D.home.country) return onPick(inland ? { id: null, kind: "ground" } : { id: "home", kind: "home" });
         if (!c) return onPick({ id: null, kind: "unvisited", name: n, code: W.codes[W.names.indexOf(n)] });
         const own = markers.filter((q) => q.country === n).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
         if (own[0]) return onPick({ id: own[0].id, kind: own[0].kind });
@@ -1209,7 +1272,7 @@
       top = cam.y - vh / 2 / cam.z;
       dirty = true;
     }
-    let settle = 0;
+    let settle = 0, push = {}; // push: how long the wheel has been turning against the end of the zoom
     function settleZoom(px, py) {
       const z = snap(cam.z);
       if (Math.abs(z - cam.z) < 0.001) return;
@@ -1237,6 +1300,7 @@
       try {
         view.setPointerCapture(e.pointerId);
       } catch (_) {}
+      if (held()) return;
       glide = null;
       if (opening) return;
       if (fingers.size === 1) gesture = { kind: "press", x: p.x, y: p.y, last: p, t: performance.now(), vx: 0, vy: 0, moved: 0 };
@@ -1269,7 +1333,8 @@
         keepInside();
         left = cam.x - vw / 2 / cam.z;
         top = cam.y - vh / 2 / cam.z;
-        zoomAround(mid.x, mid.y, (gesture.z * d) / gesture.d);
+        gesture.want = (gesture.z * d) / gesture.d;
+        zoomAround(mid.x, mid.y, gesture.want);
         return;
       }
       const g = gesture, dx = p.x - g.last.x, dy = p.y - g.last.y, now = performance.now(), dt = Math.max(1, now - g.t);
@@ -1307,6 +1372,8 @@
       }
       if (!g) return;
       if (g.kind === "pinch") {
+        const way = g.want > maxZoom * 1.25 ? 1 : g.want < minZoom * 0.75 ? -1 : 0;
+        if (way && beyond(way, g.mid.x, g.mid.y)) return;
         if (fingers.size === 1) {
           const q = [...fingers.values()][0];
           gesture = { kind: "drag", x: q.x, y: q.y, last: q, t: performance.now(), vx: 0, vy: 0, moved: 99 };
@@ -1337,10 +1404,13 @@
       "wheel",
       (e) => {
         e.preventDefault();
-        if (opening) return;
+        if (opening || held()) return;
         fly = follow = glide = null;
-        const p = local(e), k = e.deltaMode === 1 ? 18 : 1;
-        zoomAround(p.x, p.y, cam.z * Math.exp(-clamp(e.deltaY * k, -90, 90) * (e.ctrlKey ? 0.011 : 0.0024)));
+        const p = local(e), k = e.deltaMode === 1 ? 18 : 1, by = clamp(e.deltaY * k, -90, 90) * (e.ctrlKey ? 0.011 : 0.0024), now = performance.now();
+        const way = by < 0 && cam.z >= maxZoom - 0.001 ? 1 : by > 0 && cam.z <= minZoom + 0.001 ? -1 : 0;
+        push = way && way === push.way && now - push.t < 400 ? { way, t: now, by: push.by + Math.abs(by) } : { way, t: now, by: 0 };
+        if (push.by > 0.8 && beyond(way, p.x, p.y)) return void (push = {});
+        zoomAround(p.x, p.y, cam.z * Math.exp(-by));
         clearTimeout(settle);
         settle = setTimeout(() => settleZoom(p.x, p.y), 150);
       },
@@ -1349,11 +1419,13 @@
 
     /* ---------------------------------------------------------------- what the page can ask for */
     const api = {
+      canvas: view,
       markers: () => markers.map((m) => ({ id: m.id, kind: m.kind })),
-      ready: Promise.all([loadImage("img/sprites.png"), ground(season), loadImage("img/world-shade.png"), loadImage(W.ids)]).then(([a, d, s, i]) => {
+      ready: Promise.all([loadImage("img/sprites.png"), ground(season), M.shade && loadImage(M.shade), loadImage(W.ids), M.sheet && loadImage(M.sheet)]).then(([a, d, s, i, more]) => {
         atlas = a;
         day = d;
         shade = s;
+        sheet = more;
         ids = { image: i };
         scenery.forEach((q) => ([q.x, q.y] = project(q.at).map(Math.round)));
         prepareLight();
@@ -1376,7 +1448,6 @@
           x.fillRect(0, 0, q[2], q[3]);
         }
         paint(bctx, day, shade);
-        resize();
         window.addEventListener("resize", resize);
         if (window.ResizeObserver) new ResizeObserver(resize).observe(host);
       }),
@@ -1407,6 +1478,42 @@
       insets(p) {
         Object.assign(pad, p);
       },
+      /* one map leads into the other: down to a place, back up from there, and into focus. height: how close the view usually is */
+      middle: M.middle,
+      height: () => homeZoom,
+      low: () => cam.z <= minZoom + 1.01 / dpr,
+      home(ms, then) {
+        deep = false;
+        if (ms) {
+          flyTo(homeX, homeY, homeZoom, ms, then);
+          if (fly) fly.held = true;
+          return;
+        }
+        fly = follow = glide = null;
+        Object.assign(cam, aim(homeX, homeY, homeZoom));
+        dirty = true;
+      },
+      dive(at, z, ms, then) {
+        const [x, y] = project(at);
+        deep = true;
+        glide = null;
+        selected = hovered = null;
+        flyTo(x, y, z, ms, then);
+      },
+      rise(at, z, ms, then) {
+        const [x, y] = project(at);
+        deep = true;
+        Object.assign(cam, aim(x, y, z));
+        flyTo(x, y, homeZoom, ms, () => {
+          deep = false;
+          keepInside();
+          if (then) then();
+        });
+      },
+      squares(n) {
+        squares = n;
+        dirty = true;
+      },
       select(id, o = {}) {
         const m = byId.get(id);
         if (ship && (!m || m !== ship)) ship.goal = null;
@@ -1432,11 +1539,13 @@
         dirty = true;
       },
       zoom(f) {
+        if (held()) return;
         const z = snap(f > 1 ? Math.max(cam.z * f, cam.z + 1 / dpr) : Math.min(cam.z * f, cam.z - 1 / dpr)), c = { x: (pad.left + vw - pad.right) / 2, y: (pad.top + vh - pad.bottom) / 2 };
         const a = toArt(c.x, c.y);
         flyTo(a.x, a.y, z, 260);
       },
       pan(dx, dy) {
+        if (held()) return;
         fly = follow = null;
         glide = { x: -dx * 0.16, y: -dy * 0.16 };
         dirty = true;
@@ -1445,9 +1554,9 @@
         darkGoal = on ? 1 : 0;
         dirty = true;
       },
-      /* the season on the map; with a name, turn to that one, starting at the house */
-      season(to) {
-        return to ? change(to, homeX, homeY) : turn ? turn.to : season;
+      /* the season on the map; with a name, turn to that one, starting where somebody turns the year, or all at once */
+      season(to, now) {
+        return to ? change(to, ...(now ? [] : turnAt)) : turn ? turn.to : season;
       },
       /* something the reader has found: an egg is gone then */
       found(q) {
@@ -1463,6 +1572,8 @@
       pause(on) {
         paused = on;
         dirty = true;
+        fingers.clear();
+        gesture = null;
       },
       unread(set) {
         unread = set;
@@ -1489,7 +1600,7 @@
         const s = S[look(name, turn ? turn.to : season)];
         if (!s || !atlas) return null;
         const c = makeCanvas(s[2], s[3]);
-        c.getContext("2d").drawImage(atlas, s[0], s[1], s[2], s[3], 0, 0, s[2], s[3]);
+        c.getContext("2d").drawImage(s[4] ? sheet : atlas, s[0], s[1], s[2], s[3], 0, 0, s[2], s[3]);
         c.style.width = s[2] * scale + "px";
         c.style.height = s[3] * scale + "px";
         c.className = "px";
@@ -1497,6 +1608,7 @@
         return c;
       },
     };
+    resize();
     return api;
   };
 })();

@@ -543,7 +543,7 @@ def moose():
     return art(["n.n.....n.n", "nnn.....nnn", ".nnn...nnn.", "...qqqqq...", "...qkqkq...", "...qqqqq...", "....nnn....", ".qqqqqqqqq.", ".qqqqqqqqqq", ".qqqqqqqqqq", ".qq.qq.qqq.", ".o..o..o.o."])
 
 
-def home(f, bag=True):
+def home(f):
     p = Px(26, 27)
     for x, y, r in (((18, 5, 1.6), (20, 2, 1.9)) if f else ((18, 4, 1.8), (21, 1, 1.4))):
         p.ellipse(x, y, r * 1.1, r, "#eef1fa")
@@ -556,12 +556,30 @@ def home(f, bag=True):
     q.rect(1, 24, 24, 2, "#6fb84f"); q.rect(1, 25, 24, 1, "#3f8f45"); q.dot(3, 23, "#ffd25a"); q.dot(22, 23, "#f49aa8"); q.dot(23, 22, "#ffd25a")
     q.outline(INK)
     p.paste(q, 0, 0)
-    return p.paste(satchel(), 18, 16) if bag else p
+    return p.paste(satchel(), 18, 16)
 
 
 def satchel():
     """The backpack leaning on the house; backpack.py draws the large one."""
     return Px(7, 8).rows(0, 0, ["..KKK..", ".KnKnK.", "KBBBBBK", "KBlBdBK", "KBWWWDK", "KBBBDDK", "KBBDDDK", ".KKKKK."], dict(K=INK, B="#a05a34", l="#d69258", D="#7d4427", d="#7d4427", W="#fff6e2", n="#bd7446"))
+
+
+def pack():
+    """The backpack in the corner of the screen; backpack.py draws the large one."""
+    p = Px(28, 28)
+    a, b, c, d, e = "#e0a26b", "#bf7444", "#a05c37", "#7d4426", "#5a2f20"
+    p.rect(3, 12, 2, 12, c); p.rect(2, 13, 1, 9, b); p.rect(23, 12, 2, 12, d); p.rect(25, 13, 1, 9, e)          # straps
+    p.rect(5, 9, 18, 17, c); p.rect(19, 9, 4, 17, d); p.rect(6, 26, 16, 1, e)
+    p.rect(5, 8, 18, 8, b); p.rect(18, 8, 5, 8, c); p.rect(5, 8, 18, 1, a); p.rect(5, 16, 18, 1, e)              # the lid
+    p.rect(3, 2, 22, 6, "#3d8bd4"); p.rect(3, 2, 22, 1, "#74b3e8"); p.rect(3, 6, 22, 2, "#2a5c9e")               # a blanket on top
+    p.rect(3, 3, 1, 4, "#fff6df"); p.rect(24, 3, 1, 4, "#dfe3f0"); p.dot(24, 4, "#2a5c9e"); p.dot(24, 5, "#2a5c9e")
+    for x in (8, 18):
+        p.rect(x, 1, 2, 17, d); p.rect(x, 1, 1, 7, c); p.rect(x, 13, 2, 2, "#ffd25a")
+    p.rect(8, 18, 12, 7, b); p.rect(17, 18, 3, 7, c); p.rect(8, 18, 12, 1, a); p.rect(8, 21, 12, 1, e)            # the pocket
+    p.rect(13, 20, 2, 3, "#ffd25a")
+    p.outline(INK)
+    p.rows(22, 17, [".OO.", "O..O", "O..O", "O..O", ".OO."], {"O": "#e2483d"})                                       # and a carabiner
+    return p
 
 
 def cody(f):
@@ -814,6 +832,11 @@ def badge():
     return art(["WWWWWWWWWW", "WBBCCWWRRW", "WBCCCWWRRW", "WEELEWWWWW", "WEEEEWMMMW", "WWWWWWWWWW"])
 
 
+def glass():
+    """the magnifying glass over our house: there is more to see"""
+    return art(["..WWW....", ".WCCCW...", "WCCKCCW..", "WCKKKCW..", "WCCKCCW..", ".WCCCWN..", "..WWWNNN.", "......NNN", ".......N."])
+
+
 def port():
     return art([".RRR.", "RRWRR", "RWWWR", "RRWRR", ".RRR."])
 
@@ -829,7 +852,7 @@ def puff(r):
 def all_sprites():
     s = {n: f() for n, f in dict(crete=crete, amsterdam=amsterdam, paris=paris, prague=prague, vasa=vasa, tenerife=tenerife, london=london, castle=neuschwanstein, cruise=cruise, liner=liner,
                                  tram=tram, church=church, hillcastle=hillcastle, chapel=chapel, lakechurch=lakechurch, walled=walled, bran=bran, luzzu=luzzu, camel=camel, dubai=dubai, pisa=pisa,
-                                 moose=moose, caleche=caleche, crayfish=crayfish, portofino=portofino, ibiza=ibiza, mosque=mosque, hohewand=hohewand, peak=peak, basalt=basalt, bari=bari, orava=orava, krakow=krakow, engine=engine, carriage=carriage, rowboat=rowboat, pin=pin, badge=badge, port=port).items()}
+                                 moose=moose, caleche=caleche, crayfish=crayfish, portofino=portofino, ibiza=ibiza, mosque=mosque, hohewand=hohewand, peak=peak, basalt=basalt, bari=bari, orava=orava, krakow=krakow, engine=engine, carriage=carriage, rowboat=rowboat, pin=pin, badge=badge, glass=glass, port=port, pack=pack).items()}
     s["liner-left"] = s["liner"].flipped()
     s["engine-right"], s["rowboat-right"] = s["engine"].flipped(), s["rowboat"].flipped()
     for i, f in enumerate(planes()):
@@ -844,7 +867,6 @@ def all_sprites():
         for i in range(3):
             if look:
                 s[f"me:{look}:{i}"] = traveller(i, look)
-    s["homestead"], s["satchel"] = home(0, False), satchel()
     s["stop"], s["stop-on"], s["sign"], s["passport"], s["sun"], s["moon"] = stop(False), stop(True), sign(), passport(), sun(), moon()
     s["sail0"], s["sail1"] = sail("R"), sail("B")
     for i, cs in enumerate([("#fff3d6", "#e2483d", "#b5353a"), ("#ffd25a", "#3da5b8", "#2a7f96"), ("#ffffff", "#f28a3c", "#c9662a")]):

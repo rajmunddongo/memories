@@ -105,6 +105,16 @@ canvas.px { display: block; flex: none; }
 .zoom button + button { border-top: 3px solid var(--ink); }
 @media (hover: hover) { .seasons button:not([aria-checked="true"]):hover, #passport-open:hover, .zoom button:hover, .lang button:not([aria-pressed="true"]):hover { background: #ffeec2; } }
 
+/* on the map of Hungary: the way back, and the backpack without a house */
+.way-back { position: absolute; left: calc(var(--side) + var(--sl)); bottom: calc(24px + var(--sb)); }
+.pack { position: absolute; right: calc(var(--side) - 3px + var(--sr)); bottom: calc(18px + var(--sb)); filter: drop-shadow(0 6px 0 var(--drop)); }
+.pack canvas { animation: nudge 3.4s steps(1) infinite; }
+.pack:active { transform: translateY(3px); }
+.reading .way-back, .reading .pack { visibility: hidden; } /* the panel needs their place */
+@keyframes nudge { 0%, 84%, 100% { transform: none; } 87%, 93% { transform: translateY(-3px) rotate(-7deg); } 90%, 96% { transform: translateY(-3px) rotate(7deg); } }
+.count.one-more { animation: bubble .2s steps(3), more .5s steps(5); }
+@keyframes more { 40% { transform: scale(1.18); color: var(--gold); } }
+
 /* ------------------------------------------------------------------ the panel */
 .panel { position: absolute; left: calc(var(--side) + var(--sl)); right: calc(var(--side) + var(--sr)); bottom: calc(24px + var(--sb)); padding: 15px; display: flex; flex-direction: column; gap: 15px; touch-action: none; }
 .panel.in { animation: rise .32s cubic-bezier(.2, .9, .3, 1.15); }
@@ -277,11 +287,6 @@ canvas.px { display: block; flex: none; }
 #bag.tight:not(.tiny) #b-title, #bag.tight:not(.tiny) .lang { top: calc(18px + var(--st)); }
 #bag.low #b-title { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #bag.low .lang { top: calc(15px + var(--st)); }
-/* the picture of the house in its panel, with the backpack leaning on it */
-.panel .door { position: relative; margin-left: -9px; }
-.door canvas { position: absolute; }
-.door .leaning { animation: nudge 3.4s steps(1) infinite; }
-@keyframes nudge { 0%, 84%, 100% { transform: none; } 87%, 93% { transform: translateY(-3px) rotate(-7deg); } 90%, 96% { transform: translateY(-3px) rotate(7deg); } }
 
 /* ------------------------------------------------------------------ the four seasons */
 [data-season="winter"] { --sea: #1c4f7c; }
@@ -347,6 +352,7 @@ canvas.px { display: block; flex: none; }
   .tools { top: calc(33px + var(--st)); }
   .zoom { display: flex; }
   .panel { right: auto; width: 390px; bottom: calc(36px + var(--sb)); }
+  .reading .pack { visibility: visible; }
   #viewer { padding-top: calc(33px + var(--st)); padding-bottom: calc(33px + var(--sb)); }
   .v-top .title { font-size: 108px; line-height: 84px; }
   .acts .btn { flex: 0 1 240px; font-size: 28px; }
@@ -368,6 +374,7 @@ canvas.px { display: block; flex: none; }
   .top .count { margin-top: 10px; font-size: 25px; }
   .tools { top: calc(15px + var(--st)); flex-direction: row-reverse; gap: 15px; }
   .panel { right: auto; width: min(330px, calc(100vw - 267px - var(--sl) - var(--sr))); bottom: calc(18px + var(--sb)); padding: 12px; gap: 12px; }
+  .reading .pack { visibility: visible; }
   #viewer { grid-template: "stage top" auto "stage acts" 1fr "stage nav" auto / minmax(0, 1fr) minmax(0, clamp(230px, 39vw, 300px)); column-gap: 30px; }
   #viewer.compact { padding-top: calc(15px + var(--st)); padding-bottom: calc(21px + var(--sb)); }
   .v-top, #viewer.compact .v-top { grid-area: top; padding: 0; }

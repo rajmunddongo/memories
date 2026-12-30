@@ -51,12 +51,18 @@
     hearts: from(214, 214),
     halloween: from(1024, 1102),
     stars: from(810, 814), // the Perseids
+    // only on the map of Hungary, see js/magyar.js
+    busos: toEaster >= -52 && toEaster <= -47, // carnival in Mohács, until Shrove Tuesday
+    march: from(315, 315),
+    luca: from(1213, 1224),
   };
   const HELLO = [
     [from(1231, 1231), { en: "Happy New Year!", hu: "Boldog új évet!" }],
     [from(101, 101), { en: "Happy New Year!", hu: "Boldog új évet!" }],
     [from(1205, 1205), { en: "Boots on the window sill!", hu: "Ki a csizmákat az ablakba!" }],
     [from(1224, 1226), { en: "Merry Christmas!", hu: "Boldog karácsonyt!" }],
+    [DAYS.busos, { en: "Carnival in Mohács!", hu: "Busójárás van Mohácson!" }],
+    [DAYS.march, { en: "Happy 15th of March!", hu: "Éljen a magyar szabadság!" }],
     [toEaster >= 0 && toEaster <= 1, { en: "Happy Easter!", hu: "Kellemes húsvétot!" }],
     [from(820, 820), { en: "Fireworks tonight!", hu: "Ma este tűzijáték!" }],
     [from(1031, 1031), { en: "Trick or treat!", hu: "Csokit vagy csalunk!" }],

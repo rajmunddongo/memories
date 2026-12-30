@@ -14,7 +14,8 @@
 window.MEMORIES = {
   name: "Rajmi", // written in the passport
   season: "", // empty: the map follows the date. "winter", "spring", "summer" or "autumn": it stays there
-  home: { country: "Hungary", name: { en: "Hungary", hu: "Magyarország" }, at: [19.7, 46.95] },
+  /* The house stands for the whole country, so it is drawn right in the middle of it. That is not where we live. */
+  home: { country: "Hungary", name: { en: "Hungary", hu: "Magyarország" }, at: [19.5, 47.16] },
 
   countries: [
     { id: "iceland", map: "Iceland", name: { en: "Iceland", hu: "Izland" }, at: [-20.5, 64.55] },
@@ -286,7 +287,38 @@ window.MEMORIES = {
     stamps: ["italy"], // countries whose passport stamp carries the date of the cruise
   },
 
-  /* The backpack next to the house: tap the house, then the bag.
+  /* The map behind the house: tap Hungary and it opens.
+   *
+   * Our own house is not on it, and it must not be: this page and these files are public. The one on the big map stands in
+   * the middle of the country, for all of Hungary.
+   *
+   * id      a postcard with this id as its landmark belongs here
+   * name    one word is enough when it is the same in both languages
+   * sprite  its drawing in tools/towns.py; without one it is a little church
+   * what    optional: what the drawing shows
+   *
+   * All the small surprises between the towns are listed in js/magyar.js.
+   */
+  hungary: [
+    { id: "budapest", sprite: "parliament", name: "Budapest", what: { en: "The Parliament", hu: "Országház" }, at: [19.47, 47.5] },
+    { id: "balaton", sprite: "tihany", name: { en: "Lake Balaton", hu: "Balaton" }, what: { en: "Tihany Abbey", hu: "Tihanyi apátság" }, at: [17.82, 46.96] },
+    { id: "esztergom", sprite: "esztergom", name: "Esztergom", what: { en: "The Basilica", hu: "Bazilika" }, at: [18.62, 47.7] },
+    { id: "gyor", sprite: "gyor", name: "Győr", what: { en: "City Hall", hu: "Városháza" }, at: [17.66, 47.6] },
+    { id: "sopron", sprite: "sopron", name: "Sopron", what: { en: "Firewatch Tower", hu: "Tűztorony" }, at: [16.72, 47.52] },
+    { id: "keszthely", sprite: "keszthely", name: "Keszthely", what: { en: "Festetics Palace", hu: "Festetics-kastély" }, at: [16.98, 46.68] },
+    { id: "szekesfehervar", sprite: "bory", name: "Székesfehérvár", what: { en: "Bory Castle", hu: "Bory-vár" }, at: [18.33, 47.13] },
+    { id: "pecs", sprite: "pecs", name: "Pécs", what: { en: "Mosque of Pasha Qasim", hu: "Gázi Kászim pasa dzsámija" }, at: [18.16, 46.0] },
+    { id: "holloko", sprite: "holloko", name: "Hollókő", what: { en: "The old village", hu: "Ófalu" }, at: [19.52, 47.92] },
+    { id: "eger", sprite: "eger", name: "Eger", what: { en: "Castle and minaret", hu: "Vár és minaret" }, at: [20.42, 47.8] },
+    { id: "miskolc", sprite: "diosgyor", name: "Miskolc", what: { en: "Diósgyőr Castle", hu: "Diósgyőri vár" }, at: [20.86, 48.1] },
+    { id: "tokaj", sprite: "tokaj", name: "Tokaj", what: { en: "Wine cellars", hu: "Borospincék" }, at: [21.45, 48.06] },
+    { id: "debrecen", sprite: "debrecen", name: "Debrecen", what: { en: "The Great Church", hu: "Nagytemplom" }, at: [21.72, 47.46] },
+    { id: "gyula", sprite: "gyula", name: "Gyula", what: { en: "The castle", hu: "Gyulai vár" }, at: [21.22, 46.56] },
+    { id: "szeged", sprite: "szeged", name: "Szeged", what: { en: "The Votive Church", hu: "Fogadalmi templom" }, at: [20.16, 46.2] },
+    { id: "kecskemet", sprite: "kecskemet", name: "Kecskemét", what: { en: "Cifra Palace", hu: "Cifrapalota" }, at: [19.86, 46.75] },
+  ],
+
+  /* The backpack in the corner of the map of Hungary.
    *
    * id          which drawing the note belongs to: "closed" is there before the bag opens, "me" is the name label
    * name, text  what the note says. A name can be one word for both languages

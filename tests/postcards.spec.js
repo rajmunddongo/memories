@@ -28,7 +28,7 @@ test("a link pasted while the map is open works like any other", async ({ visit 
   expect([await seen(), await site.hash()]).toEqual([false, ""]);
   await paste("backpack");
   await site.click("#b-close", 900);
-  expect([await site.eyes("shown", "#bag"), await site.hash()], "the front door as well").toEqual([false, ""]);
+  expect([await site.eyes("shown", "#bag"), await site.hash()], "the backpack as well").toEqual([false, ""]);
   await site.click(".panel .btn, .panel .thumb");
   await site.page.goBack();
   await site.run(900);

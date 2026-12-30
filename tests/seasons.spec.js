@@ -129,7 +129,7 @@ test("some have always lived here", async ({ visit }) => {
   expect([await site.eyes("said"), await panel()], "the tram rings, and Portugal opens").toEqual(["Ding ding!", "Portugal"]);
   await site.show([17.3, 46.9]);
   for (const time of ["once", "twice"]) {
-    await site.tap([17.3, 46.9], 4);
+    await site.tap([17.1, 47], 4);
     await site.run(200);
     expect([await site.eyes("said"), await panel(), await site.hash()], `Cody barks ${time}, nothing opens`).toEqual(["Woof!", "Portugal", ""]);
   }
@@ -141,8 +141,8 @@ test("the path and the front door follow the season", async ({ visit }) => {
   await site.click(".panel .btn.gold", 900);
   expect(await style("#strip")).toContain("lane-autumn");
   await site.click("#to-map", 900);
-  await site.pick("Home");
-  await site.click(".door", 900);
+  await site.pick("Hungary", 2600);
+  await site.click("#pack", 900);
   expect(await style(".street")).toContain("street-autumn");
   expect(await site.page.locator("#yard img").first().getAttribute("src")).toContain("doorstep-autumn");
 });

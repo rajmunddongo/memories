@@ -83,7 +83,7 @@ def passport(sprite, name, date, shape, ink):
 
 
 def postage(sprite, name, sky, ground="#2f8fbe"):
-    w, h = max(34, sprite.w + 10, letters(name).shape[1] + 10), 42
+    w, h = max(34, sprite.w + 10, letters(name).shape[1] + 10), max(42, sprite.h + 15 if name == "MAGYARORSZÁG" else 0)
     p = Px(w, h, "#ffffff")
     for x in range(1, w, 3):
         p.a[0, x, 3] = p.a[h - 1, x, 3] = 0
@@ -134,7 +134,11 @@ DAY, DUSK, GREY, SNOW, NIGHT, HOT = ["#4f9fdb", "#8fcfee", "#d8f1ee", "#fff0c8"]
 POSTAGE = {"crete": ("HELLAS", DUSK), "amsterdam": ("NEDERLAND", NIGHT), "paris": ("FRANCE", GREY), "prague": ("ČESKO", DAY), "vasa": ("SVERIGE", ["#3a2a3f", "#6b4a4a", "#b9774a"]),
            "tenerife": ("ESPAÑA", DAY), "london": ("UK", GREY), "cruise": ("M. MUSICA", DUSK), "castle": ("DEUTSCHLAND", SNOW),
            "caleche": ("TUNISIE", HOT), "crayfish": ("SVERIGE", ["#1c3f86", "#3f74c4", "#8fb7e4"]), "portofino": ("ITALIA", DAY), "ibiza": ("ESPAÑA", DAY), "peak": ("ÖSTERREICH", DAY, "hohewand"), "mosque": ("ABU DHABI", HOT), "dubai": ("DUBAI", DUSK),
-           "basalt": ("ÍSLAND", DAY), "bari": ("ITALIA", DAY), "orava": ("SLOVENSKO", GREY), "krakow": ("POLSKA", ["#1b3a92", "#3a69c4", "#8fb3e6"])}
+           "basalt": ("ÍSLAND", DAY), "bari": ("ITALIA", DAY), "orava": ("SLOVENSKO", GREY), "krakow": ("POLSKA", ["#1b3a92", "#3a69c4", "#8fb3e6"]),
+           # the towns of Hungary
+           "church": ("MAGYARORSZÁG", DAY), "parliament": ("MAGYARORSZÁG", DUSK), "tihany": ("MAGYARORSZÁG", DAY), "esztergom": ("MAGYARORSZÁG", DAY), "gyor": ("MAGYARORSZÁG", GREY), "sopron": ("MAGYARORSZÁG", GREY), "keszthely": ("MAGYARORSZÁG", DAY),
+           "bory": ("MAGYARORSZÁG", DUSK), "pecs": ("MAGYARORSZÁG", HOT), "holloko": ("MAGYARORSZÁG", DAY), "eger": ("MAGYARORSZÁG", DUSK), "diosgyor": ("MAGYARORSZÁG", GREY), "tokaj": ("MAGYARORSZÁG", HOT),
+           "debrecen": ("MAGYARORSZÁG", DAY), "gyula": ("MAGYARORSZÁG", DUSK), "szeged": ("MAGYARORSZÁG", DAY), "kecskemet": ("MAGYARORSZÁG", DAY)}
 
 
 def build(sprites):
@@ -155,5 +159,6 @@ def build(sprites):
 
 
 if __name__ == "__main__":
+    import towns
     from sprites import all_sprites
-    build(all_sprites())
+    build({**all_sprites(), **towns.sprites()})

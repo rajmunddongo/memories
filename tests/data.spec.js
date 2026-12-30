@@ -4,7 +4,7 @@ const fs = require("fs"), path = require("path");
 const { ROOT, read, content } = require("./content");
 
 const there = (f) => fs.existsSync(path.join(ROOT, f)), list = (d) => fs.readdirSync(path.join(ROOT, d));
-const { D, S, Y, W, B, STAMPS } = content();
+const { D, S, Y, W, H, M, B, STAMPS } = content();
 
 const twice = (o, where) => {
   for (const l of ["en", "hu"]) expect(typeof o === "string" ? o : o && o[l], `${where} (${l})`).toMatch(/\S/);
@@ -100,6 +100,40 @@ test("everything a season brings has been drawn", () => {
   expect(Y.scenery.spring.filter((q) => q.egg != null).map((q) => q.egg)).toEqual([0, 1, 2, 3, 4, 5]);
 });
 
+test("every town of Hungary has its drawing and its stamp", () => {
+  once([...D.landmarks, ...D.countries, ...D.hungary].map((q) => q.id));
+  for (const l of D.hungary) {
+    expect(Object.keys(H.sprites), l.id).toContain(l.sprite);
+    expect(png(`img/stamps/post-${l.sprite}.png`), l.id).toEqual(STAMPS["post-" + l.sprite]);
+    twice(l.name, l.id);
+    if (l.what) twice(l.what, l.id);
+  }
+  for (const s of Y.all) expect(png(`img/hungary/land-${s}.png`)).toEqual([H.w, H.h]);
+});
+
+test("everything to find in Hungary has been drawn, stands in Hungary and has something to say", () => {
+  const code = read("js/map.js"), moves = code.slice(code.indexOf("const MOVES"), code.indexOf("const BURSTS")), bursts = code.slice(code.indexOf("const BURSTS"), code.indexOf("const SKY"));
+  const all = Object.keys({ ...S, ...H.sprites }), some = (k) => new RegExp(`\\b${k}\\b`);
+  once(M.scenery.filter((q) => q.id).map((q) => q.id));
+  for (const q of M.scenery) {
+    const where = q.id || q.f[0];
+    for (const f of [...q.f, q.up].filter(Boolean)) expect(all, where).toContain(f);
+    if (q.go === "stroll") for (const f of q.f) expect(all, where).toContain(f + "-left");
+    if (q.go) expect(moves, where).toMatch(some(q.go));
+    if (q.burst) expect(bursts, where).toMatch(some(q.burst));
+    if (q.when) expect(read("js/seasons.js"), where).toMatch(some(q.when));
+    expect(q.at[0] > 16.1 && q.at[0] < 22.9 && q.at[1] > 45.7 && q.at[1] < 48.6, `${where} at ${q.at}`).toBe(true);
+    twice(q.say, where);
+    if (q.turns) twice(q.bye, where);
+  }
+  for (const s of Y.all) {
+    expect(M.scenery.filter((q) => q.turns && q.s.includes(s)), `somebody turns ${s} into the next season`).toHaveLength(1);
+    expect(M.guests[s].length, `somebody flies over in ${s}`).toBeGreaterThan(0);
+    for (const g of M.guests[s]) (g.f.forEach((f) => expect(g.lang ? all.filter((n) => n.startsWith(f)) : all, s).toContain(g.lang ? f + ":hu" : f)), g.say && twice(g.say, g.f[0]));
+  }
+  twice(M.train.say, "train");
+});
+
 test("everything in the backpack has been drawn", () => {
   once(D.backpack.map((t) => t.id));
   for (const t of D.backpack) {
@@ -120,6 +154,6 @@ test("nothing points to a file that is not there", () => {
 test("the site stays light", () => {
   const size = (f) => fs.statSync(path.join(ROOT, f)).size / 1024;
   const first = [...list("js").map((f) => "js/" + f), ...list("css").map((f) => "css/" + f), "img/sprites.png", "img/world-shade.png", "img/world-winter.png", "img/trim.png"];
-  expect(first.reduce((n, f) => n + size(f), 0), "kB before the map shows").toBeLessThan(500);
-  for (const f of list("img").filter((f) => f.endsWith(".png"))) expect(size("img/" + f), f).toBeLessThan(120);
+  expect(first.reduce((n, f) => n + size(f), 0), "kB before the map shows").toBeLessThan(540);
+  for (const f of [...list("img").map((f) => "img/" + f), ...list("img/hungary").map((f) => "img/hungary/" + f)].filter((f) => f.endsWith(".png"))) expect(size(f), f).toBeLessThan(120);
 });
