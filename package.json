@@ -1,0 +1,12 @@
+{
+  "name": "memories",
+  "private": true,
+  "description": "Only the tests need this. The site itself has nothing to install.",
+  "scripts": {
+    "start": "node tests/server.js",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

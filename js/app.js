@@ -215,6 +215,7 @@
       () => {}
     );
   }
+  const sea = () => YEAR.sea[map.season()];
   function season(now) {
     document.documentElement.dataset.season = now;
     const c = document.querySelector('meta[name="theme-color"]'), b = $("places").querySelector(".turner");
@@ -262,10 +263,10 @@
     b.style.width = w + 6 + "px";
     b.style.height = h + 6 + "px";
     const aw = c.upright ? 96 : 128, ah = c.upright ? 128 : 96, k = Math.ceil(Math.max(w / aw, h / ah) * q - 0.01) / q;
-    const [fx, fy] = c.focus || [0.5, c.upright ? 0.42 : 0.5];
+    const [fx, fy] = c.focus || [0.5, c.upright ? 0.42 : 0.5], usual = Math.max(h, w * 0.75); // a flatter window shows the upper part of the usual one, where the faces are
     i.alt = "";
     i.src = artOf(c);
-    i.style.cssText = `width:${aw * k}px;height:${ah * k}px;left:${Math.round((w - aw * k) * fx * q) / q}px;top:${Math.round((h - ah * k) * fy * q) / q}px`;
+    i.style.cssText = `width:${aw * k}px;height:${ah * k}px;left:${Math.round((w - aw * k) * fx * q) / q}px;top:${Math.round(((usual - ah * k) * fy - (usual - h) * 0.35) * q) / q}px`;
     b.append(i);
     b.onclick = () => openCard(cards.indexOf(c));
     return b;
@@ -282,9 +283,9 @@
     return w;
   }
   function thumbs(list) {
-    const t = make("div", "thumbs"), n = Math.min(list.length, 3), edge = small() ? 24 : 36;
-    const w = Math.floor((Math.min(window.innerWidth, 426) - edge - (small() ? 24 : 30) - 12 * (n - 1)) / n) - 6;
-    list.slice(0, 3).forEach((k) => t.append(thumb(k, w, Math.round(w * 0.75))));
+    const t = make("div", "thumbs"), n = Math.min(list.length, 3), air = parseFloat(getComputedStyle($("panel")).paddingLeft) * 2;
+    const w = Math.floor(($("panel").clientWidth - air - 12 * (n - 1)) / n) - 6, h = Math.round(w * 0.75);
+    list.slice(0, 3).forEach((k) => t.append(thumb(k, w, window.innerHeight < 340 ? Math.min(h, 60) : h)));
     return t;
   }
   function button(label, cls, onclick) {
@@ -313,8 +314,12 @@
   const small = () => window.innerWidth < 360;
   function panel(moved) {
     const p = $("panel"), row = make("div", "row"), parts = [row], q = choice;
-    const TW = small() ? 96 : 108, TH = small() ? 72 : 81;
-    p.classList.toggle("closable", q.kind !== "latest");
+    if (sliding) sliding.cancel();
+    sliding = null;
+    if (q.kind === "latest" && away()) return slideOut();
+    p.dataset.kind = q.kind;
+    p.hidden = false; // first, so that its width is known
+    const TW = p.clientWidth < 320 ? 96 : 108, TH = TW * 0.75;
     if (q.kind === "latest") {
       row.append(thumb(latest, TW, TH), words(say("latest"), placeOf(latest).name, placeOf(latest).rest));
       parts.push(button(say("open"), "gold", () => openCard(cards.length - 1)));
@@ -359,18 +364,15 @@
       steps.append(prev, mid, next);
       parts.push(steps, today.length > 1 ? thumbs(today) : button(say("open"), "gold", () => openCard(cards.indexOf(c))));
     }
-    if (q.kind !== "latest") {
-      const x = make("button", "x");
-      x.type = "button";
-      x.setAttribute("aria-label", say("close"));
-      x.append(icon("cross"));
-      x.onclick = () => choose({ kind: "latest" }, true);
-      parts.push(x);
-    }
+    const x = make("button", "x");
+    x.type = "button";
+    x.setAttribute("aria-label", say("close"));
+    x.append(icon("cross"));
+    x.onclick = putAway;
+    parts.push(x);
     p.replaceChildren(...parts);
-    p.hidden = false;
     const h = row.querySelector("h2"); // names stay on one line, a little smaller if they have to
-    for (let f = 40; h && h.scrollWidth > h.clientWidth && f > 26; ) h.style.fontSize = (f -= 2) + "px";
+    for (let f = 40; h && h.scrollWidth > h.clientWidth && f > 24; ) h.style.fontSize = (f -= 2) + "px";
     if (h && h.scrollWidth > h.clientWidth) h.style.whiteSpace = "normal";
     if (moved) {
       p.classList.remove("in");
@@ -378,6 +380,52 @@
       p.classList.add("in");
     }
     insets();
+  }
+  /* The latest postcard can be put away, for more map. It stays away until there is a newer one. */
+  let closed = notes.get("closed"), sliding = null;
+  const away = () => closed === latest.id;
+  function putAway() {
+    if (choice.kind === "latest") notes.set("closed", (closed = latest.id));
+    choose({ kind: "latest" }, true);
+  }
+  function slideOut() {
+    const p = $("panel"), end = () => ((sliding = null), (p.hidden = true), insets());
+    if (p.hidden || calm.matches) return end();
+    sliding = p.animate([{ transform: `translateY(${pull.at}px)` }, { transform: `translateY(${p.offsetHeight + 60}px)` }], { duration: 200, easing: "ease-in", fill: "forwards" });
+    sliding.onfinish = () => (sliding.cancel(), end());
+    pull.at = 0;
+  }
+  /* or pull it down */
+  const pull = { y: null, by: 0, at: 0 };
+  {
+    const p = $("panel");
+    p.addEventListener("pointerdown", (e) => !e.button && Object.assign(pull, { y: e.clientY, by: 0, id: e.pointerId }));
+    p.addEventListener("pointermove", (e) => {
+      if (pull.y == null || e.pointerId !== pull.id) return;
+      const by = Math.max(0, e.clientY - pull.y);
+      if (!pull.by && by < 9) return;
+      if (!pull.by) {
+        p.classList.remove("in");
+        try {
+          p.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      }
+      pull.by = Math.max(1, by);
+      p.style.transform = `translateY(${Math.round(by)}px)`;
+    });
+    const end = (e) => {
+      if (pull.y == null || e.pointerId !== pull.id) return;
+      const far = pull.by > Math.min(70, p.offsetHeight * 0.4) && e.type === "pointerup";
+      if (pull.by) pull.stop = performance.now(); // the click that follows does not count
+      pull.at = far ? pull.by : 0; // where the way out begins
+      pull.y = null;
+      pull.by = 0;
+      p.style.transform = "";
+      if (far) putAway();
+    };
+    p.addEventListener("pointerup", end);
+    p.addEventListener("pointercancel", end);
+    p.addEventListener("click", (e) => performance.now() - (pull.stop || -1e4) < 350 && (e.preventDefault(), e.stopPropagation()), true);
   }
   function goDay(i) {
     choice.day = Math.max(0, Math.min(D.cruise.stops.length - 1, i));
@@ -388,11 +436,13 @@
     const p = $("panel"), w = window.innerWidth, h = window.innerHeight, wide = p.offsetWidth < w * 0.6, right = p.offsetLeft + p.offsetWidth;
     const beside = wide && p.offsetHeight > h * 0.33 && right > w * 0.33; // the panel takes a real bite out of the left side
     map.insets({ top: Math.min(150, h * 0.2), bottom: p.hidden || wide ? 24 : h - p.offsetTop, left: beside ? right : 0, right: 0 });
+    const top = p.hidden ? h : p.offsetTop; // on a short screen the title makes way for the panel
+    for (const e of [$("title"), $("count")]) e.style.visibility = e.getBoundingClientRect().bottom + 6 > top ? "hidden" : "";
   }
 
-  /* ------------------------------------------------------------------ titles always fit on one line */
+  /* ------------------------------------------------------------------ titles always fit on one line; on the smallest phones two small ones */
   function fit(el, room) {
-    el.style.fontSize = el.style.lineHeight = "";
+    el.style.fontSize = el.style.lineHeight = el.style.whiteSpace = el.style.maxWidth = "";
     el.classList.remove("small");
     let size = parseFloat(getComputedStyle(el).fontSize);
     const range = document.createRange();
@@ -403,6 +453,7 @@
       el.style.fontSize = size + "px";
       el.style.lineHeight = Math.round(size * 0.78) + "px";
     }
+    if (width() > room) Object.assign(el.style, { whiteSpace: "normal", maxWidth: room + "px" });
     el.classList.toggle("small", size < 60);
   }
 
@@ -577,7 +628,7 @@
       const b = $("deck").getBoundingClientRect(), dx = (from ? from.x : b.x + b.width / 2) - (b.x + b.width / 2), dy = (from ? from.y : b.y) - (b.y + b.height / 2);
       $("deck").animate([{ transform: `translate(${dx}px,${dy}px) scale(.07) rotate(-24deg)` }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(.2,.85,.25,1.08)" });
       $("viewer").querySelector(".sea").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "steps(5)" });
-      $("viewer").animate([{ backgroundColor: "rgba(28,95,134,0)" }, { backgroundColor: "rgba(28,95,134,1)" }], { duration: 260, easing: "steps(5)" });
+      $("viewer").animate([{ backgroundColor: sea() + "00" }, { backgroundColor: sea() }], { duration: 260, easing: "steps(5)" });
       for (const e of [$("lane"), $("v-nav"), $("viewer").querySelector(".acts")]) e.animate([{ transform: "translateY(110%)" }, { transform: "none" }], { duration: 460, easing: "cubic-bezier(.2,.85,.3,1)" });
       $("viewer").querySelector(".v-top").animate([{ transform: "translateY(-160px)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.85,.3,1.05)" });
     }
@@ -622,7 +673,7 @@
     $("deck").animate([{ transform: "none" }, { transform: `translate(${dx}px,-30px) scale(.06) rotate(20deg)`, opacity: 1 }], { duration: 300, easing: "cubic-bezier(.5,0,.8,.4)", fill: "forwards" }).onfinish = (e) => (e.target.cancel(), end());
     const fade = { duration: 280, easing: "steps(5)", fill: "forwards" };
     const others = [$("lane"), $("v-nav"), $("viewer").querySelector(".acts"), $("viewer").querySelector(".v-top"), $("viewer").querySelector(".sea")].map((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], fade));
-    others.push($("viewer").animate([{ backgroundColor: "rgba(28,95,134,1)" }, { backgroundColor: "rgba(28,95,134,0)" }], fade));
+    others.push($("viewer").animate([{ backgroundColor: sea() }, { backgroundColor: sea() + "00" }], fade));
     setTimeout(() => others.forEach((a) => a.cancel()), 310);
   }
   function go(i, dx) {
@@ -937,6 +988,10 @@
     if (spread() && bits.length % 2) bits.push(make("section", "page"));
     bits.forEach((p, i) => p.append(make("p", "no", i + 1)));
     $("pages").replaceChildren(...bits);
+    $("pages").querySelectorAll("button.stamp").forEach((b, j) => {
+      const c = list[j].c, tall = () => parseFloat(b.firstChild.style.height) + b.lastChild.offsetHeight + 3 > b.clientHeight;
+      for (let k = scale - 1 / dpr(); k >= 1 && tall(); k -= 1 / dpr()) b.firstChild.replaceWith(stampImage(c, k)); // a long name takes two lines
+    });
     const over = () => me.scrollHeight > me.clientHeight; // a short screen: smaller flags, then less air, then one line fewer
     if (over()) fly(2);
     for (const c of ["tight", "tighter"]) if (over()) me.classList.add(c);
@@ -1007,8 +1062,9 @@
   });
 
   /* ------------------------------------------------------------------ at home: the backpack next to the front door */
-  const B = window.BACKPACK, packed = (D.backpack || []).filter((t) => t.id === "me" || (t.id !== "closed" && B.pieces[t.id]));
-  const both = (x) => (typeof x === "string" ? x : tr(x)), OUTSIDE = ["shoes", "laptop", "boots", "buds", "cody"]; // these are there before the bag opens
+  const B = window.BACKPACK, all = (D.backpack || []).filter((t) => t.id === "me" || (t.id !== "closed" && B.pieces[t.id]));
+  const packed = () => all.filter((t) => !t.season || t.season.includes(map.season())); // skis in winter, the via ferrata set from spring to autumn
+  const both = (x) => (typeof x === "string" ? x : tr(x)), OUTSIDE = ["shoes", "laptop", "boots", "buds", "ferrata", "skis", "cody"]; // these are there before the bag opens
   const packing = () => Promise.all(["things", "doorstep-" + map.season(), "street-" + map.season()].map((n) => picture("img/home/" + n + ".png")));
   /* the house in its panel: small, but somebody left a backpack there */
   function doorway() {
@@ -1054,7 +1110,7 @@
     return [x, y, w, Math.min(h, B.seen[id] || h)];
   }
   function unpack() {
-    const step = make("img"), parts = [put(step, -B.step.door, -B.step.floor, B.step.w, B.step.h, 0)], here = (id) => packed.some((t) => t.id === id);
+    const step = make("img"), parts = [put(step, -B.step.door, -B.step.floor, B.step.w, B.step.h, 0)], here = (id) => packed().some((t) => t.id === id);
     step.src = "img/home/doorstep-" + map.season() + ".png";
     step.alt = "";
     if (bag.open) parts.push(...["shade", "back", "front", "pocket"].map((n) => piece(n)));
@@ -1065,7 +1121,7 @@
       lid.append(piece("closed", "", [x, y]));
       parts.push(piece("shade-closed"), lid);
     }
-    for (const t of packed) {
+    for (const t of packed()) {
       if (!bag.open && !OUTSIDE.includes(t.id)) continue;
       const at = spot(t.id), b = put(button("", "", () => look(t.id)), ...at, LAYERS.indexOf(t.id === "me" ? "pocket" : t.id) + 1);
       b.className = "thing" + (["tablet", "reader", "pad"].includes(t.id) ? " pops" : "");
@@ -1107,7 +1163,8 @@
   }
   function nextThing(by) {
     if (!bag.open) return liftLid();
-    look(packed[(packed.findIndex((t) => t.id === bag.id) + by + packed.length) % packed.length].id);
+    const list = packed();
+    look(list[(list.findIndex((t) => t.id === bag.id) + by + list.length) % list.length].id);
   }
   /* the note is a luggage tag */
   function luggageTag(cols, rows, hole) {
@@ -1130,7 +1187,7 @@
     });
   }
   function read() {
-    const t = (D.backpack || []).find((x) => x.id === bag.id) || packed[0], n = $("b-note"), kind = n.querySelector(".kind"), hand = n.querySelector(".hand"), link = $("b-link"), u = bag.unit;
+    const t = (D.backpack || []).find((x) => x.id === bag.id) || all[0], n = $("b-note"), kind = n.querySelector(".kind"), hand = n.querySelector(".hand"), link = $("b-link"), u = bag.unit;
     kind.textContent = both(t.name);
     hand.textContent = tr(t.text);
     link.hidden = !t.link;
@@ -1224,7 +1281,7 @@
     return $("bag").animate(opens ? f : f.reverse(), { duration: opens ? 520 : 360, easing: "steps(13)" });
   }
   function openBag(instant) {
-    if (bag.on || bag.busy || busy() || viewer.busy || !packed.length) return;
+    if (bag.on || bag.busy || busy() || viewer.busy || !all.length) return;
     bag.on = true;
     viewer.back = document.activeElement;
     address("backpack", true);
@@ -1268,13 +1325,13 @@
   let steady = false;
   function address(id, push) {
     try {
-      const url = id ? "#" + id : location.pathname + location.search;
-      if (push) history.pushState({ card: id }, "", url);
+      const url = id ? "#" + id : location.pathname + location.search, there = location.hash === url; // somebody pasted the link, or came back to it
+      if (push && !there) history.pushState({ card: id }, "", url);
       else if (!id && history.state && history.state.card && steady) {
         steady = false;
         history.back();
       } else history.replaceState(id ? { card: id } : null, "", url);
-      if (push) steady = true;
+      if (push) steady = !there;
     } catch (_) {}
   }
   function follow() {
@@ -1486,14 +1543,16 @@
     if (pan) (e.preventDefault(), map.pan(...pan));
     else if (e.key === "+" || e.key === "=") map.zoom(1.35);
     else if (e.key === "-") map.zoom(1 / 1.35);
-    else if (e.key === "Escape" && choice.kind !== "latest") choose({ kind: "latest" }, true);
+    else if (e.key === "Escape" && !$("panel").hidden) putAway();
   });
-  let sizing = 0;
+  let sizing = 0, across = window.innerWidth;
   window.addEventListener("resize", () => {
     clearTimeout(sizing);
     sizing = setTimeout(() => {
       fit($("title"), window.innerWidth - 36);
-      insets();
+      if (across !== window.innerWidth && !$("panel").hidden) panel(false); // a phone turned to its side
+      else insets();
+      across = window.innerWidth;
       if (viewer.on) {
         sizes();
         language();

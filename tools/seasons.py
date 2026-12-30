@@ -495,6 +495,8 @@ def house(home, season, f, lights=0):
                     p.dot(x, y, "#ffffff" if y == 24 else P["s"])
         for x, y in ((3, 23), (22, 23), (23, 22)):
             p.dot(x, y, "#ffffff")
+        for x, y, c in ((8, 15, "#2a5c9e"), (9, 14, "#e2483d")):      # the skis, ready next to the door
+            p.rect(x, y, 1, 24 - y, c)
         for x in range(3, 23, 1):                          # icicles, or lights on the days around Christmas
             if lights:
                 if x % 2:

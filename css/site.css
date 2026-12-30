@@ -106,16 +106,16 @@ canvas.px { display: block; flex: none; }
 @media (hover: hover) { .seasons button:not([aria-checked="true"]):hover, #passport-open:hover, .zoom button:hover, .lang button:not([aria-pressed="true"]):hover { background: #ffeec2; } }
 
 /* ------------------------------------------------------------------ the panel */
-.panel { position: absolute; left: calc(var(--side) + var(--sl)); right: calc(var(--side) + var(--sr)); bottom: calc(24px + var(--sb)); padding: 15px; display: flex; flex-direction: column; gap: 15px; }
+.panel { position: absolute; left: calc(var(--side) + var(--sl)); right: calc(var(--side) + var(--sr)); bottom: calc(24px + var(--sb)); padding: 15px; display: flex; flex-direction: column; gap: 15px; touch-action: none; }
 .panel.in { animation: rise .32s cubic-bezier(.2, .9, .3, 1.15); }
 @keyframes rise { from { transform: translateY(calc(100% + 60px)); } }
 .row { display: flex; align-items: center; gap: 18px; min-width: 0; }
 .words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.words .kind { font-size: 22px; line-height: 21px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.words .kind { font-size: 22px; line-height: 21px; min-height: 21px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .kind canvas, .flags canvas { box-shadow: 0 0 0 2px var(--ink); }
 .words h2 { font: 400 40px/33px "Jersey 15", Impact, sans-serif; white-space: nowrap; }
 .words .date { font-size: 24px; line-height: 24px; }
-.panel.closable .words { padding-right: 33px; }
+.panel .words .kind { padding-right: 24px; } /* room for the X */
 .x { position: absolute; right: 0; top: 0; width: 48px; height: 48px; display: grid; place-items: center; }
 .thumb { flex: none; padding: 0; background: #ffffff; border: 3px solid #ffffff; box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink); overflow: hidden; display: block; }
 .thumb { position: relative; }
@@ -205,7 +205,7 @@ canvas.px { display: block; flex: none; }
 .page .no { position: absolute; bottom: 5px; left: 0; right: 0; text-align: center; font-size: 21px; line-height: 21px; color: #8a7a5c; }
 .stamps { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); min-height: 0; }
 .stamp { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; }
-.stamp img { display: block; }
+.stamp img { display: block; flex: none; }
 .stamp.thump img, .stamp.thump .plain { animation: thump .28s cubic-bezier(.2, 1.4, .4, 1) backwards; }
 @keyframes thump { from { transform: scale(1.7); opacity: 0; } 60% { opacity: 1; } }
 .stamp span { font-size: 21px; line-height: 21px; color: var(--ink); max-width: 100%; text-align: center; text-wrap: balance; }
@@ -319,6 +319,10 @@ canvas.px { display: block; flex: none; }
   .v-nav, .acts { gap: 12px; }
   .panel { padding: 12px; gap: 12px; }
   .row { gap: 14px; }
+  .panel .words .kind { font-size: 19px; }
+  .panel[data-kind="cruise"] .date { display: none; }
+  .id .who { gap: 12px; }
+  .id .who dl { column-gap: 12px; }
 }
 /* short screens, such as a phone with the browser's bars showing: everything makes room for the picture */
 #viewer.compact { padding-top: calc(16px + var(--st)); padding-bottom: calc(18px + var(--sb)); }
@@ -363,8 +367,8 @@ canvas.px { display: block; flex: none; }
   .top { top: calc(15px + var(--st)); }
   .top .count { margin-top: 10px; font-size: 25px; }
   .tools { top: calc(15px + var(--st)); flex-direction: row-reverse; gap: 15px; }
-  .panel { right: auto; width: 330px; bottom: calc(18px + var(--sb)); padding: 12px; gap: 12px; }
-  #viewer { grid-template: "stage top" auto "stage acts" 1fr "stage nav" auto / minmax(0, 1fr) minmax(0, 300px); column-gap: 30px; }
+  .panel { right: auto; width: min(330px, calc(100vw - 267px - var(--sl) - var(--sr))); bottom: calc(18px + var(--sb)); padding: 12px; gap: 12px; }
+  #viewer { grid-template: "stage top" auto "stage acts" 1fr "stage nav" auto / minmax(0, 1fr) minmax(0, clamp(230px, 39vw, 300px)); column-gap: 30px; }
   #viewer.compact { padding-top: calc(15px + var(--st)); padding-bottom: calc(21px + var(--sb)); }
   .v-top, #viewer.compact .v-top { grid-area: top; padding: 0; }
   .compact .v-line .lang { position: static; }
@@ -381,6 +385,32 @@ canvas.px { display: block; flex: none; }
   .p-nav .btn, .p-nav .btn.gold { flex: 0 0 48px; }
   .id .more { display: none; }
   .stamps { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; }
+}
+@media (max-width: 759px) and (max-height: 520px) and (orientation: landscape) {
+  #older, #newer { flex: 0 0 57px; font-size: 0; gap: 0; } /* the arrows say enough */
+}
+@media (max-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+  .panel .words .kind { font-size: 19px; }
+}
+/* and with the browser's bar on top of that there is hardly any height left */
+@media (max-height: 340px) and (orientation: landscape) {
+  .panel .btn { height: 48px; }
+  .panel[data-kind="cruise"] .row .thumb, .panel[data-kind="cruise"] .date { display: none; }
+  .row { gap: 14px; }
+  .id h2 { display: none; }
+}
+@media (max-height: 310px) and (orientation: landscape) {
+  .acts { flex-direction: row; align-items: center; }
+  .acts .btn { flex: 1 1 0; height: 48px; }
+  .acts .btn svg { display: none; }
+  #passport { padding-top: calc(12px + var(--st)); padding-bottom: calc(18px + var(--sb)); }
+  .page { padding: 9px 12px 21px; }
+  .page .no { bottom: 1px; }
+  .id { padding-top: 3px; }
+}
+@media (min-width: 640px) and (max-height: 340px) and (orientation: landscape) {
+  .top { display: flex; align-items: center; gap: 18px; }
+  .top .count { margin-top: 0; min-height: 0; }
 }
 @media (min-width: 760px) and (max-height: 520px) and (orientation: landscape) {
   .page { flex-basis: 50%; }

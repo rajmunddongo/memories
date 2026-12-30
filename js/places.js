@@ -291,6 +291,7 @@ window.MEMORIES = {
    * id          which drawing the note belongs to: "closed" is there before the bag opens, "me" is the name label
    * name, text  what the note says. A name can be one word for both languages
    * link        optional: a button under the note
+   * season      optional: the seasons in which it is there
    *
    * Take a line out and that thing stays at home. The drawings are in tools/backpack.py.
    */
@@ -305,6 +306,8 @@ window.MEMORIES = {
     { id: "buds", name: "AirPods Pro", text: { en: "If I don't answer, these are in.", hu: "Ha nem válaszolok, ez van a fülemben." } },
     { id: "boots", name: { en: "Hiking boots", hu: "Túrabakancs" }, text: { en: "If there's a mountain nearby, these are coming with me.", hu: "Ha van a közelben hegy, ez biztosan jön velem." } },
     { id: "shoes", name: { en: "Running shoes", hu: "Futócipő" }, text: { en: "I like to run. Sometimes even without a train to catch.", hu: "Szeretek futni. Néha még akkor is, ha épp nem megy el a vonat." } },
+    { id: "ferrata", season: ["spring", "summer", "autumn"], name: { en: "Via ferrata set", hu: "Via ferrata szett" }, text: { en: "Two carabiners, one steel cable, and I'm happy.", hu: "Két karabiner, egy drótkötél, és már boldog is vagyok." } },
+    { id: "skis", season: ["winter"], name: { en: "Skis", hu: "Síléc" }, text: { en: "Same mountains, only now we go down.", hu: "Ugyanazok a hegyek, csak most lefelé." } },
     { id: "cody", name: "Cody", text: { en: "Our head of security. He wasn't sleeping, he was listening.", hu: "A biztonsági főnökünk. Nem aludt, csak hallgatózott." } },
   ],
 };

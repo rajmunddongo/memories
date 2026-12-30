@@ -938,8 +938,8 @@
       if (lit >= STEPS) {
         for (const s of sails)
           if (seen(s.x, s.y, 20)) {
-            const x = s.x + Math.sin(t * 0.00012 + s.p) * 9, q = S[s.n];
-            list.push([s.y, () => (dots(x - ix - 5, s.y - iy, 10, 1, "#bff0e4"), spr(s.n, x - ix - q[2] / 2, s.y - iy - q[3] + 1 + (Math.sin(t * 0.002 + s.p) > 0.4 ? 1 : 0)))]);
+            const time = reduced ? 0 : t, x = s.x + Math.sin(time * 0.00012 + s.p) * 9, q = S[s.n];
+            list.push([s.y, () => (dots(x - ix - 5, s.y - iy, 10, 1, "#bff0e4"), spr(s.n, x - ix - q[2] / 2, s.y - iy - q[3] + 1 + (Math.sin(time * 0.002 + s.p) > 0.4 ? 1 : 0)))]);
           }
         if (railPts.length && !reduced)
           for (let k = 0; k < 4; k++) {

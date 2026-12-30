@@ -210,6 +210,70 @@ def shoes():
     o.rect(9, 0, 9, 5, INK); o.rect(10, 1, 3, 3, "#ffffff"); o.rect(14, 1, 3, 3, "#ffffff"); o.rect(13, 2, 1, 1, "#c2c8dc"); return o
 
 
+def carabiner(sleeve):
+    """The large kind that goes on a steel cable: wide at the bottom, a sleeve to squeeze on the outer side. sleeve: dark, middle, light."""
+    w, h = 17, 25
+    p = Px(w, h)
+    Y, X = np.mgrid[0:h, 0:w].astype(float)
+    def egg(inset):
+        t = np.clip((Y - inset) / (h - 1 - 2 * inset), 0, 1)
+        ends = np.where(t < .22, ((.22 - t) / .22) ** 2, np.where(t > .68, ((t - .68) / .33) ** 2, 0))
+        return (np.abs(X - 8) <= np.minimum(7.4 - inset, 4.6 + 3.4 * np.clip((t - .05) / .55, 0, 1) ** .8 - inset) * np.sqrt(np.clip(1 - ends, 0, 1))) & (Y >= inset) & (Y <= h - 1 - inset)
+    m = egg(0) & ~egg(3)
+    glow = (8 - X) / 8 + (12 - Y) / 20
+    p.fill(m, "#c3cbdd"); p.fill(m & (glow > .62), "#ffffff"); p.fill(m & (glow < -.62), "#8f97b0")
+    s = m & (X >= 10) & (Y >= 5) & (Y <= 16)
+    p.fill(s, sleeve[1]); p.fill(s & (Y <= 6), sleeve[2]); p.fill(s & np.isin(Y, (9, 12, 16)), sleeve[0])
+    return framed(p)
+
+
+def ferrata():
+    """The via ferrata set: two arms that stretch, each with a carabiner for the steel cable."""
+    w, h = 44, 59
+    p = Px(w, h)
+    Y, X = np.mgrid[0:h, 0:w]
+    arm, orange, red = ["#1c8f98", "#35b8c0", "#8fe3e4"], ["#c9662a", "#f28a3c", "#ffb770"], ["#a92f3f", "#e2483d", "#ff8a6b"]
+    part = lambda q: p.paste(q.outline(INK), 0, 0)
+    q = Px(w, h); m = rounded(h, w, 19, 1, 7, 12, 3) & ~rounded(h, w, 21, 3, 3, 8, 1); q.fill(m, orange[1]); q.fill(m & (X == 25), orange[0]); q.fill(m & (X == 19), orange[2]); part(q)      # the loop it hangs by
+    for pts in (curve((18, 18), (19, 28), (9, 23), (9, 36)), curve((26, 18), (25, 27), (35, 21), (35, 34))):                   # the arms
+        q = Px(w, h); m = tube(q, pts, 2.3, arm); q.fill(m & (Y % 3 == 0), arm[0]); part(q)
+    q = Px(w, h); m = rounded(h, w, 14, 8, 17, 14, 3); q.fill(m, red[1]); q.fill(m & (X <= 15), red[2]); q.fill(m & (X >= 29), red[0])     # the little bag that catches a fall
+    q.rect(16, 10, 13, 1, "#ffd25a"); q.rect(16, 11, 13, 1, red[0]); q.rect(27, 11, 2, 2, "#ffd25a"); q.rect(17, 14, 11, 5, "#fff6e2"); q.rect(18, 15, 5, 1, INK); q.rect(18, 17, 8, 1, "#a9b0ca"); part(q)
+    c = carabiner(orange)
+    mirrored = Px(c.w, c.h); mirrored.a = c.a[:, ::-1].copy()
+    p.paste(mirrored, 0, 32); p.paste(c, 25, 30)
+    for x, y in ((6, 31), (32, 29)):                                                                                       # where arm and carabiner meet
+        q = Px(w, h); q.rect(x, y, 7, 5, "#3a3f58"); q.rect(x, y, 7, 1, "#6a7199"); part(q)
+    return p
+
+
+def ski(tone, dark, light):
+    """One ski seen from above: wide tip, narrow waist, the binding in the middle."""
+    w, h = 9, 104
+    p = Px(w, h); Y, X = np.mgrid[0:h, 0:w]
+    t = Y / (h - 1)
+    half_ = 2.5 + 1.1 * np.abs(2 * t - 1.02) ** 1.8
+    half_ = np.where(Y < 9, half_ * np.sqrt(np.clip(1 - ((9 - Y) / 9.5) ** 2, 0, 1)), half_)
+    m = np.abs(X - 4) <= half_
+    p.fill(m, tone); p.fill(m & (X <= 2), light); p.fill(m & (X >= 6), dark)
+    p.fill(m & (np.abs(Y - 26 - (X - 4)) < 5), "#fff6e2"); p.fill(m & (np.abs(Y - 20 - (X - 4)) < 1), "#fff6e2"); p.fill(m & (np.abs(Y - 84 + (X - 4)) < 3), "#fff6e2")
+    p.fill(m & (Y >= h - 3), "#c9d0e0")
+    p = framed(p)
+    b = Px(11, 30); b.rect(2, 1, 7, 7, "#3a3f58"); b.rect(2, 1, 7, 1, "#6a7199"); b.rect(4, 4, 3, 3, "#ffd25a"); b.rect(3, 9, 5, 9, "#8f97b0"); b.rect(3, 9, 1, 9, "#c9d0e0"); b.rect(2, 19, 7, 9, "#3a3f58"); b.rect(2, 19, 7, 1, "#6a7199"); b.rect(4, 22, 3, 5, "#e2483d")
+    return p.paste(b.outline(INK), 0, 40)
+
+
+def skis():
+    """Leaning on the frame of the door, together with the poles."""
+    a, b = shear(ski("#3d8bd4", "#2a5c9e", "#74b3e8"), -15), shear(ski("#e2483d", "#a92f3f", "#ff8a6b"), -15)
+    o, pole = Px(34, a.h + 6), Px(9, 92)
+    pole.rect(4, 8, 1, 80, "#c9d0e0"); pole.rect(3, 0, 3, 10, "#3a3f58"); pole.rect(3, 0, 1, 10, "#6a7199"); pole.rect(3, 3, 3, 1, "#ffd25a"); pole.rect(2, 80, 5, 2, "#ffd25a"); pole.rect(4, 82, 1, 8, "#8f97b0")
+    pole = shear(framed(pole), -13)
+    o.paste(pole, 16, 10); o.paste(pole, 11, 16)
+    o.paste(b, 7, 0); o.paste(a, 0, 4)
+    return o
+
+
 # ---------------------------------------------------------------- the backpack itself, brown leather
 LEATHER = ["#5a2f1f", "#7d4427", "#a05a34", "#bd7446", "#d69258"]
 SEAM, THREAD = "#4a2518", "#eec48c"
@@ -339,7 +403,8 @@ def zzz():
 # ---------------------------------------------------------------- the front of the house
 THINGS = {  # name: drawing, where it stands on the backpack's sheet (left, top), how much of it can be seen
     "tablet": (tablet, 19, 32, 38), "reader": (reader, 73, 30, 41), "pad": (pad, 46, 53, 22), "phone": (phone, 56, 94, 21),
-    "shoes": (shoes, 86, 75, 54), "laptop": (laptop, 79, 125, 40), "boots": (boots, 2, 131, 35), "buds": (buds, 48, 140, 27)}
+    "shoes": (shoes, 86, 75, 54), "laptop": (laptop, 79, 125, 40), "boots": (boots, 2, 131, 35), "buds": (buds, 48, 140, 27),
+    "ferrata": (ferrata, 3, 75, 56), "skis": (skis, -1, 44, 86)}          # these two come and go with the seasons, see js/places.js
 STREET = dict(w=288, h=520, eave=110, floor=236, door=104)  # eave: where the wall begins, floor: where it ends, door: the middle of the door
 STEP = dict(w=270, h=196, door=110, floor=128)
 DOG = -39  # Cody's place, left of the middle of the door
@@ -548,7 +613,7 @@ def shade(lid):
     else:
         p.paste(behind(), m, 0); p.paste(front(), m, 0)
     for k, (f, x, y, _) in THINGS.items():
-        if not lid or k not in ("tablet", "reader", "pad", "phone"):
+        if k not in ("ferrata", "skis") and (not lid or k not in ("tablet", "reader", "pad", "phone")):
             p.paste(f(), m + x, y)
     on, Y, X = p.a[..., 3] > 0, *np.mgrid[0:p.h, 0:p.w]
     cast = np.zeros_like(on)
@@ -572,6 +637,7 @@ def pieces():
     """Every movable drawing from back to front, with its place seen from the middle of the door and the end of the wall."""
     from_sheet = lambda x, y: (x - CX, y - BOTTOM + 8)
     out = {}
+    out["skis"] = (THINGS["skis"][0](), *from_sheet(*THINGS["skis"][1:3]))
     for n, lid in (("shade", False), ("shade-closed", True)):
         p, m = shade(lid)
         out[n] = (p, *from_sheet(-m, 0))
@@ -580,7 +646,7 @@ def pieces():
     for k in ("tablet", "reader", "pad"):
         out[k] = thing(k)
     out["front"], out["phone"], out["pocket"] = (front(), *from_sheet(0, 0)), thing("phone"), (pocket_edge(), *from_sheet(0, 0))
-    for k in ("shoes", "laptop", "boots", "buds"):
+    for k in ("ferrata", "shoes", "laptop", "boots", "buds"):
         out[k] = thing(k)
     Y, X = np.mgrid[0:8, 0:80]
     out["dogshade"] = (soft(((X - 39.5) / 38) ** 2 + ((Y - 3.5) / 3.2) ** 2 <= 1, .34), DOG - 1, 43)

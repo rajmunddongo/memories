@@ -872,7 +872,9 @@ def build():
         sheet.paste(s[n], sx, sy)
     sheet.save(ROOT / "img" / "sprites.png")
     atlas = {n: [*spots[n], s[n].w, s[n].h] for n in s}
-    (ROOT / "js" / "sprites.js").write_text("// Made by tools/sprites.py. Do not edit by hand. name: [x, y, width, height] in img/sprites.png\nwindow.SPRITES = " + json.dumps(atlas, separators=(",", ":")) + ";\n")
+    js = ROOT / "js" / "sprites.js"
+    kept = [l for l in js.read_text().splitlines() if l.startswith("window.STAMPS")] if js.exists() else []      # that line belongs to stamps.py
+    js.write_text("\n".join(["// Made by tools/sprites.py. Do not edit by hand. name: [x, y, width, height] in img/sprites.png", "window.SPRITES = " + json.dumps(atlas, separators=(",", ":")) + ";", *kept]) + "\n")
     print("sprites", len(s), sheet.w, sheet.h)
     return s
 

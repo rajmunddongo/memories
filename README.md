@@ -5,6 +5,7 @@ A little pixel world. The countries I have been to are in colour, the rest are s
 ![The map](tools/preview.png)
 
 - Drag, pinch or scroll the map. Tap a landmark, a flag, the ship, the sea.
+- The latest postcard waits at the bottom. Close it or pull it down to see more of the map; it comes back when there is a newer one.
 - The cruise sails its real route, one day at a time.
 - The passport collects a stamp from every country.
 - Somebody left a backpack next to the house. Tap the house, then the bag, to find out who made all this. The dog is Cody.
@@ -36,7 +37,7 @@ Everything lives in [`js/places.js`](js/places.js).
 
 `date` only puts the cards in order and dates the passport stamp; the cards themselves show no date. Leave it empty (`""`) when you don't know it: those cards come first.
 
-**The backpack.** `backpack` holds one line for every thing in it, with its name and its note in both languages, and a link if it needs one. Take a line out and that thing stays at home. A new thing needs a drawing with the same name in `tools/backpack.py`.
+**The backpack.** `backpack` holds one line for every thing in it, with its name and its note in both languages, and a link if it needs one. Take a line out and that thing stays at home. With `season` it is there for a part of the year only: the skis in winter, the via ferrata set from spring to autumn. A new thing needs a drawing with the same name in `tools/backpack.py`.
 
 **The seasons.** They change by themselves on the first of December, March, June and September. `season` at the top of `js/places.js` keeps the map in one of them. What each season brings, who flies over and what they say is listed in [`js/seasons.js`](js/seasons.js), together with the special days: Christmas, New Year's Eve, Valentine's Day, Easter, the 20th of August, Halloween. To look at another season or day, add `?season=spring` or `?day=12-31` to the address.
 
@@ -49,6 +50,18 @@ python3 photo.py IMG_1234.heic paris
 ```
 
 It writes `photos/paris.jpg`. The "See the photo" button shows up as soon as that file is there.
+
+## Tests
+
+They open the site in a real browser and try everything on it: the map, every postcard, the passport, the backpack, all four seasons and their surprises, on thirteen screens from the smallest phone to a very wide monitor. They also look for missing pictures and translations, and for location data in the photos. The clock of the page runs in fast motion, so all of it takes less than a minute.
+
+```sh
+npm install
+npm test              # everything
+npm test -- seasons   # only tests/seasons.spec.js
+```
+
+This needs [Node.js](https://nodejs.org) and Chrome. Without Chrome, run `npx playwright install chromium` once. GitHub runs the same tests after every push, see [`.github/workflows/tests.yml`](.github/workflows/tests.yml).
 
 ## The drawings
 
