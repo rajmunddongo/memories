@@ -7,6 +7,7 @@ A little pixel world. The countries I have been to are in colour, the rest are s
 - Drag, pinch or scroll the map. Tap a landmark, a flag, the ship, the sea.
 - The cruise sails its real route, one day at a time.
 - The passport collects a stamp from every country.
+- Somebody left a backpack next to the house. Tap the house, then the bag, to find out who made all this. The dog is Cody.
 - Day and night, English and Hungarian, phone and desktop.
 
 ## See it
@@ -33,6 +34,8 @@ Everything lives in [`js/places.js`](js/places.js).
 
 `date` only puts the cards in order and dates the passport stamp; the cards themselves show no date. Leave it empty (`""`) when you don't know it: those cards come first.
 
+**The backpack.** `backpack` holds one line for every thing in it, with its name and its note in both languages, and a link if it needs one. Take a line out and that thing stays at home. A new thing needs a drawing with the same name in `tools/backpack.py`.
+
 **The original photo.** This removes the location and camera data and crops the photo to the shape of the card:
 
 ```sh
@@ -45,6 +48,6 @@ It writes `photos/paris.jpg`. The "See the photo" button shows up as soon as tha
 
 ## The drawings
 
-All pictures are drawn by the Python scripts in `tools/`: the map (`world.py`), the landmarks and flags (`sprites.py`), the postcards (`cards.py` lists them, each scene is a function in one of the `cards_*.py` files, the people are in `hero.py` and `poses.py`), the stamps (`stamps.py`). `python3 build.py` draws everything again.
+All pictures are drawn by the Python scripts in `tools/`: the map (`world.py`), the landmarks and flags (`sprites.py`), the postcards (`cards.py` lists them, each scene is a function in one of the `cards_*.py` files, the people are in `hero.py` and `poses.py`), the stamps (`stamps.py`), the backpack, Cody and the front door (`backpack.py`). `python3 build.py` draws everything again.
 
 Country shapes are from [Natural Earth](https://www.naturalearthdata.com/) (public domain). The fonts are under the SIL Open Font License, see [`fonts/LICENSE.txt`](fonts/LICENSE.txt).

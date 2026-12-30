@@ -542,7 +542,7 @@ def moose():
     return art(["n.n.....n.n", "nnn.....nnn", ".nnn...nnn.", "...qqqqq...", "...qkqkq...", "...qqqqq...", "....nnn....", ".qqqqqqqqq.", ".qqqqqqqqqq", ".qqqqqqqqqq", ".qq.qq.qqq.", ".o..o..o.o."])
 
 
-def home(f):
+def home(f, bag=True):
     p = Px(26, 27)
     for x, y, r in (((18, 5, 1.6), (20, 2, 1.9)) if f else ((18, 4, 1.8), (21, 1, 1.4))):
         p.ellipse(x, y, r * 1.1, r, "#eef1fa")
@@ -554,7 +554,19 @@ def home(f):
     q.rect(10, 17, 4, 7, "#2f7a58"); q.dot(13, 20, "#ffd25a"); q.rect(5, 17, 3, 3, "#8fd3ea"); q.rect(6, 17, 1, 3, "#ffffff"); q.rect(16, 17, 3, 3, "#8fd3ea"); q.rect(17, 17, 1, 3, "#ffffff"); q.rect(5, 20, 3, 1, "#e2483d"); q.rect(16, 20, 3, 1, "#e2483d")
     q.rect(1, 24, 24, 2, "#6fb84f"); q.rect(1, 25, 24, 1, "#3f8f45"); q.dot(3, 23, "#ffd25a"); q.dot(22, 23, "#f49aa8"); q.dot(23, 22, "#ffd25a")
     q.outline(INK)
-    return p.paste(q, 0, 0)
+    p.paste(q, 0, 0)
+    return p.paste(satchel(), 18, 16) if bag else p
+
+
+def satchel():
+    """The backpack leaning on the house; backpack.py draws the large one."""
+    return Px(7, 8).rows(0, 0, ["..KKK..", ".KnKnK.", "KBBBBBK", "KBlBdBK", "KBWWWDK", "KBBBDDK", "KBBDDDK", ".KKKKK."], dict(K=INK, B="#a05a34", l="#d69258", D="#7d4427", d="#7d4427", W="#fff6e2", n="#bd7446"))
+
+
+def cody(f):
+    """Our dog, wagging his tail."""
+    tail = [[".K", ".K", "KB"], ["K.", "KK", "KB"]][f]
+    return Px(14, 9).rows(0, 0, [tail[0] + ".......KKK..", tail[1] + "......KBBK.", tail[2] + "KKKKKKKKBTTK", "KBSSSSSSSBBTTK", ".KBBBBBBBBBKK.", ".KBBBBBBBBBK..", ".KBBBBBBBBBK..", ".KTTKKKKKTTK..", "..KK.....KK..."], dict(K=INK, B="#22212f", T="#e09a4e", S="#4a4f74"))
 
 
 # ---------------------------------------------------------------- flags, 12 x 8
@@ -821,11 +833,12 @@ def all_sprites():
     for i in range(3):
         s[f"traveller{i}"], s[f"whale{i}"], s[f"puff{i}"] = traveller(i), whale(i), puff(1.3 + i * .8)
     for i in range(2):
-        s[f"mancha{i}"], s[f"dutchmill{i}"], s[f"home{i}"], s[f"nessie{i}"] = mancha(i), dutchmill(i), home(i), nessie(i)
+        s[f"mancha{i}"], s[f"dutchmill{i}"], s[f"home{i}"], s[f"nessie{i}"], s[f"cody{i}"] = mancha(i), dutchmill(i), home(i), nessie(i), cody(i)
     for look in LOOKS:
         for i in range(3):
             if look:
                 s[f"me:{look}:{i}"] = traveller(i, look)
+    s["homestead"], s["satchel"] = home(0, False), satchel()
     s["stop"], s["stop-on"], s["sign"], s["passport"], s["sun"], s["moon"] = stop(False), stop(True), sign(), passport(), sun(), moon()
     s["sail0"], s["sail1"] = sail("R"), sail("B")
     for i, cs in enumerate([("#fff3d6", "#e2483d", "#b5353a"), ("#ffd25a", "#3da5b8", "#2a7f96"), ("#ffffff", "#f28a3c", "#c9662a")]):

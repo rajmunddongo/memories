@@ -37,6 +37,7 @@
       older: "Older", map: "Map", newer: "Newer", next: "Where next?", path: "Postcards in order",
       passport: "Passport", name: "Name", close: "Close", countries: "Countries", cards: "Postcards", first: "First stamp", last: "Latest stamp", page: (i, n) => "Page " + i + " of " + n, prevPage: "Previous page", nextPage: "Next page",
       toNight: "Switch to night", toDay: "Switch to day", zoomIn: "Zoom in", zoomOut: "Zoom out", places: "Places on the map", mapLabel: "Map of the places I've been",
+      bag: "My backpack", toBag: "Open the backpack next to the house", lid: "Open the backpack", closeBag: "Close the bag",
     },
     hu: {
       title: "Emlékek", count: (n) => "Eddig " + n + " ország",
@@ -47,6 +48,7 @@
       older: "Régebbi", map: "Térkép", newer: "Újabb", next: "Merre tovább?", path: "Képeslapok sorrendben",
       passport: "Útlevél", name: "Név", close: "Bezárás", countries: "Országok", cards: "Képeslapok", first: "Első pecsét", last: "Legutóbbi pecsét", page: (i, n) => i + ". oldal, összesen " + n, prevPage: "Előző oldal", nextPage: "Következő oldal",
       toNight: "Legyen éjszaka", toDay: "Legyen nappal", zoomIn: "Közelítés", zoomOut: "Távolítás", places: "Helyek a térképen", mapLabel: "Térkép a helyekről, ahol jártam",
+      bag: "A hátizsákom", toBag: "A ház melletti hátizsák kinyitása", lid: "A hátizsák kinyitása", closeBag: "Becsukom",
     },
   };
   let lang = notes.get("lang") || ((navigator.language || "en").toLowerCase().startsWith("hu") ? "hu" : "en");
@@ -171,6 +173,7 @@
     }
     const same = choice.id === hit.id;
     if (same && hit.kind === "landmark") return openCard(cards.indexOf(cards.filter((c) => c.landmark === hit.id)[0]));
+    if (same && hit.kind === "home") return openBag();
     choose({ kind: hit.kind, id: hit.id });
   }
   /* postcards from a day of the cruise, wherever they are on the map */
@@ -273,9 +276,7 @@
       if (more.length > 1) parts.push(thumbs(more));
       else if (more.length) parts.push(button(placeOf(more[0]).name, "gold", () => openCard(cards.indexOf(more[0]))));
     } else if (q.kind === "home") {
-      const s = make("span", "art"), k = map.sprite("home0", crisp(3));
-      if (k) s.append(k);
-      row.append(s, words(tr(D.home.name), say("home"), say("homeText"), D.home.country));
+      row.append(D.backpack ? doorway() : make("span", "art"), words(tr(D.home.name), say("home"), say("homeText"), D.home.country));
     } else if (q.kind === "unvisited") {
       const s = make("span", "art"), k = map.sprite("sign", crisp(5));
       if (k) s.append(k);
@@ -346,7 +347,8 @@
 
   /* ------------------------------------------------------------------ a postcard */
   const viewer = { on: false, i: 0, card: null, turned: false, real: false, busy: false };
-  const busy = () => viewer.on || !$("passport").hidden;
+  const bag = { on: false, open: false, busy: false, id: "closed", unit: 3, small: false, timer: 0 }; // the backpack at home
+  const busy = () => viewer.on || !$("passport").hidden || bag.on;
 
   function room() {
     const s = $("stage").getBoundingClientRect();
@@ -906,7 +908,7 @@
     p.scrollTo({ left: Math.round(p.scrollLeft / w + by * n) * w, behavior: calm.matches ? "auto" : "smooth" });
   }
   function openPassport() {
-    if (viewer.on) return;
+    if (viewer.on || bag.on) return;
     const s = $("passport");
     viewer.back = document.activeElement;
     s.hidden = false;
@@ -943,6 +945,264 @@
     viewer.scroll = setTimeout(turnPages, 60);
   });
 
+  /* ------------------------------------------------------------------ at home: the backpack next to the front door */
+  const B = window.BACKPACK, packed = (D.backpack || []).filter((t) => t.id === "me" || (t.id !== "closed" && B.pieces[t.id]));
+  const both = (x) => (typeof x === "string" ? x : tr(x)), OUTSIDE = ["shoes", "laptop", "boots", "buds", "cody"]; // these are there before the bag opens
+  const packing = () => Promise.all(["things", "doorstep", "street"].map((n) => picture("img/home/" + n + ".png")));
+  /* the house in its panel: small, but somebody left a backpack there */
+  function doorway() {
+    const b = button("", "", () => openBag()), k = crisp(small() ? 2.5 : 3);
+    b.className = "art door";
+    b.setAttribute("aria-label", say("toBag"));
+    b.style.width = 31 * k + "px";
+    b.style.height = 27 * k + "px";
+    for (const [n, x, y] of [["homestead", 5, 0], ["satchel", 23, 16], ["cody0", 0, 18]]) {
+      const c = map.sprite(n, k);
+      if (!c) continue;
+      c.style.left = x * k + "px";
+      c.style.top = y * k + "px";
+      if (n === "satchel") c.classList.add("leaning");
+      b.append(c);
+    }
+    packing().catch(() => {});
+    return b;
+  }
+  function sketch(w, h, draw) {
+    const c = make("canvas"), g = c.getContext("2d");
+    c.width = w;
+    c.height = h;
+    c.setAttribute("aria-hidden", "true");
+    draw((x, y, a, b, colour) => ((g.fillStyle = colour), g.fillRect(x, y, a, b)), g);
+    return c;
+  }
+  const INK = "#23204a", art = (v) => `calc(var(--k) * ${v}px)`; // measured in pixels of the drawing
+  function put(el, x, y, w, h, z) {
+    el.style.cssText = `left:${art(x)};top:${art(y)};width:${art(w)};height:${art(h)};z-index:${z}`;
+    return el;
+  }
+  const LAYERS = Object.keys((B || { pieces: {} }).pieces);
+  /* one drawing from img/home/things.png, at its place in the yard or inside a button that is already there */
+  function piece(n, cls, from) {
+    const [sx, sy, w, h, x, y] = B.pieces[n], c = sketch(w, h, (_, g) => g.drawImage(bag.sheet, sx, sy, w, h, 0, 0, w, h));
+    if (cls) c.className = cls;
+    return put(c, from ? x - from[0] : x, from ? y - from[1] : y, w, h, LAYERS.indexOf(n) + 1);
+  }
+  function spot(id) {
+    if (id === "me") return B.label;
+    const [, , w, h, x, y] = B.pieces[id];
+    return [x, y, w, Math.min(h, B.seen[id] || h)];
+  }
+  function unpack() {
+    const step = make("img"), parts = [put(step, -B.step.door, -B.step.floor, B.step.w, B.step.h, 0)], here = (id) => packed.some((t) => t.id === id);
+    step.src = "img/home/doorstep.png";
+    step.alt = "";
+    if (bag.open) parts.push(...["shade", "back", "front", "pocket"].map((n) => piece(n)));
+    else {
+      const [, , w, h, x, y] = B.pieces.closed, lid = put(button("", "", liftLid), x, y, w, h, LAYERS.indexOf("closed") + 1);
+      lid.className = "lid";
+      lid.setAttribute("aria-label", say("lid"));
+      lid.append(piece("closed", "", [x, y]));
+      parts.push(piece("shade-closed"), lid);
+    }
+    for (const t of packed) {
+      if (!bag.open && !OUTSIDE.includes(t.id)) continue;
+      const at = spot(t.id), b = put(button("", "", () => look(t.id)), ...at, LAYERS.indexOf(t.id === "me" ? "pocket" : t.id) + 1);
+      b.className = "thing" + (["tablet", "reader", "pad"].includes(t.id) ? " pops" : "");
+      b.dataset.id = t.id;
+      b.setAttribute("aria-label", both(t.name));
+      if (t.id === "cody") b.append(piece("cody", "asleep", at), piece("cody-awake", "awake", at));
+      else if (t.id !== "me") b.append(piece(t.id, "", at));
+      parts.push(b);
+    }
+    if (here("cody")) parts.push(piece("dogshade"), piece("tufts"), piece("zzz", "zzz"));
+    $("yard").replaceChildren(...parts);
+  }
+  /* the same white corners and red arrow the map uses */
+  function corners(id) {
+    let [x, y, w, h] = spot(id);
+    if (id === "cody") [, , w, h, x, y] = B.pieces["cody-awake"];
+    else y -= 4;
+    const W = w + 8, H = h + 20, mid = W >> 1, bars = [];
+    for (const [a, s] of [[1, 1], [W - 1, -1]]) for (const [b, t] of [[13, 1], [H - 1, -1]]) bars.push([s > 0 ? a : a - 6, t > 0 ? b : b - 2, 6, 2], [s > 0 ? a : a - 2, t > 0 ? b : b - 6, 2, 6]);
+    for (let i = 0; i < 5; i++) bars.push([mid - 5 + i, 1 + i, 11 - 2 * i, 1, i ? "#e2483d" : "#ff8a7a"]);
+    const c = sketch(W, H, (rect) => {
+      for (const [a, b, m, n] of bars) (rect(a - 1, b, m + 2, n, INK), rect(a, b - 1, m, n + 2, INK));
+      for (const [a, b, m, n, colour] of bars) rect(a, b, m, n, colour || "#ffffff");
+    });
+    c.className = "mark";
+    return put(c, x - 4, y - 16, W, H, LAYERS.length + 2);
+  }
+  function look(id) {
+    bag.id = id;
+    const y = $("yard"), old = y.querySelector(".mark");
+    y.querySelectorAll(".thing").forEach((b) => {
+      b.classList.toggle("up", b.dataset.id === id);
+      b.setAttribute("aria-pressed", String(b.dataset.id === id));
+    });
+    y.classList.toggle("awake", id === "cody");
+    if (old) old.remove();
+    if (id !== "me" && id !== "closed") y.append(corners(id));
+    read();
+  }
+  function nextThing(by) {
+    if (!bag.open) return liftLid();
+    look(packed[(packed.findIndex((t) => t.id === bag.id) + by + packed.length) % packed.length].id);
+  }
+  /* the note is a luggage tag */
+  function luggageTag(cols, rows, hole) {
+    return sketch(cols + 2, rows + 2, (rect) => {
+      const row = (r) => [Math.max(0, 9 - r, 9 - (rows - 1 - r)), cols - (r === 0 || r === rows - 1 ? 1 : 0)];
+      for (let r = 0; r < rows; r++) {
+        const [a, b] = row(r);
+        (rect(a, r + 1, b - a + 2, 1, INK), rect(a + 1, r, b - a, 3, INK));
+      }
+      for (let r = 0; r < rows; r++) {
+        const [a, b] = row(r);
+        rect(a + 1, r + 1, b - a, 1, r < rows - 3 ? "#fff3d6" : "#ead8ae");
+      }
+      const cy = Math.round(rows / 2) - 1;
+      for (let y = -5; hole && y <= 5; y++)
+        for (let x = -5; x <= 5; x++) {
+          const d = Math.hypot(x, y);
+          if (d <= 4.6) rect(12 + x, cy + 1 + y, 1, 1, d <= 2.4 ? INK : Math.hypot(x + 0.5, y + 0.5) <= 3.4 ? "#ff7a68" : "#e2483d");
+        }
+    });
+  }
+  function read() {
+    const t = (D.backpack || []).find((x) => x.id === bag.id) || packed[0], n = $("b-note"), kind = n.querySelector(".kind"), hand = n.querySelector(".hand"), link = $("b-link"), u = bag.unit;
+    kind.textContent = both(t.name);
+    hand.textContent = tr(t.text);
+    link.hidden = !t.link;
+    if (t.link) {
+      link.textContent = t.link.text;
+      link.href = t.link.url;
+    }
+    $("b-close").classList.toggle("gold", !t.link);
+    kind.style.fontSize = (bag.small ? 21 : u * 7 + 4) + "px";
+    kind.style.lineHeight = kind.style.fontSize;
+    const space = n.clientHeight - parseFloat(n.style.paddingTop) - parseFloat(n.style.paddingBottom) - kind.offsetHeight - 2;
+    for (const f of [10, 9, 8, 7, 6, 5.5, 5]) { // the handwriting gets smaller until it fits
+      hand.style.fontSize = f * u + "px";
+      hand.style.lineHeight = Math.round(f * u * 0.92) + "px";
+      if (hand.scrollHeight <= space && hand.scrollWidth <= hand.clientWidth + 1) break;
+    }
+  }
+  /* tall screens: note and button under the lawn. Wide ones: next to the door */
+  function arrange() {
+    const s = $("bag"), css = getComputedStyle(s), [pt, pr, pb, pl] = ["Top", "Right", "Bottom", "Left"].map((e) => parseFloat(css["padding" + e]));
+    const w = window.innerWidth - pl - pr, h = window.innerHeight - pt - pb, wide = w > h * 1.15, low = wide && h < 560, tight = !wide && h < 790, tiny = !wide && h < 540;
+    const UP = 126, TALL = 174, ACROSS = 130, whole = (v) => Math.round(v * dpr()) / dpr();
+    let k, x, y, u, nx, ny, nw, nh, by, act = tiny ? 44 : tight || low ? 48 : 51;
+    if (wide) {
+      const head = low ? 4 : 100, foot = 4, edge = low ? 18 : 34, free = h - head - foot;
+      k = Math.min(crisp(free / TALL), crisp((w - 270 - 2 * edge) / ACROSS));
+      u = low ? 3 : Math.max(3, Math.min(6, Math.floor(k + 0.01)));
+      nw = Math.min(low ? 330 : 106 * u, w - ACROSS * k - 2 * edge);
+      nh = low ? 117 : 42 * u;
+      x = Math.max((ACROSS * k) / 2 + 6, (w - nw - edge) / 2);
+      y = head + UP * k + (free - TALL * k) * 0.55;
+      nx = w - edge - nw;
+      by = h - foot - act - (low ? 14 : 24);
+      ny = low ? by - 15 - nh : Math.min(y - 40 * k, by - 28 - nh);
+      if (!low) by = ny + nh + 28;
+    } else {
+      const head = tiny ? 58 : tight ? 78 : 108, foot = tiny ? 8 : tight ? 11 : 16, gap = tiny ? 9 : tight ? 12 : 18;
+      u = w >= 700 ? 4 : 3;
+      nh = tiny ? 96 : tight ? 102 : 42 * u;
+      const free = h - head - foot - act - gap - nh - 3;
+      k = Math.max(1, Math.min(crisp(free / TALL), crisp(w / ACROSS)));
+      nw = Math.min(w - 24, 122 * u);
+      x = w / 2;
+      y = head + UP * k + Math.max(0, free - TALL * k) / 2;
+      nx = (w - nw) / 2;
+      by = h - foot - act;
+      ny = by - gap - nh;
+    }
+    s.classList.toggle("wide", wide);
+    s.classList.toggle("low", low);
+    s.classList.toggle("tight", tight);
+    s.classList.toggle("tiny", tiny);
+    s.style.setProperty("--k", k);
+    s.style.setProperty("--x", whole(pl + x) + "px");
+    s.style.setProperty("--y", whole(pt + y) + "px");
+    const cols = Math.round(nw / u) - 2, rows = Math.round(nh / u) - 2, hole = !tiny && nw >= 290, n = $("b-note"), old = n.querySelector("canvas");
+    Object.assign(n.style, { left: whole(pl + nx) + "px", top: whole(pt + ny) + "px", width: (cols + 2) * u + "px", height: (rows + 2) * u + "px", padding: `${2 * u}px ${4 * u}px ${4 * u}px ${(hole ? 21 : 9) * u}px` });
+    if (old) old.remove();
+    n.prepend(luggageTag(cols, rows, hole));
+    Object.assign($("b-acts").style, { left: pl + (wide ? nx : 18) + "px", top: whole(pt + by) + "px", width: (wide ? nw : w - 36) + "px" });
+    $("b-acts").querySelectorAll(".btn").forEach((b) => (b.style.height = act + "px"));
+    Object.assign(bag, { unit: u, small: tight || low });
+    if (!low) {
+      $("b-title").style.setProperty("font-size", "");
+      fit($("b-title"), Math.min(w - 21 - 18 - 90 - 15, wide || w >= 700 ? 1e4 : 246));
+    }
+  }
+  function dress() {
+    if ($("bag").hidden) return;
+    $("b-title").textContent = say("bag");
+    $("b-close").textContent = say("closeBag");
+    $("yard").classList.remove("fresh");
+    arrange();
+    unpack();
+    look(bag.id);
+  }
+  function liftLid() {
+    if (!bag.on || bag.open) return;
+    clearTimeout(bag.timer);
+    bag.open = true;
+    if (bag.id === "closed") bag.id = "me";
+    const held = $("yard").contains(document.activeElement);
+    dress();
+    $("yard").classList.add("fresh");
+    if (held) $("yard").querySelector('[data-id="me"]').focus({ preventScroll: true });
+  }
+  /* the picture opens from the house on the map, and closes on it again */
+  function iris(opens) {
+    const p = map.screen("home") || { x: window.innerWidth / 2, y: window.innerHeight / 2 }, x = Math.round(p.x), y = Math.round(p.y);
+    const r = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))), f = [0, r].map((v) => ({ clipPath: `circle(${v}px at ${x}px ${y}px)` }));
+    return $("bag").animate(opens ? f : f.reverse(), { duration: opens ? 520 : 360, easing: "steps(13)" });
+  }
+  function openBag(instant) {
+    if (bag.on || bag.busy || busy() || viewer.busy || !packed.length) return;
+    bag.on = true;
+    viewer.back = document.activeElement;
+    address("backpack", true);
+    packing().then(
+      ([sheet]) => {
+        if (!bag.on) return; // closed again before the pictures were there
+        Object.assign(bag, { sheet, open: calm.matches, id: calm.matches ? "me" : "closed" });
+        $("bag").hidden = false;
+        $("ui").inert = $("map").inert = true;
+        dress();
+        tags();
+        if (!instant && !calm.matches) iris(true);
+        if (!bag.open) bag.timer = setTimeout(liftLid, 1900);
+        setTimeout(() => bag.on && map.pause(true), 520);
+        $("bag").focus({ preventScroll: true });
+      },
+      () => bag.on && closeBag()
+    );
+  }
+  function closeBag(quiet) {
+    if (!bag.on) return;
+    clearTimeout(bag.timer);
+    bag.on = false;
+    map.pause(false);
+    if (!quiet) address("", false);
+    $("ui").inert = $("map").inert = false;
+    const back = viewer.back && viewer.back.isConnected ? viewer.back : $("panel").querySelector(".door"), s = $("bag");
+    if (back) back.focus({ preventScroll: true });
+    const end = () => {
+      s.hidden = true;
+      bag.busy = false;
+      $("yard").replaceChildren();
+      tags();
+    };
+    if (calm.matches || s.hidden) return end();
+    bag.busy = true;
+    iris(false).onfinish = end;
+  }
+
   /* ------------------------------------------------------------------ the address bar: every postcard has its own link */
   let steady = false;
   function address(id, push) {
@@ -957,8 +1217,11 @@
     } catch (_) {}
   }
   function follow() {
-    if (viewer.busy) return void setTimeout(follow, 120); // let the running animation finish first
-    const i = cards.findIndex((c) => "#" + c.id === location.hash);
+    if (viewer.busy || bag.busy) return void setTimeout(follow, 120); // let the running animation finish first
+    const i = cards.findIndex((c) => "#" + c.id === location.hash), home = D.backpack && location.hash === "#backpack";
+    if (home && viewer.on) return closeCard(true), void setTimeout(follow, 120);
+    if (home) return bag.on ? undefined : openBag(true);
+    if (bag.on) return closeBag(true), i < 0 ? undefined : void setTimeout(follow, 120);
     if (i >= 0 && !viewer.on) openCard(i, true);
     else if (i >= 0) go(i);
     else if (viewer.on) closeCard(true);
@@ -1010,6 +1273,7 @@
       write(viewer.card);
       buttons();
     }
+    if (bag.on) dress();
   }
   document.querySelectorAll("[data-lang]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -1045,6 +1309,7 @@
   $("older").onclick = () => go(viewer.i - 1);
   $("newer").onclick = () => go(viewer.i + 1);
   $("to-map").onclick = () => closeCard();
+  $("b-close").onclick = () => closeBag();
 
   document.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -1052,6 +1317,12 @@
       if (e.key === "Escape") closePassport();
       else if (e.key === "ArrowRight") (e.preventDefault(), leaf(1));
       else if (e.key === "ArrowLeft") (e.preventDefault(), leaf(-1));
+      return;
+    }
+    if (bag.on) {
+      if (e.key === "Escape") closeBag();
+      else if (e.key === "ArrowRight" || e.key === "ArrowDown") (e.preventDefault(), nextThing(1));
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") (e.preventDefault(), nextThing(-1));
       return;
     }
     if (viewer.on) {
@@ -1082,6 +1353,7 @@
         walker(cards[viewer.i].id, 0);
         deck(viewer.card);
       }
+      if (bag.on) dress();
     }, 120);
   });
   if (calm.addEventListener) calm.addEventListener("change", () => map.calm(calm.matches));
@@ -1099,9 +1371,9 @@
       if (p) $("passport-open").replaceChildren(p);
       dayAndNight();
       unread();
-      const direct = cards.findIndex((c) => "#" + c.id === location.hash);
+      const direct = cards.findIndex((c) => "#" + c.id === location.hash), toBag = D.backpack && location.hash === "#backpack";
       map.start({
-        intro: direct < 0,
+        intro: direct < 0 && !toBag,
         then() {
           shown = D.countries.length;
           count();
@@ -1111,6 +1383,12 @@
             panel(false);
             map.select(cards[direct].landmark, { fly: false, look: cards[direct].id });
             openCard(direct, true);
+          } else if (toBag) {
+            address("", false);
+            choice = { kind: "home", id: "home" };
+            panel(false);
+            map.select("home", { fly: false });
+            openBag(true);
           } else {
             panel(true);
             choose({ kind: "latest" });

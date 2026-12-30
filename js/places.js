@@ -284,4 +284,26 @@ window.MEMORIES = {
     ],
     stamps: ["italy"], // countries whose passport stamp carries the date of the cruise
   },
+
+  /* The backpack next to the house: tap the house, then the bag.
+   *
+   * id          which drawing the note belongs to: "closed" is there before the bag opens, "me" is the name label
+   * name, text  what the note says. A name can be one word for both languages
+   * link        optional: a button under the note
+   *
+   * Take a line out and that thing stays at home. The drawings are in tools/backpack.py.
+   */
+  backpack: [
+    { id: "closed", name: { en: "Hello!", hu: "Szia!" }, text: { en: "Somebody's backpack is at the door. Go on, open it.", hu: "Valaki hátizsákja áll az ajtónál. Nyugodtan nyisd ki." } },
+    { id: "me", name: { en: "Hi, I'm Rajmi!", hu: "Szia, Rajmi vagyok!" }, text: { en: "Everything I like fits in one backpack. Tap something.", hu: "Minden, amit szeretek, belefér egy hátizsákba. Koppints valamire!" } },
+    { id: "laptop", name: "MacBook", text: { en: "I'm a computer science engineer. Yes, I've tried turning it off and on.", hu: "Mérnökinformatikus vagyok. Igen, próbáltam már ki- és bekapcsolni." } },
+    { id: "tablet", name: "iPad", text: { en: "For anime and Netflix. One more episode of Death Note, I promise.", hu: "Animére és Netflixre. Csak még egy Death Note-rész, becsszó." } },
+    { id: "reader", name: "Kindle", text: { en: "The Witcher books live in here. Geralt travels light.", hu: "Itt laknak a Vaják-könyvek. Geralt könnyű csomaggal utazik." } },
+    { id: "pad", name: { en: "Controller", hu: "Kontroller" }, text: { en: "For rainy days, and for “just one more level”.", hu: "Esős napokra, meg a „na, még egy pálya” estékre." } },
+    { id: "phone", name: "Instagram", text: { en: "Want to see me with more pixels?", hu: "Több pixellel is megnéznél?" }, link: { text: "@rajmunddongo", url: "https://www.instagram.com/rajmunddongo/" } },
+    { id: "buds", name: "AirPods Pro", text: { en: "If I don't answer, these are in.", hu: "Ha nem válaszolok, ez van a fülemben." } },
+    { id: "boots", name: { en: "Hiking boots", hu: "Túrabakancs" }, text: { en: "If there's a mountain nearby, these are coming with me.", hu: "Ha van a közelben hegy, ez biztosan jön velem." } },
+    { id: "shoes", name: { en: "Running shoes", hu: "Futócipő" }, text: { en: "I like to run. Sometimes even without a train to catch.", hu: "Szeretek futni. Néha még akkor is, ha épp nem megy el a vonat." } },
+    { id: "cody", name: "Cody", text: { en: "Our head of security. He wasn't sleeping, he was listening.", hu: "A biztonsági főnökünk. Nem aludt, csak hallgatózott." } },
+  ],
 };

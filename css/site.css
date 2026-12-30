@@ -222,6 +222,46 @@ canvas.px { display: block; flex: none; }
 .nojs { position: fixed; inset: auto 18px 40px; color: var(--cream); font-size: 28px; }
 
 /* ------------------------------------------------------------------ small and large screens */
+/* ------------------------------------------------------------------ at home: the backpack next to the front door */
+/* --k: screen pixels for one pixel of the drawing. --x, --y: the middle of the door, the end of the wall */
+#bag { position: fixed; inset: 0; z-index: 6; overflow: hidden; background: #76bf53; padding: var(--st) var(--sr) var(--sb) var(--sl); --k: 3; --x: 50vw; --y: 60vh; }
+.street { position: absolute; inset: 0; image-rendering: pixelated; background: url("../img/home/street.png") calc(var(--x) - var(--k) * 104px) calc(var(--y) - var(--k) * 236px) / calc(var(--k) * 288px) calc(var(--k) * 520px) repeat-x; }
+#b-title { position: absolute; left: calc(var(--side) + 3px + var(--sl)); top: calc(27px + var(--st)); }
+#bag .lang { position: absolute; right: calc(var(--side) + var(--sr)); top: calc(27px + var(--st)); }
+.yard { position: absolute; left: var(--x); top: var(--y); width: 0; height: 0; }
+.yard canvas, .yard img { position: absolute; max-width: none; pointer-events: none; image-rendering: pixelated; }
+.thing, .lid { position: absolute; }
+.thing::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+.thing canvas { transition: transform .15s steps(3); }
+.thing.up canvas { transform: translateY(calc(var(--k) * -4px)); }
+.thing[data-id="cody"].up canvas { transform: none; }
+.thing .awake, .thing[data-id="cody"].up .asleep, .yard.awake .zzz { visibility: hidden; }
+.thing[data-id="cody"].up .awake { visibility: visible; }
+.yard .zzz { animation: snore 2.2s steps(2) infinite; }
+@keyframes snore { 50% { transform: translateY(calc(var(--k) * -2px)); } }
+.yard.fresh .pops canvas { animation: pops .4s steps(6) backwards; }
+@keyframes pops { from { transform: translateY(calc(var(--k) * 28px)); } }
+.yard .mark { animation: marks .76s steps(1) infinite; }
+@keyframes marks { 50% { transform: translateY(calc(var(--k) * -1px)); } }
+.note { position: absolute; display: flex; flex-direction: column; justify-content: center; }
+.note > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; }
+.note { z-index: 0; }
+.note .kind { color: #8a2b45; white-space: nowrap; }
+.note .hand { font-family: "Memo Hand", "Comic Sans MS", cursive; color: var(--hand); overflow-wrap: break-word; text-wrap: balance; }
+.b-acts { position: absolute; display: flex; justify-content: center; gap: 15px; }
+.b-acts .btn { flex: 0 1 204px; font-size: 25px; padding: 0 8px 3px; text-decoration: none; }
+.wide .b-acts { justify-content: flex-end; }
+.wide:not(.low) .b-acts .btn { font-size: 28px; }
+#bag.tiny #b-title, #bag.tiny .lang { top: calc(9px + var(--st)); }
+#bag.tight:not(.tiny) #b-title, #bag.tight:not(.tiny) .lang { top: calc(18px + var(--st)); }
+#bag.low #b-title { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#bag.low .lang { top: calc(15px + var(--st)); }
+/* the picture of the house in its panel, with the backpack leaning on it */
+.panel .door { position: relative; margin-left: -9px; }
+.door canvas { position: absolute; }
+.door .leaning { animation: nudge 3.4s steps(1) infinite; }
+@keyframes nudge { 0%, 84%, 100% { transform: none; } 87%, 93% { transform: translateY(-3px) rotate(-7deg); } 90%, 96% { transform: translateY(-3px) rotate(7deg); } }
+
 @media (max-width: 359px) {
   :root { --side: 12px; }
   .title { font-size: 72px; line-height: 57px; }

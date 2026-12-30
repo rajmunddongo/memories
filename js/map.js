@@ -53,6 +53,7 @@
     { c: "Malta", at: [16.6, 35.7], f: ["luzzu"], bob: 1 },
     { c: "Tunisia", at: [9.3, 33], f: ["camel"] },
     { c: "Sweden", at: [15.3, 62.7], f: ["moose"] },
+    { c: "Hungary", at: [17.3, 46.9], f: ["cody0", "cody0", "cody0", "cody0", "cody0", "cody0", "cody1", "cody0", "cody1"], ms: 240 },
   ];
 
   window.createMap = function (host, opts) {
