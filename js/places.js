@@ -84,7 +84,7 @@ window.MEMORIES = {
     {
       id: "crete-sunset", landmark: "crete", date: "2022-06-28", upright: false, photo: "photos/crete-sunset.jpg",
       place: { en: "Sissi, Crete", hu: "Sissi, Kréta" },
-      text: { en: "Hair by the wind, lighting by the sun.", hu: "Frizura: a szél. Fények: a nap." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi on the rocks by the sea at sunset", hu: "Rajmi a tengerparti sziklákon, naplementekor" },
     },
     {
@@ -96,19 +96,19 @@ window.MEMORIES = {
     {
       id: "lasithi", landmark: "crete", date: "2022-07-02", upright: false, photo: "photos/lasithi.jpg",
       place: { en: "Lasithi, Crete", hu: "Lasithi, Kréta" },
-      text: { en: "800 metres up, and my shirt is still the loudest thing around.", hu: "800 méter magasan is az ingem volt a legharsányabb a környéken." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi in a red flowered shirt giving a thumbs up, green hills and a small lake below", hu: "Rajmi piros virágos ingben, feltartott hüvelykujjal, mögötte zöld hegyek és egy kis tó" },
     },
     {
       id: "amsterdam", landmark: "amsterdam", date: "2022-07-16", upright: true, photo: "photos/amsterdam.jpg", focus: [0.5, 0.62],
       place: { en: "Amsterdam, Netherlands", hu: "Amszterdam, Hollandia" },
-      text: { en: "Nearly eleven at night, but nobody had told the sky.", hu: "Este tizenegy felé járt, de az égnek erről senki sem szólt." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi in a narrow street at night, under a deep blue sky", hu: "Rajmi éjszaka egy szűk utcában, mélykék ég alatt" },
     },
     {
       id: "paris", landmark: "paris", date: "2023-01-14", upright: true, photo: "photos/paris.jpg", focus: [0.5, 0.28],
       place: { en: "Paris, France", hu: "Párizs, Franciaország" },
-      text: { en: "Paris in the rain. The trick is to look as if nobody is taking your photo.", hu: "Párizs esőben. A trükk: úgy nézni, mintha senki sem fotózna." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi in a dark coat on a wet street, the dome of the Panthéon behind him", hu: "Rajmi sötét kabátban egy esős utcán, mögötte a Panthéon kupolája" },
     },
     {
@@ -138,7 +138,7 @@ window.MEMORIES = {
     {
       id: "tenerife", landmark: "tenerife", date: "2024-01-26", upright: false, photo: "photos/tenerife.jpg",
       place: { en: "Tenerife, Spain", hu: "Tenerife, Spanyolország" },
-      text: { en: "It was winter at home. Here my jumper got promoted to belt.", hu: "Otthon tél volt, itt a pulcsim övvé avanzsált." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi by a road with palm trees and red flowers", hu: "Rajmi egy út mellett, pálmákkal és piros virágokkal" },
     },
     {
@@ -156,19 +156,19 @@ window.MEMORIES = {
     {
       id: "portofino", landmark: "portofino", date: "2024-06-25", upright: false, photo: "photos/portofino.jpg",
       place: { en: "Portofino, Italy", hu: "Portofino, Olaszország" },
-      text: { en: "The yacht isn't mine. Yet.", hu: "A jacht nem az enyém. Még." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi above the harbour of Portofino, coloured houses and a white yacht behind him", hu: "Rajmi a portofinói kikötő fölött, mögötte színes házak és egy fehér jacht" },
     },
     {
       id: "santa-margherita", landmark: "portofino", date: "2024-06-25", upright: true, photo: "photos/santa-margherita.jpg", focus: [0.5, 0.8],
       place: { en: "Santa Margherita, Italy", hu: "Santa Margherita, Olaszország" },
-      text: { en: "Siesta time: I had the whole street to myself.", hu: "Szieszta: enyém volt az egész utca." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi in sunglasses in an empty street of orange and yellow houses", hu: "Rajmi napszemüvegben egy üres utcában, narancssárga és sárga házak között" },
     },
     {
       id: "photo-night", landmark: "cruise", date: "2024-06-25", upright: true, photo: "photos/photo-night.jpg", focus: [0.5, 0.34],
       place: { en: "Photo night, MSC Musica", hu: "Fotós este, MSC Musica" },
-      text: { en: "The sea was real, the beach was a curtain.", hu: "A tenger igazi volt, a tengerpart csak vászon." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi with one foot on a suitcase in front of a printed beach, a photographer at work", hu: "Rajmi fél lábbal egy bőröndön, mögötte vászonra nyomtatott tengerpart, előtte egy fotós" },
     },
     {
@@ -180,13 +180,13 @@ window.MEMORIES = {
     {
       id: "es-cubells", landmark: "ibiza", date: "2024-06-28", upright: true, photo: "photos/es-cubells.jpg", focus: [0.5, 0.88],
       place: { en: "Es Cubells, Ibiza", hu: "Es Cubells, Ibiza" },
-      text: { en: "The best seats in Ibiza: a stone wall, my sister and the whole bay.", hu: "Ibiza legjobb ülőhelye: egy kőfal, a tesóm és az egész öböl." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi and his sister by a stone wall, a bay with cliffs behind them", hu: "Rajmi és a testvére egy kőfalnál, mögöttük egy sziklás öböl" },
     },
     {
       id: "gala-night", landmark: "cruise", date: "2024-06-29", upright: true, photo: "photos/gala-night.jpg", focus: [0.5, 0.86],
       place: { en: "Gala night, MSC Musica", hu: "Gálaest, MSC Musica" },
-      text: { en: "Somewhere between Ibiza and Sardinia, dressed as if the ship were mine.", hu: "Valahol Ibiza és Szardínia között, úgy öltözve, mintha enyém lenne a hajó." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi in a dinner jacket on deck, the sea at dusk behind him", hu: "Rajmi szmokingban a fedélzeten, mögötte a tenger alkonyatkor" },
     },
     {
@@ -204,7 +204,7 @@ window.MEMORIES = {
     {
       id: "emirates-palace", landmark: "abu-dhabi", date: "2026-01-29", upright: true, photo: "photos/emirates-palace.jpg", focus: [0.5, 0.82],
       place: { en: "Emirates Palace, Abu Dhabi", hu: "Emirates Palace, Abu-Dzabi" },
-      text: { en: "There was a palace behind us, so we tried to look rich.", hu: "Mögöttünk egy palota, úgyhogy próbáltunk gazdagnak tűnni." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi and his sister by a carved red balustrade, a palace behind them", hu: "Rajmi és a testvére egy faragott vörös korlátnál, mögöttük egy palota" },
     },
     {
@@ -246,7 +246,7 @@ window.MEMORIES = {
     {
       id: "schneeberg", landmark: "lower-austria", date: "2026-07-18", upright: true, photo: "photos/schneeberg.jpg", focus: [0.5, 0.7],
       place: { en: "Schneeberg, Austria", hu: "Schneeberg, Ausztria" },
-      text: { en: "1,400 metres up, and the sky stole my photo.", hu: "1400 méter magasan az ég ellopta előlem a képet." },
+      text: { en: "", hu: "" },
       alt: { en: "Rajmi between dark rocks under a huge cloudy sky", hu: "Rajmi sötét sziklák között, hatalmas felhős ég alatt" },
     },
     {
