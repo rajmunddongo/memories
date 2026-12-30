@@ -156,7 +156,7 @@ canvas.px { display: block; flex: none; }
 .mark img { display: block; mix-blend-mode: multiply; }
 .souvenir { position: absolute; right: 18px; bottom: 15px; }
 
-.acts { display: flex; justify-content: center; gap: 15px; padding: 9px 0 0; }
+.acts { display: flex; justify-content: center; gap: 15px; padding: 9px 0 0; min-height: 60px; }
 .acts .btn { flex: 0 1 222px; padding: 0 6px 3px; gap: 8px; font-size: 25px; }
 .v-nav .btn { padding: 0 5px 3px; gap: 7px; font-size: 25px; }
 .v-nav { display: flex; gap: 15px; width: 100%; max-width: 520px; margin: var(--gap, 200px) auto 0; }
@@ -237,7 +237,7 @@ canvas.px { display: block; flex: none; }
 .compact .v-line { position: static; margin-top: 9px; min-height: 24px; }
 .compact .v-line .lang { position: absolute; right: 0; top: 0; }
 .compact .v-line .count { font-size: 25px; line-height: 24px; }
-.compact .acts { padding-top: 3px; }
+.compact .acts { padding-top: 3px; min-height: 54px; }
 .near .stop-btn b { top: 54px; }
 @media (max-width: 380px) {
   .acts .btn svg { display: none; }

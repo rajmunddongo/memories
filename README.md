@@ -29,7 +29,7 @@ Everything lives in [`js/places.js`](js/places.js).
 
 `map` is the English name used on the map (all of them are listed at the top of `js/world.js`), `at` is longitude and latitude.
 
-**A postcard.** Add it to `postcards`, with the picture in `img/postcards/<id>.png` (128 x 96 pixels, or 96 x 128 when `upright` is `true`). If the place has no landmark yet, add one to `landmarks`; `sprite` is any name from `js/sprites.js`.
+**A postcard.** Add it to `postcards`, with the picture in `img/postcards/<id>.png` (128 x 96 pixels, or 96 x 128 when `upright` is `true`). Nothing to say? Leave `text` empty and the postcard is just its picture. If the place has no landmark yet, add one to `landmarks`; `sprite` is any name from `js/sprites.js`.
 
 `date` only puts the cards in order and dates the passport stamp; the cards themselves show no date. Leave it empty (`""`) when you don't know it: those cards come first.
 

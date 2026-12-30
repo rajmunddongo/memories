@@ -2,7 +2,7 @@
  *
  * at          longitude, latitude
  * picture     the front of the postcard: img/postcards/<id>.png, 128 x 96 pixels (upright: 96 x 128)
- * text        what is written on the back
+ * text        what is written on the back. Leave it empty and the postcard is just its picture, with nothing to turn over
  * date        puts the postcards in order and dates the passport stamp; the postcard itself does not show it.
  *             Leave it empty ("") when you don't know it: those postcards come first
  * photo       optional: the original photo, shown by the "See the photo" button

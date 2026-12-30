@@ -365,7 +365,7 @@
     el.style.setProperty("--h", h + "px");
     inner.append(front, back);
     el.append(inner);
-    const k = { c, el, inner, front, back, s, w, h, aw, ah };
+    const k = { c, el, inner, front, back, s, w, h, aw, ah, text: tr(c.text).trim() };
 
     // the front: the drawing appears from coarse to fine
     const art = make("canvas");
@@ -401,7 +401,7 @@
 
     // the back: message, stamp, postmark, a small souvenir
     const p = Math.max(1, crisp(s * 0.76)), sprite = (landmark(c.landmark) || { sprite: "cruise" }).sprite;
-    const msg = make("p", "message", tr(c.text)), split = make("i", "split"), stamp = make("img", "postage"), mark = make("div", "mark"), wave = make("img");
+    const msg = make("p", "message", k.text), split = make("i", "split"), stamp = make("img", "postage"), mark = make("div", "mark"), wave = make("img");
     stamp.alt = wave.alt = "";
     const ps = (window.STAMPS || {})["post-" + sprite];
     wave.src = "img/stamps/postmark.png";
@@ -458,6 +458,7 @@
   }
   function buttons() {
     const k = viewer.card, turn = $("turn"), photo = $("photo");
+    turn.hidden = !(k && k.text); // nothing written, nothing to turn over
     fill(turn, say(viewer.turned ? "turnBack" : "turn"), "flip");
     photo.hidden = !(k && k.photo);
     fill(photo, say(viewer.real ? "drawing" : "photo"), viewer.real ? "pixels" : "photo");
@@ -587,7 +588,7 @@
   let hurry = null; // makes a running photo effect finish at once, so that no tap is lost
   function turn() {
     const k = viewer.card;
-    if (!k || viewer.busy) return;
+    if (!k || !k.text || viewer.busy) return;
     if (hurry) hurry();
     viewer.turned = !viewer.turned;
     k.inner.classList.toggle("turned", viewer.turned);
@@ -999,6 +1000,7 @@
       viewer.card = build(cards[viewer.i]);
       viewer.card.photo = old.photo;
       old.el.replaceWith(viewer.card.el);
+      viewer.turned = viewer.turned && !!viewer.card.text;
       if (viewer.turned) {
         viewer.card.inner.style.transition = "none";
         viewer.card.inner.classList.add("turned");
