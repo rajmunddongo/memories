@@ -1,4 +1,5 @@
 const { test, expect, SMALL, DESK } = require("./site");
+const { scenery: S } = require("./content").content().Y;
 
 const YEAR = ["winter", "spring", "summer", "autumn"], turn = 3300; // how long the new season needs to spread
 const next = async (site, ms = turn) => (await site.page.evaluate(() => document.querySelector("#places .turner").click()), await site.run(ms));
@@ -30,6 +31,23 @@ test("whoever stands in front of the house turns the year", async ({ visit }) =>
     for (let i = 0; i < 12 && !(await site.eyes("said")); i++) await site.run(300);
     expect([await now(site), await site.eyes("said")]).toEqual([season, word]);
     await site.run(turn);
+  }
+});
+
+test("people ski at Murau in winter, and the rest of the year nobody takes up any room there", async ({ visit }) => {
+  const site = await visit({ at: "?season=winter" }), austria = () => site.page.evaluate(() => theMap.surprises().filter((q) => q.c === "Austria").map((q) => q.f[0]));
+  const landmarks = await site.page.evaluate(() => theMap.markers().length);
+  const seen = new Set();
+  for (let i = 0; i < 30; i++) ((await austria()).forEach((f) => seen.add(f)), await site.run(200)); // they come and go
+  expect([...seen].sort()).toEqual(["piste", "ski-green0", "ski-me0"]);
+  expect(await site.page.evaluate(() => theMap.markers().length), "it is no landmark").toBe(landmarks);
+  const at = S.winter.find((q) => q.f[0] === "piste").at;
+  await site.show(at);
+  await site.tap(at, 3);
+  expect(await site.eyes("said")).toMatch(/Murau/);
+  for (const season of ["spring", "summer", "autumn"]) {
+    await next(site);
+    expect([await now(site), await austria()]).toEqual([season, []]);
   }
 });
 

@@ -14,6 +14,9 @@
  *   when     only on some days, see DAYS below
  *   pass     the tap also counts for the country it stands in
  *   instead  it takes the place of this drawing
+ *   front    it is drawn as if it stood that much closer
+ *   late     how much later than the others it sets off (0 to 1)
+ *   still    for people who want no motion: the moment of its way in which it stays
  *
  * GUESTS fly over the map now and then, the way they look (v: art pixels in a second, to the left below zero).
  *   dark     true: only at night, false: only by day
@@ -80,6 +83,9 @@
       { c: "Poland", at: [18.2, 53.1], f: ["pond"] },
       { c: "Poland", at: [18.2, 52.95], f: ["skater"], go: "skate", burst: "snow", say: { en: "I meant to do that.", hu: "Ez direkt volt." } },
       { c: "United Kingdom", at: [-2.8, 54], f: ["robin0", "robin0", "robin0", "robin1", "robin1"], ms: 700, burst: "hearts", say: { en: "You've got mail.", hu: "Leveled jött." } },
+      { c: "Austria", at: [13.62, 48.57], f: ["piste"], burst: "snow", say: { en: "Murau! Fresh snow, first run.", hu: "Murau! Friss hó, első csúszás." } },
+      { c: "Austria", at: [13.62, 48.57], f: ["ski-me0", "ski-me1"], ms: 420, go: "ski", late: 0, still: 780, front: 1, burst: "snow", say: { en: "Murau! My legs say stop, the lift says one more.", hu: "Murau! A lábam szerint elég volt, a lift szerint még egy kör." } },
+      { c: "Austria", at: [13.62, 48.57], f: ["ski-green0", "ski-green1"], ms: 300, go: "ski", late: 0.5, still: 5260, front: 1, burst: "snow", say: { en: "Murau! Where are the brakes on these?", hu: "Murau! Hol van ezeken a fék?" } },
       { c: "Italy", at: [13.3, 42.05], f: ["chestnuts"], glow: true, burst: "sparks", say: { en: "Careful, they're hot!", hu: "Vigyázz, forró!" } },
       { c: "Sweden", at: [15.3, 62.7], f: ["xmoose0", "xmoose1", "xmoose2"], ms: 380, when: "christmas", instead: "moose", burst: "sparks", say: { en: "They suit me.", hu: "Jól áll, nem?" } },
       { c: "Tunisia", at: [9.6, 31.3], f: ["sandman0", "sandman0", "sandman0", "sandman1"], ms: 420, burst: "sand", say: { en: "Who needs snow?", hu: "Kinek kell ide hó?" } },

@@ -66,6 +66,12 @@
       const p = (t % 6400) / 6400, e = p < 0.24 ? Math.pow(p / 0.24, 1.7) : p < 0.45 ? 1 : 1 - (p - 0.45) / 0.55, x = -7 + 17 * e; // down in one go, then the long way up again
       return [x, -10.5 / (1 + Math.exp((x + 1.5) / 3.2)) - 0.5, p < 0.24 ? "rider1" : "rider0"];
     },
+    /* down the slope at Murau, which knows the same curve (tools/seasons.py): out from behind the mountain, over the little jump, gone behind the castle; the lift takes a while */
+    ski(t, q) {
+      const p = ((t / 5400 + q.late) % 1) / 0.66, x = 17 - 35 * p;
+      if (p > 1) return null;
+      return [x, -8 * Math.pow(clamp((x + 9) / 26, 0, 1), 1.15) - (x < 0 && x > -9 ? Math.sin((-x / 9) * Math.PI) * 3 : 0) + Math.max(0, -13 - x) * 1.8];
+    },
     hop(t) {
       const p = (t % 9000) / 9000, there = p < 0.5, e = clamp((there ? p : p - 0.5) / 0.3, 0, 1), n = e * 5, f = n % 1; // five hops to the right, a rest, five hops back
       return [(there ? -11 + 22 * e : 11 - 22 * e), e < 1 ? -4 * Math.sin(Math.PI * f) : 0, "bunny-" + (there ? "right" : "left") + (e < 1 && f > 0.15 && f < 0.85 ? 1 : 0)];
@@ -821,7 +827,7 @@
     /* which drawing, and how far from its place */
     function pose(q, s, t) {
       const time = reduced ? 0 : t, since = q.hit == null ? 1e9 : clock - q.hit;
-      const go = q.go && !reduced ? MOVES[q.go](time, q) : [0, 0];
+      const go = q.go && (!reduced || q.still) ? MOVES[q.go](q.still && reduced ? q.still : time, q) : [0, 0];
       if (!go) return null;
       let n = q.f.length > 1 && !reduced ? q.f[Math.floor((t + q.x * 31) / (q.whirl && since < 2600 ? q.ms / 4 : q.ms)) % q.f.length] : q.f[Math.min(q.f.length - 1, q.f.length > 10 ? 6 : 0)];
       if (go[2]) n = go[2];

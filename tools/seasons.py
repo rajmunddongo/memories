@@ -138,6 +138,27 @@ def rider(f):
     return art([["..RR...", ".RRRR..", ".FFFF..", ".BBBB..", "BBBBBnn", "nnnnnn.", ".n..n.."], ["RR.....", "RRR....", "FFF....", "BBBB...", "BBBBnn.", "nnnnnn.", ".n..n.."]][f])
 
 
+def piste():
+    """The slope at Murau, next to the Austrian mountain. MOVES.ski in js/map.js knows the same curve."""
+    p = Px(28, 17)
+    top = lambda x: 15 - 8 * ((min(max(x, 1), 26) - 1) / 25) ** 1.15
+    for x in range(1, 27):
+        y = round(top(x)) - (2 if x in (13, 14) else 1 if x in (15, 16) else 0)      # with a little jump
+        p.rect(x, y, 1, 16 - y, P["W"]); p.rect(x, y + 3 + x % 3 // 2, 1, max(0, 13 - y - x % 3 // 2), P["w"]); p.rect(x, y + 6, 1, max(0, 10 - y), P["s"])
+    p.outline(INK)
+    for x, c in ((20, "R"), (8, "B")):                    # two gates, too thin for an outline
+        y = round(top(x))
+        p.rect(x, y - 6, 1, 6, INK); p.rect(x + 1, y - 6, 3, 2, P[c]); p.rect(x + 1, y - 4, 2, 1, P[c])
+    return p
+
+
+def ski(who, f):
+    """me: he can really do it; green: she has just started. Both go down to the left."""
+    a, b, c = dict(me=("N", "k", "R"), green=("W", "E", "Y"))[who]
+    return art([["..HHH....", ".HHHHH...", ".CFFF....", "..JJJ....", ".JJJJJF..", "F.JJJ..G.", "G.bbb...G", "G.b.bbSS.", ".GbSSS...", "SSSS....."],
+                [".........", "..HHH....", ".HHHHH...", ".CFFF....", ".JJJJJ...", "FJJJJJFG.", "..bbbb..G", "..b.bbSS.", "..bSSS...", "SSSS....."]][f], H=P[a], J=P[b], S=P[c], b="#3a4a7a")
+
+
 def pond():
     p = Px(26, 11)
     p.ellipse(12.5, 5, 12, 4.6, "#eef4fb"); p.ellipse(12.5, 5, 10.6, 3.6, "#9fd3ea"); p.ellipse(12.5, 4.6, 10, 3, "#c4e8f5")
@@ -542,6 +563,9 @@ def sprites(s):
         o[f"fir{i}"], o[f"xmoose{i}"], o[f"dolphin{i}"], o[f"hedgehog{i}"] = fir(i), lit_moose(i, s["moose"]), dolphin(i), hedgehog(i)
     o["bunny-left0"], o["bunny-left1"] = o["bunny0"], o["bunny1"]
     o["bunny-right0"], o["bunny-right1"] = o.pop("bunny0").flipped(), o.pop("bunny1").flipped()
+    o["piste"] = piste()
+    for i in range(2):
+        o[f"ski-me{i}"], o[f"ski-green{i}"] = ski("me", i), ski("green", i)
     o["skater"], o["pond"], o["hill"], o["chestnuts"] = skater(), pond(), hill(), cart("nuts")
     o["skater-left"] = o["skater"].flipped()
     o["winter:camel"] = scarfed_camel(s["camel"])
