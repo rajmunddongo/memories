@@ -8,7 +8,7 @@ A little pixel world. The countries I have been to are in colour, the rest are s
 - The latest postcard waits at the bottom. Close it or pull it down to see more of the map; it comes back when there is a newer one.
 - The cruise sails its real route, one day at a time.
 - The passport collects a stamp from every country.
-- Tap Hungary, or zoom in on it, and it opens: a map of its own, with sixteen towns and 55 things to find. Tap everybody. Some of them only come out in winter, some only at night.
+- Tap Hungary, or zoom in on it, and it opens: a map of its own, with sixteen towns and 55 things to find. Tap everybody: they have something to say, and their name shows up under the counter for a moment. Some of them only come out in winter, some only at night.
 - Somebody left a backpack in the corner of that map. Open it to find out who made all this. The dog next to the house is Cody.
 - The map follows the seasons: snow, blossoms, sunflowers, falling leaves. The date decides. Hold the moon (or the sun) and pick another one, or tap whoever stands in front of the house. In Hungary that is somebody in Mohács.
 - There is something to find in every season. Santa, for one, loses things.

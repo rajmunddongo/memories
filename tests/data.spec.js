@@ -124,14 +124,16 @@ test("everything to find in Hungary has been drawn, stands in Hungary and has so
     if (q.when) expect(read("js/seasons.js"), where).toMatch(some(q.when));
     expect(q.at[0] > 16.1 && q.at[0] < 22.9 && q.at[1] > 45.7 && q.at[1] < 48.6, `${where} at ${q.at}`).toBe(true);
     twice(q.say, where);
+    twice(q.name, where + " name");
     if (q.turns) twice(q.bye, where);
   }
   for (const s of Y.all) {
     expect(M.scenery.filter((q) => q.turns && q.s.includes(s)), `somebody turns ${s} into the next season`).toHaveLength(1);
     expect(M.guests[s].length, `somebody flies over in ${s}`).toBeGreaterThan(0);
-    for (const g of M.guests[s]) (g.f.forEach((f) => expect(g.lang ? all.filter((n) => n.startsWith(f)) : all, s).toContain(g.lang ? f + ":hu" : f)), g.say && twice(g.say, g.f[0]));
+    for (const g of M.guests[s]) (g.f.forEach((f) => expect(g.lang ? all.filter((n) => n.startsWith(f)) : all, s).toContain(g.lang ? f + ":hu" : f)), g.say && twice(g.say, g.f[0]), twice(g.name, g.f[0] + " name"));
   }
   twice(M.train.say, "train");
+  twice(M.train.name, "train name");
 });
 
 test("everything in the backpack has been drawn", () => {

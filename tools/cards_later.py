@@ -1,4 +1,4 @@
-"""Postcards from Reynisfjara, Bari, the Schneeberg, Orava Castle and Kraków."""
+"""Postcards from Reynisfjara, Bari, the Schneeberg, Orava Castle, Kraków and Berlin."""
 import math
 
 import numpy as np
@@ -584,4 +584,115 @@ def krakow():
     stand(p, a, xa, base + 2); stand(p, c_, xc, base + 1); stand(p, d, xd, base - 1)
     for x, y in [(xa - 10, ys + 2), (xc + 6, ys + 1)]:             # his hands on their shoulders
         p.rows(x, y, ["tsss", "tsss", "sSsS", ".s.S"], dict(s="#f2b78f", S="#cf8a69", t="#ffd6b2"))
+    return p
+
+
+def berlin():
+    p = Px(128, 96)
+    yy, xx = grid(p)
+    n1, n2 = noise2(96, 128, 1.5, 1.3, 15), noise2(96, 128, 11, 3.2, 21)
+    SKY = ["#12357a", "#184a98", "#2063b4", "#2f7fcc", "#4a9bde", "#76b8ec", "#a9d3f2"]
+    p.fill(yy < 80, dither(np.clip(yy / 92 + (xx - 40) / 420, 0, 1), SKY, 1.6))
+    CLOUD = ["#16264f", "#1f3a70", "#2b5394", "#3a70b4"]                                                    # long evening clouds
+    for cx, cy, w, h in [(54, 21, 15, 4), (22, 33, 16, 2.4), (8, 36, 12, 1.6), (72, 3, 16, 3), (116, 41, 17, 3.4), (120, 6, 13, 2.2), (30, 43, 10, 1.6)]:
+        d = 1 - ((xx - cx) / w) ** 2 - ((yy - cy) / h) ** 2 + (n2 - .5) * 1.5
+        p.fill(d > .25, dither(np.clip(.25 + (cy + h - yy) / h * .3 + (n1 - .5) * .3, 0, 1), CLOUD, 2))
+    STONE = ["#4c443f", "#7b6f62", "#a4967e", "#cbbb98", "#eadcb6", "#fff6d8"]
+    LIGHT = "#fffbea"
+
+    def stone(m, light, rough=.16):
+        p.fill(m, dither(np.clip(light + (n1 - .5) * rough, 0, 1), STONE, 2.2))
+
+    def box(x, y, w, h):
+        return (xx >= x) & (xx < x + w) & (yy >= y) & (yy < y + h)
+
+    # behind the gate: the trees of the park, and the dark roofs beside it
+    tops = 57 + (fractal1(128, 7, 31) - .5) * 5
+    p.fill((yy >= tops[None, :]) & (yy < 80), "#121a2c"); p.fill((yy >= tops[None, :] + 1) & (yy < 80) & (n1 > .62), "#1d2a40")
+    p.fill((yy >= 48.5) & (yy < 60) & ((xx < 28) | (xx > 104)), "#161c30")
+    # the two wings, lit from within
+    for side in (0, 1):
+        x = xx if not side else 127 - xx
+        lift = 0 if not side else 2
+        top = 45 - lift + x * (.22 + .03 * side)
+        m = x < 28
+        stone(m & (yy >= top) & (yy < top + 5), .56 - (x - 6) / 90)
+        p.fill(m & (yy >= top) & (yy < top + 1), "#e2d3ae"); p.fill(m & (yy >= top + 4) & (yy < top + 5), "#5d5348")
+        under = m & (yy >= top + 5) & (yy < 74)
+        p.fill(under, "#241f2a")
+        for k, (a, w) in enumerate([(-2, 4), (5, 4), (11, 3), (16, 3), (20, 2), (24, 2)]):
+            col = under & (x >= a) & (x < a + w)
+            stone(col, .74 - k * .07); p.fill(under & (x >= a + w) & (x < a + w + 1) & (yy < 70), LIGHT if k < 3 else "#e9d6a4"); p.fill(col & (x < a + 1), STONE[2])
+    # the gate: attic with its steps, cornice, frieze
+    stone(box(28, 25, 77, 7), .60)
+    for k in range(4):                                             # broad steps climb towards the middle
+        for x0, x1 in [(37 + k * 4, 56), (77, 96 - k * 4)]:
+            p.rect(x0, 30 - k, x1 - x0, 1, LIGHT if k % 2 == 0 else "#d9c9a0")
+        for x0, x1 in [(37, 37 + k * 4), (96 - k * 4, 96)]:
+            p.rect(x0, 30 - k, x1 - x0, 1, "#b7a684")
+    p.fill((yy >= 25) & (yy < 27) & (xx >= 37) & (xx < 96), dither(np.clip(yy / 92 + (xx - 40) / 420, 0, 1), SKY, 1.6)); p.fill((yy >= 27) & (yy < 28) & (((xx >= 37) & (xx < 45)) | ((xx >= 88) & (xx < 96))), dither(np.clip(yy / 92 + (xx - 40) / 420, 0, 1), SKY, 1.6))
+    for x0 in (28, 96):                                            # the corner blocks
+        stone(box(x0, 25, 9, 6), .86); p.rect(x0, 25, 9, 1, LIGHT); p.rect(x0, 24, 9, 1, "#a4967e"); p.rect(x0 + 2, 27, 5, 2, "#fff6d8")
+    stone(box(55, 23, 23, 8), .80); p.rect(54, 22, 25, 1, "#fff6d8"); p.rect(54, 23, 25, 1, "#8d7f6a")
+    for x in range(57, 77):                                        # the relief under the chariot
+        p.dot(x, 26 + (x * 5) % 3, "#a89672"); p.dot(x, 28 - (x * 3) % 2, "#c9b88e" if x % 3 else "#8d7f6a")
+    p.rect(26, 31, 81, 1, LIGHT); p.rect(25, 32, 83, 1, "#eadcb6"); p.rect(25, 33, 83, 1, "#a4967e"); p.rect(27, 34, 79, 1, "#5d5348")
+    stone(box(28, 35, 77, 4), .54)
+    for x in range(29, 105, 5):                                    # triglyphs
+        p.rect(x, 35, 2, 4, "#8d806c"); p.rect(x, 35, 1, 4, "#6d6254")
+    p.rect(28, 39, 77, 1, "#eadcb6"); stone(box(28, 40, 77, 2), .62)
+    # six columns, and the light between them
+    COLS = [(28, 6), (41, 5), (55, 5), (73, 5), (87, 5), (99, 6)]
+    for i, ((a, wa), (b, wb)) in enumerate(zip(COLS, COLS[1:])):
+        x0, x1 = a + wa, b
+        p.rect(x0, 42, x1 - x0, 2, LIGHT); p.rect(x0, 44, x1 - x0, 1, "#e9cf94")
+        edge = [(x0, 3)] if i == 0 else [(x0, 2)] if i == 1 else [(x0, 1), (x1 - 1, 1)] if i == 2 else [(x1 - 2, 2)] if i == 3 else [(x1 - 3, 3)]
+        for x, w in edge:                                          # the inner sides of the passages
+            p.fill(box(x, 42, w, 31), dither(np.clip(1.08 - (yy - 42) / 60, 0, 1), ["#a98a58", "#d9bd84", "#f6e4b4", LIGHT], 2))
+    for x, w in COLS:
+        m = box(x, 42, w, 31)
+        stone(m, .52)
+        for i, c in enumerate(["#c9bda0", "#a89b84", "#b9ac92", "#94876f", "#7b6f5e", "#6a5f51"][:w - 1] + ["#5d5348"]):       # fluted: every groove has its shadow
+            p.fill(m & (xx >= x + i) & (xx < x + i + 1), c)
+        p.fill(m & (n1 > .72), "#d6c9aa"); p.rect(x - 1, 41, w + 2, 1, "#d9cba6"); p.rect(x - 1, 42, w + 2, 1, "#8d806c"); p.rect(x - 1, 71, w + 2, 2, "#8d806c"); p.rect(x - 1, 71, w + 2, 1, "#cbbb98")
+    # Victoria and her four horses
+    p.rows(56, 6, [
+        "..........g..........",
+        ".........gGg.........",
+        "..........d..........",
+        ".........gwg.........",
+        ".........gdg.........",
+        "..........d..........",
+        ".........gwg.........",
+        "........gwwwg........",
+        "..w.....gwwwg.....w..",
+        ".www.w.ggwwwgg.w.www.",
+        ".wwwgww.gwwwg.wwgwww.",
+        ".w.wwwwwgdwdgwwwww.w.",
+        "...wwwwwgdwdgwwwww...",
+        "..wwwgwwddddd.wgwww..",
+        "..w.wgw.wdddw.wgw.w..",
+        "..w.w.w.wdddw.w.w.w..",
+    ], dict(w="#f2fff6", g="#9fe0c8", G="#d9f6e6", d="#3f8f80"))
+    # the square
+    fl = yy >= 73
+    p.fill(fl, dither(np.clip(.50 + (n1 - .5) * .5 - (yy - 73) / 40 - np.abs(xx - 66) / 260, 0, 1), ["#23283c", "#363d54", "#4f566e", "#737a90"], 2.2))
+    for y in (75, 78, 82, 87, 93):
+        p.fill((yy == y) & (n1 > .35), "#2b3148")
+    p.fill((yy >= 73) & (yy < 75) & (xx > 26) & (xx < 107), "#8f8a86"); p.fill((yy >= 73) & (yy < 74) & (xx > 30) & (xx < 103) & (n1 > .4), "#d9c9a0")
+    p.rect(115, 62, 1, 14, "#8f97ac"); p.rect(114, 60, 3, 3, "#d23a4a"); p.dot(115, 61, "#2f55b0")             # a road sign
+    for x, y, c, l in [(109, 78, "#1a1d2c", "#262b40"), (118, 80, "#23263a", "#5b7ba8"), (122, 79, "#1a1d2c", "#20243a"), (125, 82, "#c3cbdc", "#5b7ba8"), (15, 78, "#23263a", "#20243a"), (18, 79, "#7a2f3c", "#262b40"), (22, 77, "#1a1d2c", "#20243a")]:
+        p.rect(x, y - 6, 2, 1, "#2b2230"); p.rect(x, y - 5, 2, 1, "#cf9a7e"); p.rect(x, y - 4, 2, 4, c); p.dot(x - 1, y - 3, c); p.rect(x, y, 1, 4, l); p.rect(x + 1, y, 1, 3, l)
+    # three friends arm in arm
+    base = 107
+    a, b, c_ = FRIENDS["dark-jacket"](), FRIENDS["grey-jumper"](), FRIENDS["black-jumper"]()
+    xa, xb, xc = 43, 63, 83
+    a, b, c_ = (lit(q, "#ffe2ae", side, .93, ("#22356e", .10)) for q, side in ((a, -1), (b, 1), (c_, 1)))
+    ys = base - 28
+    stand(p, b, xb, base)
+    for x0, x1 in [(xa + 2, xb - 6), (xb + 7, xc - 2)]:              # his arms behind their necks
+        p.rect(x0, ys - 1, x1 - x0, 6, "#23242f"); p.rect(x0, ys - 1, x1 - x0, 1, "#4a4c5e"); p.rect(x0, ys + 4, x1 - x0, 1, "#14141b")
+    stand(p, a, xa, base + 1); stand(p, c_, xc, base + 2)
+    for x, y in [(xa - 10, ys + 2), (xc + 6, ys + 3)]:             # and his hands on their shoulders
+        p.rows(x, y, ["tsss", "tsss", "sSsS", ".s.S"], dict(s="#e2a780", S="#b9785c", t="#f4c49e"))
     return p

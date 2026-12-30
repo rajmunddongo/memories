@@ -199,6 +199,30 @@ test("whatever was found stays found", async ({ visit }) => {
   expect(await last.eyes("said"), "the last one").toMatch(/honorary Hungarian/);
 });
 
+test("a tap tells what it is, and a moment later the name is gone", async ({ visit }) => {
+  const site = await visit({ at: "?season=summer#hungary" }), of = (id) => M.scenery.find((q) => q.id === id);
+  const tap = async (id) => (await site.show(of(id).at), await site.tap(of(id).at, 10), await site.run(300));
+  const name = async () => ((await site.eyes("shown", "#what")) ? site.text("#what") : "");
+  await site.run(IN);
+  expect(await name()).toBe("");
+  await tap("palace");
+  expect(await name()).toBe("Palace on a duck's leg");
+  const [count, what] = [await site.page.locator("#count").boundingBox(), await site.page.locator("#what").boundingBox()];
+  expect(what.y, "it stands below the counter").toBeGreaterThanOrEqual(count.y + count.height);
+  await tap("goulash");
+  expect(await name(), "the next one takes its place").toBe("Goulash in a cauldron");
+  await site.run(2500);
+  expect(await name(), "there is time to read it").toBe("Goulash in a cauldron");
+  await site.run(2500);
+  expect(await name(), "then it leaves").toBe("");
+  await tap("palace");
+  expect(await name(), "found already, but named all the same").toBe("Palace on a duck's leg");
+  await site.click('[data-lang="hu"]', 200);
+  expect(await name(), "in the other language").toBe("Kacsalábon forgó palota");
+  await site.click("#back", IN);
+  expect(await name(), "it stays in Hungary").toBe("");
+});
+
 for (const lang of ["en-GB", "hu-HU"])
   test(`everybody in Hungary can be read on the smallest phone (${lang})`, async ({ visit }) => {
     test.setTimeout(40000);

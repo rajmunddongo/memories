@@ -36,6 +36,14 @@ const inHungary = async (site) => {
   const wrong = await site.page.evaluate(() => (eyes.shown("#back") && eyes.shown("#pack") ? [] : ["the corners are empty"]));
   wrong.push(...(await onMap(site)));
   await site.page.evaluate(() => document.querySelector("#panel .x").click());
+  wrong.push(...(await site.page.evaluate(() => {
+    const frame = ["#title", "#count", "#what", "#ui .lang", "#passport-open", "#night", ".zoom", "#back", "#pack"];
+    return MAGYAR.scenery.filter((q) => !q.turns).flatMap((q) => {
+      theMap.poke({ ...theMap.surprises()[0], ...q, x: 0, y: 0, woke: true, s: null, away: [], dark: null, go: "" });
+      const bad = eyes.shown("#what") ? [...eyes.outside("#what"), ...eyes.crowd(...frame)] : ["its name does not show"];
+      return bad.length ? [[document.querySelector("#what").textContent, ...bad]] : [];
+    });
+  })));
   await site.click("#back", 400);
   return wrong;
 };

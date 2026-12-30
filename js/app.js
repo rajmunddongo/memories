@@ -207,7 +207,24 @@
     void b.offsetWidth;
     b.classList.add("in");
   }
-  /* on the map of Hungary they are counted */
+  /* on the map of Hungary their names stand under the counter for a moment */
+  const label = { who: null, timer: 0 };
+  function tell(q, ms = 4000) {
+    const w = $("what"), name = q ? tr(q.name) : "";
+    clearTimeout(label.timer);
+    label.who = name ? q : null;
+    w.hidden = !name;
+    if (!name) return;
+    w.textContent = name;
+    w.classList.remove("in", "out");
+    void w.offsetWidth;
+    w.classList.add("in");
+    label.timer = setTimeout(() => {
+      w.classList.replace("in", "out");
+      label.timer = setTimeout(() => tell(null), 260);
+    }, ms);
+  }
+  /* and they are counted */
   const hidden = (window.MAGYAR || { all: [] }).all, found = new Set((notes.get("found") || "").split(",").filter((id) => hidden.includes(id)));
   function discover(q) {
     if (!inland() || found.has(q.id) || !hidden.includes(q.id)) return;
@@ -220,6 +237,7 @@
     if (found.size === hidden.length) setTimeout(() => (map.celebrate("sparks"), speak(q, say("allFound"), 7000)), 2800);
   }
   function find(q) {
+    if (inland()) tell(q);
     discover(q);
     if (q.turns) {
       if (q.bye) speak(q, tr(q.bye));
@@ -1378,6 +1396,7 @@
     from.pause(true);
     to.pause(false);
     talk.who = null;
+    tell(null);
     choice = nothing();
     $("back").hidden = $("pack").hidden = !inland();
     if (inland()) notes.set("hungary", "1");
@@ -1481,6 +1500,7 @@
     $("pack").title = say("toBag");
     count();
     headline();
+    if (label.who) $("what").textContent = tr(label.who.name);
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
     $("map").setAttribute("aria-label", say("mapLabel"));
     $("passport-open").setAttribute("aria-label", say("passport"));

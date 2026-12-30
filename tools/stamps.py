@@ -124,7 +124,7 @@ STAMPS = {  # file: sprite, lettering, date of the first photo there, shape, ink
     "greece": ("crete", "HELLAS", "28 VI 2022", "round", "navy"), "netherlands": ("amsterdam", "NEDERLAND", "16 VII 2022", "sharp", "rust"),
     "france": ("paris", "FRANCE", "14 I 2023", "cut", "plum"), "czechia": ("prague", "ČESKO", "2 VII 2023", "soft", "green"), "sweden": ("vasa", "SVERIGE", "25 VII 2023", "sharp", "navy"),
     "spain": ("tenerife", "ESPAÑA", "26 I 2024", "round", "wine"), "uk": ("london", "UNITED KINGDOM", "23 IV 2024", "soft", "plum"), "italy": ("pisa", "ITALIA", "24 VI 2024", "cut", "green"),
-    "germany": ("castle", "DEUTSCHLAND", "12 XII 2026", "sharp", "teal"),
+    "germany": ("castle", "DEUTSCHLAND", "15 V 2026", "sharp", "teal"),
     "iceland": ("geyser2", "ÍSLAND", "9 III 2025", "round", "teal"), "portugal": ("tram", "PORTUGAL", "", "soft", "rust"), "poland": ("krakow", "POLSKA", "27 IX 2026", "cut", "wine"),
     "slovakia": ("orava", "SLOVENSKO", "25 IX 2026", "round", "green"), "austria": ("hohewand", "ÖSTERREICH", "27 VI 2026", "sharp", "wine"), "slovenia": ("lakechurch", "SLOVENIJA", "", "soft", "teal"),
     "croatia": ("walled", "HRVATSKA", "", "cut", "navy"), "romania": ("bran", "ROMÂNIA", "", "sharp", "plum"), "malta": ("luzzu", "MALTA", "", "round", "rust"),
@@ -134,7 +134,7 @@ DAY, DUSK, GREY, SNOW, NIGHT, HOT = ["#4f9fdb", "#8fcfee", "#d8f1ee", "#fff0c8"]
 POSTAGE = {"crete": ("HELLAS", DUSK), "amsterdam": ("NEDERLAND", NIGHT), "paris": ("FRANCE", GREY), "prague": ("ČESKO", DAY), "vasa": ("SVERIGE", ["#3a2a3f", "#6b4a4a", "#b9774a"]),
            "tenerife": ("ESPAÑA", DAY), "london": ("UK", GREY), "cruise": ("M. MUSICA", DUSK), "castle": ("DEUTSCHLAND", SNOW),
            "caleche": ("TUNISIE", HOT), "crayfish": ("SVERIGE", ["#1c3f86", "#3f74c4", "#8fb7e4"]), "portofino": ("ITALIA", DAY), "ibiza": ("ESPAÑA", DAY), "peak": ("ÖSTERREICH", DAY, "hohewand"), "mosque": ("ABU DHABI", HOT), "dubai": ("DUBAI", DUSK),
-           "basalt": ("ÍSLAND", DAY), "bari": ("ITALIA", DAY), "orava": ("SLOVENSKO", GREY), "krakow": ("POLSKA", ["#1b3a92", "#3a69c4", "#8fb3e6"]),
+           "basalt": ("ÍSLAND", DAY), "bari": ("ITALIA", DAY), "orava": ("SLOVENSKO", GREY), "krakow": ("POLSKA", ["#1b3a92", "#3a69c4", "#8fb3e6"]), "brandenburg": ("DEUTSCHLAND", ["#184a98", "#2f7fcc", "#76b8ec"]),
            # the towns of Hungary
            "church": ("MAGYARORSZÁG", DAY), "parliament": ("MAGYARORSZÁG", DUSK), "tihany": ("MAGYARORSZÁG", DAY), "esztergom": ("MAGYARORSZÁG", DAY), "gyor": ("MAGYARORSZÁG", GREY), "sopron": ("MAGYARORSZÁG", GREY), "keszthely": ("MAGYARORSZÁG", DAY),
            "bory": ("MAGYARORSZÁG", DUSK), "pecs": ("MAGYARORSZÁG", HOT), "holloko": ("MAGYARORSZÁG", DAY), "eger": ("MAGYARORSZÁG", DUSK), "diosgyor": ("MAGYARORSZÁG", GREY), "tokaj": ("MAGYARORSZÁG", HOT),

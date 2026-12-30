@@ -125,11 +125,11 @@
     ],
   };
   const GUESTS = {
-    winter: [{ f: ["sleigh0", "sleigh1"], ms: 170, v: -34, often: "presents", glow: true, burst: "snow", say: { en: "Ho ho ho!", hu: "Hó hó hó!" }, drop: { f: "gift", burst: "sparks", say: { en: "Socks. Again.", hu: "Zokni. Megint." } } }],
+    winter: [{ f: ["sleigh0", "sleigh1"], ms: 170, v: -34, often: "presents", glow: true, burst: "snow", name: { en: "Santa's sleigh", hu: "A Mikulás szánja" }, say: { en: "Ho ho ho!", hu: "Hó hó hó!" }, drop: { f: "gift", burst: "sparks", name: { en: "A lost present", hu: "Elveszett ajándék" }, say: { en: "Socks. Again.", hu: "Zokni. Megint." } } }],
     spring: [{ f: ["postbird0", "postbird1"], ms: 230, v: 30, burst: "petals", say: { en: "Special delivery!", hu: "Expressz küldemény!" }, drop: { f: "letter", burst: "petals", say: { en: "“Pack your bag. Yours, Spring”", hu: "„Pakolj, indulunk! Üdv: a Tavasz”" } } }],
     summer: [
-      { f: ["banner0", "banner1"], ms: 150, v: 31, dark: false, lang: true, burst: "sparks", say: { en: "Wheee!", hu: "Juhúúú!" } },
-      { f: ["ufo0", "ufo1"], ms: 260, v: 26, dark: true, beam: true, glow: true, burst: "sparks", say: { en: "We're just looking for a campsite.", hu: "Csak egy kempinget keresünk." } },
+      { f: ["banner0", "banner1"], ms: 150, v: 31, dark: false, lang: true, burst: "sparks", name: { en: "Summer in the air", hu: "Itt a nyár" }, say: { en: "Wheee!", hu: "Juhúúú!" } },
+      { f: ["ufo0", "ufo1"], ms: 260, v: 26, dark: true, beam: true, glow: true, burst: "sparks", name: { en: "Visitors from far away", hu: "Vendégek messziről" }, say: { en: "We're just looking for a campsite.", hu: "Csak egy kempinget keresünk." } },
     ],
     autumn: [
       { f: ["witch0", "witch1"], ms: 200, v: 38, often: "halloween", burst: "sparks", say: { en: "Hee hee hee!", hu: "Hihihi!" } },

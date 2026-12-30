@@ -339,6 +339,40 @@ def orava():
     return p.outline(INK)
 
 
+def brandenburg():
+    """the Brandenburg Gate, Victoria and her four horses on top"""
+    rows = """
+        ...............Q...............
+        ..............QQQ..............
+        ...............q...............
+        ..........Q...QQQ...Q..........
+        .........QQQ.QQQQQ.QQQ.........
+        .........QqQQQqQqQQQqQ.........
+        .........Q.Q.qqqqq.Q.Q.........
+        ........LLLLLLLLLLLLLLL........
+        ........SsSSsSSsSSsSSsd........
+        ...LLLLLLLLLLLLLLLLLLLLLLLLL...
+        ..LSSSSSSSSSSSSSSSSSSSSSSSSSs..
+        ..dddddddddddddddddddddddddddd.
+        ...SsSSsSSsSSsSSsSSsSSsSSsSd...
+        ...LLLLLLLLLLLLLLLLLLLLLLLLs...
+        ...SSyyySSyyySSyyySSyyySSySd...
+        """.split()
+    c = dict(L="#fff6dc", S="#e9d8b0", s="#c3ab80", d="#86725a", Q="#8fd9bf", q="#3f8f7c")
+    p = Px(33, 28).rows(1, 1, rows[:14], c)
+    for x in (0, 26):                                              # the two small wings
+        p.rect(x + 1, 17, 5, 2, c["L"]); p.rect(x + 1, 18, 5, 1, c["s"]); p.rect(x + 1, 19, 5, 6, "#4a4058")
+        for i in (0, 2, 4):
+            p.rect(x + 1 + i, 19, 1, 6, c["S"])
+    p.rect(4, 15, 25, 10, "#4a4058"); p.rect(4, 15, 25, 1, "#ffd98a")
+    for i, x in enumerate((4, 9, 13, 18, 22, 27)):
+        p.rect(x, 15, 2, 10, c["S"]); p.rect(x + 1, 15, 1, 10, c["s"]); p.rect(x, 15, 1, 1, c["L"])
+        if i < 5:
+            p.rect(x + 2, 16, 1, 8, "#ffd98a" if i < 3 else "#8a6a4a")
+    p.rect(1, 25, 31, 2, "#b9b2b4"); p.rect(1, 25, 31, 1, "#ded8d4")
+    return p.outline(INK)
+
+
 def krakow():
     """St. Mary's Basilica, one tower taller than the other"""
     p = Px(27, 38)
@@ -668,7 +702,7 @@ LOOKS = {  # shirt, its shade, trousers, shoes, backpack, and what else he wore 
     "al-badayer": ("#ffffff", "#c2c8dc", "#cbb48c", "#8a5a3a", None, "scarf"), "hohe-wand": ("#6d7aa0", "#4c577c", "#23242e", "#2b2f48", None, "bucket shorts"),
     "reynisfjara": ("#2b2c38", "#8f909b", "#4b5069", "#15151d", None, "open beanie"), "bari": ("#262733", "#15151d", "#e6d6b4", "#ffffff", None, "shorts"),
     "schneeberg": ("#41609c", "#2c4474", "#262838", "#3c3a40", None, ""), "orava": ("#2b2c3a", "#b4b6c0", "#8fb0d6", "#ffffff", None, "open"),
-    "krakow": ("#efe6d2", "#c2b498", "#cbb48c", "#ffffff", None, ""),
+    "krakow": ("#efe6d2", "#c2b498", "#cbb48c", "#ffffff", None, ""), "berlin": ("#2b2c38", "#14141b", "#23243a", "#2f2f3a", None, ""),
     # and at home, or where there is no postcard yet, whatever the season asks for
     "winter": ("#3d6fb0", "#2a5288", "#3f4a63", "#5a4030", "#a05a2c", "beanie shawl"), "spring": ("#8ccdb4", "#64a892", "#3f5f94", "#ffffff", "#a05a2c", ""),
     "summer": ("#ffd25a", "#e0a63a", "#5b7ba8", "#ffffff", "#a05a2c", "glasses shorts"), "autumn": ("#b5562f", "#8a3d22", "#4a5270", "#6b4a2f", "#a05a2c", "shawl"),
@@ -852,7 +886,7 @@ def puff(r):
 def all_sprites():
     s = {n: f() for n, f in dict(crete=crete, amsterdam=amsterdam, paris=paris, prague=prague, vasa=vasa, tenerife=tenerife, london=london, castle=neuschwanstein, cruise=cruise, liner=liner,
                                  tram=tram, church=church, hillcastle=hillcastle, chapel=chapel, lakechurch=lakechurch, walled=walled, bran=bran, luzzu=luzzu, camel=camel, dubai=dubai, pisa=pisa,
-                                 moose=moose, caleche=caleche, crayfish=crayfish, portofino=portofino, ibiza=ibiza, mosque=mosque, hohewand=hohewand, peak=peak, basalt=basalt, bari=bari, orava=orava, krakow=krakow, engine=engine, carriage=carriage, rowboat=rowboat, pin=pin, badge=badge, glass=glass, port=port, pack=pack).items()}
+                                 moose=moose, caleche=caleche, crayfish=crayfish, portofino=portofino, ibiza=ibiza, mosque=mosque, hohewand=hohewand, peak=peak, basalt=basalt, bari=bari, orava=orava, krakow=krakow, brandenburg=brandenburg, engine=engine, carriage=carriage, rowboat=rowboat, pin=pin, badge=badge, glass=glass, port=port, pack=pack).items()}
     s["liner-left"] = s["liner"].flipped()
     s["engine-right"], s["rowboat-right"] = s["engine"].flipped(), s["rowboat"].flipped()
     for i, f in enumerate(planes()):

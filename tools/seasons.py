@@ -519,7 +519,7 @@ def house(home, season, f, lights=0):
     return p
 
 
-SNOWED = ["amsterdam", "paris", "prague", "vasa", "london", "castle", "church", "hillcastle", "chapel", "lakechurch", "bran", "orava", "krakow", "crayfish", "peak", "basalt", "moose", "engine", "engine-right", "carriage", "dutchmill0", "dutchmill1", "portofino"]
+SNOWED = ["amsterdam", "brandenburg", "paris", "prague", "vasa", "london", "castle", "church", "hillcastle", "chapel", "lakechurch", "bran", "orava", "krakow", "crayfish", "peak", "basalt", "moose", "engine", "engine-right", "carriage", "dutchmill0", "dutchmill1", "portofino"]
 
 
 def sprites(s):

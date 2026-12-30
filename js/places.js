@@ -62,6 +62,7 @@ window.MEMORIES = {
     { id: "orava", country: "slovakia", sprite: "orava", name: { en: "Orava Castle", hu: "Árva vára" }, at: [18.8, 48.8] },
     { id: "krakow", country: "poland", sprite: "krakow", name: { en: "Kraków", hu: "Krakkó" }, at: [21.2, 51.2] },
     { id: "neuschwanstein", country: "germany", sprite: "castle", name: { en: "Neuschwanstein", hu: "Neuschwanstein" }, at: [10.75, 47.4] },
+    { id: "berlin", country: "germany", sprite: "brandenburg", name: { en: "Berlin", hu: "Berlin" }, at: [13.4, 52.4] },
   ],
 
   postcards: [
@@ -232,6 +233,12 @@ window.MEMORIES = {
       place: { en: "Al Badayer, Sharjah", hu: "Al Badayer, Sardzsa" },
       text: { en: "Sand to the horizon. The rest is in my shoes.", hu: "Homok a horizontig. A többi a cipőmben." },
       alt: { en: "Rajmi from behind in a red and white headscarf, sitting on a sand dune", hu: "Rajmi hátulról, piros-fehér kendőben, egy homokdűnén ülve" },
+    },
+    {
+      id: "berlin", landmark: "berlin", date: "2026-05-15", upright: false, focus: [0.5, 0.55],
+      place: { en: "Berlin, Germany", hu: "Berlin, Németország" },
+      text: { en: "", hu: "" },
+      alt: { en: "Rajmi and two friends arm in arm on a blue evening, the Brandenburg Gate lit up behind them", hu: "Rajmi és két barátja összekarolva a kék estében, mögöttük a kivilágított Brandenburgi kapu" },
     },
     {
       id: "bari", landmark: "bari", date: "2026-06-17", upright: true, photo: "photos/bari.jpg", focus: [0.5, 0.8],

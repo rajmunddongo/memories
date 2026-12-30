@@ -811,11 +811,11 @@ RAVEN = dict(h="#15131a", H="#26232e", L="#423e4c", j="#cf977a")
 CHESTNUT = dict(h="#5a3a28", H="#7a5236", L="#9c6e48")
 
 
-def spectacles(p, x, y):
+def spectacles(p, x, y, top="#6b5a5e", side="#6b5a5e", low="#6b5a5e"):
     """thin round glasses; x, y is the corner of the head"""
     for a in (2, 7):
         for i, j in [(1, 0), (2, 0), (3, 0), (0, 1), (0, 2), (4, 1), (4, 2), (1, 3), (2, 3), (3, 3)]:
-            p.dot(x + a + i, y + 9 + j, "#6b5a5e")
+            p.dot(x + a + i, y + 9 + j, top if j == 0 else low if j == 3 else side)
         for i in (1, 2, 3):
             for j in (1, 2):
                 p.dot(x + a + i, y + 9 + j, "#ffe3c8" if i == 1 else "#f6c6a2")
@@ -1054,6 +1054,54 @@ FRIENDS = {
     "white-shirt-arms": lambda: smiling(hero(WHITE, JEANS, SNEAKERS, short_sleeves=True, head="short", hair=CHESTNUT)),
     "glasses": lambda: with_head(hero(SOOT, INKY, BLACK_SHOES, short_sleeves=True, belt="#0c0c12", over=lambda p, x, y: [p.dot(x + i, y + j, "#3f62c4") for i, j in [(11, 4), (12, 4), (11, 5), (12, 6), (13, 5)]]), PARTING + HEAD[8:], RAVEN, spectacles),
 }
+
+
+CURTAINS = [                               # dark brown hair, parted in the middle and tucked behind the ears
+    "....hhhhhh....",
+    "..hhHHHHHHhh..",
+    ".hHHLLHHLLHhh.",
+    ".hHLLHhhHLHHhh",
+    "hHLLHhsshHHHhh",
+    "hHLHhsssshHHhh",
+    "hHHhtssssshHhh",
+    "hHhtssssssshhh",
+    "hhtbbssssbbshh",
+]
+CROPPED = [                                # hardly any hair, and even less at the sides
+    "..............",
+    "....hhhhhh....",
+    "...hHHHHHHh...",
+    "..hHLLHHHHHh..",
+    ".ihHLHHHHHHhi.",
+    ".ihHHhHHhHhhi.",
+    ".iihshhhshhii.",
+    ".issssssssssi.",
+    "tsbbssssbbssS.",
+]
+QUIFF = [                                  # combed up and over to one side
+    "...hhhhhhh....",
+    ".hhHHLLLHHhh..",
+    ".hHLLLHHHHHhh.",
+    "hHLLHHHHHHHhhh",
+    "hHHHHHHHHhhhhh",
+    "hHHhhsssssshhh",
+    "hHhtssssssssSh",
+    "hhttssssssssSh",
+    "hstbbssssbbsSh",
+]
+WALNUT, STUBBLE, UMBER = dict(h="#33211f", H="#54352a", L="#7a5040"), dict(h="#523a2e", H="#6d4f3e", L="#8a6853", i="#a77c62"), dict(h="#1d1416", H="#37241f", L="#553a2e")
+
+
+def zipped(p, x, y):
+    """a dark jacket, closed up to the chin"""
+    p.rect(x + 5, y - 1, 8, 3, "#2b2c38"); p.rect(x + 5, y - 1, 8, 1, "#4a4c5e"); p.rect(x + 9, y - 1, 1, 14, "#4a4c5e"); p.dot(x + 9, y + 2, "#8d90a4")
+
+
+FRIENDS.update({
+    "dark-jacket": lambda: smiling(with_head(hero(SOOT, INKY, BLACK_SHOES, belt="#0c0c12", over=zipped), CURTAINS + HEAD[9:], WALNUT)),
+    "grey-jumper": lambda: smiling(with_head(hero(SOOT, INKY, BLACK_SHOES, belt="#0c0c12", over=open_jacket(SOOT, tones("#8e9099", "#6d6f7a", "#abadb6"))), CROPPED + HEAD[9:], STUBBLE)),
+    "black-jumper": lambda: with_head(hero(SOOT, INKY, BLACK_SHOES, belt="#0c0c12", over=lambda p, x, y: p.rect(x + 11, y + 5, 3, 1, "#c9cfe0")), QUIFF + HEAD[9:], UMBER, lambda p, x, y: spectacles(p, x, y, "#5a4a4e", "#8d7573", "#c99a80")),
+})
 
 
 def smiling(figure, x=6, y=1):

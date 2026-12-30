@@ -78,6 +78,11 @@ canvas.px { display: block; flex: none; }
 .top { position: absolute; left: calc(var(--side) + 3px + var(--sl)); top: calc(21px + var(--st)); pointer-events: none !important; }
 .top .count { margin-top: 16px; min-height: 30px; }
 .title span { display: inline-block; }
+/* on the map of Hungary: what somebody has just tapped */
+.top .what { position: absolute; left: 0; top: 100%; margin-top: 9px; min-height: 0; width: max-content; max-width: calc(100vw - 2 * var(--side) - var(--sl) - var(--sr) - 117px); color: var(--gold); white-space: normal; text-wrap: balance; }
+.what.in { animation: bubble .2s steps(3); }
+.what.out { visibility: hidden; animation: gone .24s steps(3); }
+@keyframes gone { from { visibility: visible; opacity: 1; } to { visibility: visible; opacity: 0; } }
 
 .tools { position: absolute; right: calc(var(--side) + var(--sr)); top: calc(93px + var(--st)); display: flex; flex-direction: column; align-items: flex-end; gap: 18px; }
 #ui > .tools { pointer-events: none; } /* the gaps between the buttons belong to the map */
