@@ -3,7 +3,7 @@
   "use strict";
 
   const D = window.MEMORIES;
-  const cards = D.postcards.slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+  const cards = D.postcards.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); // the same day: as listed
   const country = (id) => D.countries.find((c) => c.id === id);
   const landmark = (id) => D.landmarks.find((l) => l.id === id);
   const $ = (id) => document.getElementById(id);
@@ -35,7 +35,7 @@
       day: (i) => "Day " + i, atSea: "At sea", prevDay: "Previous day", nextDay: "Next day",
       turn: "Turn it over", turnBack: "Turn it back", photo: "See the photo", drawing: "See the pixels",
       older: "Older", map: "Map", newer: "Newer", next: "Next?", path: "Postcards in order",
-      passport: "Passport", close: "Close", countries: "Countries", cards: "Postcards", first: "First stamp", last: "Latest stamp", page: (i, n) => "Page " + i + " of " + n, prevPage: "Previous page", nextPage: "Next page",
+      passport: "Passport", name: "Name", close: "Close", countries: "Countries", cards: "Postcards", first: "First stamp", last: "Latest stamp", page: (i, n) => "Page " + i + " of " + n, prevPage: "Previous page", nextPage: "Next page",
       toNight: "Switch to night", toDay: "Switch to day", zoomIn: "Zoom in", zoomOut: "Zoom out", places: "Places on the map", mapLabel: "Map of the places I have been",
     },
     hu: {
@@ -45,7 +45,7 @@
       day: (i) => i + ". nap", atSea: "Tengeren", prevDay: "Előző nap", nextDay: "Következő nap",
       turn: "Megfordítom", turnBack: "Megfordítom", photo: "Eredeti fotó", drawing: "Pixelesen",
       older: "Régebbi", map: "Térkép", newer: "Újabb", next: "Hová?", path: "Képeslapok sorrendben",
-      passport: "Útlevél", close: "Bezárás", countries: "Országok", cards: "Képeslapok", first: "Első pecsét", last: "Legutóbbi pecsét", page: (i, n) => i + ". oldal, összesen " + n, prevPage: "Előző oldal", nextPage: "Következő oldal",
+      passport: "Útlevél", name: "Név", close: "Bezárás", countries: "Országok", cards: "Képeslapok", first: "Első pecsét", last: "Legutóbbi pecsét", page: (i, n) => i + ". oldal, összesen " + n, prevPage: "Előző oldal", nextPage: "Következő oldal",
       toNight: "Legyen éjszaka", toDay: "Legyen nappal", zoomIn: "Közelítés", zoomOut: "Távolítás", places: "Helyek a térképen", mapLabel: "Térkép azokról a helyekről, ahol jártam",
     },
   };
@@ -173,6 +173,9 @@
     if (same && hit.kind === "landmark") return openCard(cards.indexOf(cards.filter((c) => c.landmark === hit.id)[0]));
     choose({ kind: hit.kind, id: hit.id });
   }
+  /* postcards from a day of the cruise, wherever they are on the map */
+  const cruiseDay = (c) => (D.cruise && c.date ? Math.round((day(c.date) - day(D.cruise.from)) / 864e5) : -1);
+  const ofDay = (i) => cards.filter((c) => cruiseDay(c) === i);
   function choose(next, stay) {
     choice = next;
     if (next.kind === "cruise") next.day = next.day || 0;
@@ -214,6 +217,12 @@
     if (extra) w.append(make("p", "date", extra));
     return w;
   }
+  function thumbs(list) {
+    const t = make("div", "thumbs"), n = Math.min(list.length, 3), edge = small() ? 24 : 36;
+    const w = Math.floor((Math.min(window.innerWidth, 426) - edge - (small() ? 24 : 30) - 12 * (n - 1)) / n) - 6;
+    list.slice(0, 3).forEach((k) => t.append(thumb(k, w, Math.round(w * 0.75))));
+    return t;
+  }
   function button(label, cls, onclick) {
     const b = make("button", "btn " + (cls || ""), label);
     b.type = "button";
@@ -247,22 +256,22 @@
       parts.push(button(say("open"), "gold", () => openCard(cards.length - 1)));
     } else if (q.kind === "landmark") {
       const l = landmark(q.id), c = country(l.country), here = cards.filter((k) => k.landmark === q.id);
+      const kind = tr(c.name) === tr(l.name) ? "" : tr(c.name);
       if (here.length > 1) {
-        row.append(words(tr(c.name), tr(l.name), say("postcards", here.length), c.map));
-        const t = make("div", "thumbs"), w = Math.floor((Math.min(window.innerWidth, 426) - (small() ? 24 : 36) - (small() ? 24 : 30) - 12 * (here.length - 1)) / Math.min(here.length, 3)) - 6;
-        here.forEach((k) => t.append(thumb(k, w, Math.round(w * 0.75))));
-        parts.push(t);
+        row.append(words(kind, tr(l.name), say("postcards", here.length), c.map));
+        parts.push(thumbs(here));
       } else if (here.length) {
-        row.append(thumb(here[0], TW, TH), words(tr(c.name), tr(l.name), "", c.map));
+        row.append(thumb(here[0], TW, TH), words(kind, tr(l.name), "", c.map));
         parts.push(button(say("open"), "gold", () => openCard(cards.indexOf(here[0]))));
-      } else row.append(words(tr(c.name), tr(l.name), say("noPhoto"), c.map));
+      } else row.append(words(kind, tr(l.name), say("noPhoto"), c.map));
     } else if (q.kind === "flag") {
       const c = country(q.id), s = make("span", "art"), k = crisp(small() ? 1.5 : 2);
       s.append(stampImage(c, k));
       s.style.maxWidth = "160px";
       const more = cards.filter((x) => (landmark(x.landmark) || {}).country === c.id);
       row.append(s, words(c.place ? tr(c.name) : "", tr(c.place || c.name), more.length ? say("postcards", more.length) : say("noPhoto"), c.map));
-      if (more.length) parts.push(button(placeOf(more[0]).name, "gold", () => openCard(cards.indexOf(more[0]))));
+      if (more.length > 1) parts.push(thumbs(more));
+      else if (more.length) parts.push(button(placeOf(more[0]).name, "gold", () => openCard(cards.indexOf(more[0]))));
     } else if (q.kind === "home") {
       const s = make("span", "art"), k = map.sprite("home0", crisp(3));
       if (k) s.append(k);
@@ -272,8 +281,9 @@
       if (k) s.append(k);
       row.append(s, words(say("next"), regionName(q.name, q.code), say("notYet")));
     } else if (q.kind === "cruise") {
-      const c = cards.find((x) => x.landmark === q.id), stops = D.cruise.stops, s = stops[q.day];
-      row.append(thumb(c, TW, TH), words(placeOf(c).rest, D.cruise.name, ""));
+      const stops = D.cruise.stops, s = stops[q.day], today = ofDay(q.day), c = today[0] || cards.find((x) => x.landmark === q.id);
+      if (today.length > 1) row.append(words(D.cruise.name, tr(s.name), say("postcards", today.length)));
+      else row.append(thumb(c, TW, TH), words(placeOf(c).rest, placeOf(c).name, ""));
       const steps = make("div", "days"), prev = button("", "", () => goDay(q.day - 1)), next = button("", "", () => goDay(q.day + 1)), mid = make("p", "stop");
       prev.append(icon("left"));
       next.append(icon("right"));
@@ -281,9 +291,11 @@
       next.setAttribute("aria-label", say("nextDay"));
       prev.disabled = q.day === 0;
       next.disabled = q.day === stops.length - 1;
-      mid.append(make("small", "", say("day", q.day + 1)), make("span", "", tr(s.name)));
+      const pips = make("i", "pips"); // one for each day, gold where a postcard waits
+      stops.forEach((_, i) => pips.append(make("b", (ofDay(i).length ? "has" : "") + (i === q.day ? " now" : ""))));
+      mid.append(make("small", "", say("day", q.day + 1)), make("span", "", tr(s.name)), pips);
       steps.append(prev, mid, next);
-      parts.push(steps, button(say("open"), "gold", () => openCard(cards.indexOf(c))));
+      parts.push(steps, today.length > 1 ? thumbs(today) : button(say("open"), "gold", () => openCard(cards.indexOf(c))));
     }
     if (q.kind !== "latest") {
       const x = make("button", "x");
@@ -526,10 +538,11 @@
     map.pause(false);
     const here = landmark(c.landmark) ? "landmark" : "cruise";
     if (choice.kind !== "latest" || c !== latest) {
-      choice = { kind: here, id: c.landmark, day: choice.day || 0 };
+      choice = { kind: here, id: c.landmark, day: here === "cruise" ? Math.max(0, cruiseDay(c)) : 0 };
       panel(false);
     }
     map.select(c.landmark, { look: c.id, travel: true });
+    if (here === "cruise") map.port(choice.day || 0);
     if (!quiet) address("", false);
     const end = () => {
       $("viewer").hidden = true;
@@ -787,19 +800,18 @@
 
   /* ------------------------------------------------------------------ the passport */
   const dated = (c) => {
-    const own = cards.filter((k) => (landmark(k.landmark) || {}).country === c.id).map((k) => k.date);
+    const own = cards.filter((k) => k.date && (landmark(k.landmark) || {}).country === c.id).map((k) => k.date);
     if (D.cruise && D.cruise.stamps && D.cruise.stamps.includes(c.id)) own.push(D.cruise.from);
     return own.sort()[0] || "";
   };
+  const spread = () => window.matchMedia("(min-width: 760px) and (min-height: 560px), (min-width: 760px) and (max-height: 520px) and (orientation: landscape)").matches; // two pages next to each other, as in site.css
   function passport() {
     const list = D.countries.map((c) => ({ c, d: dated(c) })).sort((a, b) => (!a.d - !b.d) || (a.d < b.d ? -1 : a.d > b.d ? 1 : 0) || tr(a.c.name).localeCompare(tr(b.c.name), lang));
-    const bits = [], id = make("section", "page"), me = make("div", "id"), who = make("div", "who"), photo = make("div", "photo"), img = make("img"), k = crisp(4);
+    const bits = [], id = make("section", "page"), me = make("div", "id"), who = make("div", "who"), photo = make("div", "photo"), img = make("img"), k = crisp(small() || window.innerHeight < 380 ? 3 : 4), pageWidth = $("pages").clientWidth / (spread() ? 2 : 1);
     img.src = "img/me.png";
     img.alt = "";
-    img.onload = () => {
-      img.style.width = img.naturalWidth * k + "px";
-      photo.style.height = 33 * k + "px";
-    };
+    img.style.width = 22 * k + "px";
+    photo.style.height = 33 * k + "px";
     photo.append(img);
     const facts = make("dl");
     const fact = (a, b) => {
@@ -807,6 +819,12 @@
       w.append(make("dt", "", a), make("dd", "", b));
       facts.append(w);
     };
+    if (D.name) {
+      const room = pageWidth - 60 - 22 * k; // beside the photo
+      fact(say("name"), D.name);
+      facts.lastChild.className = "name";
+      facts.lastChild.style.setProperty("--u", crisp(Math.max(1, Math.min(4, Math.floor(room / [...D.name].length / 8)))) + "px"); // one pixel of its letters
+    }
     fact(say("countries"), D.countries.length);
     fact(say("cards"), cards.length);
     who.append(photo, facts);
@@ -821,15 +839,14 @@
       more.append(w);
     });
     me.append(more);
-    const flags = make("div", "flags"), k2 = small() || window.innerHeight < 520 ? 2 : 3;
-    list.forEach((x) => {
-      const f = map.sprite("cloth:" + x.c.map, crisp(k2)) || map.sprite("cloth:any", crisp(k2));
-      if (f) flags.append(f);
-    });
+    const flags = make("div", "flags"), fly = (k2) => flags.replaceChildren(...list.map((x) => map.sprite("cloth:" + x.c.map, crisp(k2)) || map.sprite("cloth:any", crisp(k2))).filter(Boolean));
+    fly(small() || window.innerHeight < 520 ? 2 : 3);
     me.append(flags);
     id.append(me);
     bits.push(id);
-    const per = 6, pages = Math.ceil((list.length + 1) / per), spread = $("pages").clientWidth > 600;
+    const per = 6, pages = Math.ceil((list.length + 1) / per);
+    const flat = window.innerHeight < 520 && window.innerWidth > window.innerHeight, room = [(pageWidth - 24) / (flat ? 3 : 2) - 4, ($("pages").clientHeight - 45) / (flat ? 2 : 3) - 30]; // for one stamp
+    const scale = Math.min(2, crisp(Math.max(1, Math.min(room[0] / 80, room[1] / 62))));
     for (let p = 0; p < pages; p++) {
       const page = make("section", "page"), grid = make("div", "stamps");
       for (let j = 0; j < per; j++) {
@@ -844,18 +861,21 @@
           grid.append(e);
           continue;
         }
-        const b = make("button", "stamp"), w = ($("pages").clientWidth / (spread ? 2 : 1) - 24) / (window.innerHeight < 520 && window.innerWidth > window.innerHeight ? 3 : 2);
+        const b = make("button", "stamp");
         b.type = "button";
-        b.append(stampImage(x.c, Math.min(2, crisp(Math.max(1, (w - 4) / 80)))), make("span", "", tr(x.c.name)));
+        b.append(stampImage(x.c, scale), make("span", "", tr(x.c.name)));
         b.onclick = () => closePassport(x.c);
         grid.append(b);
       }
       page.append(grid);
       bits.push(page);
     }
-    if (spread && bits.length % 2) bits.push(make("section", "page"));
+    if (spread() && bits.length % 2) bits.push(make("section", "page"));
     bits.forEach((p, i) => p.append(make("p", "no", i + 1)));
     $("pages").replaceChildren(...bits);
+    const over = () => me.scrollHeight > me.clientHeight; // a short screen: smaller flags, then less air, then one line fewer
+    if (over()) fly(2);
+    for (const c of ["tight", "tighter"]) if (over()) me.classList.add(c);
     $("cover").replaceChildren();
     const emblem = map.sprite("passport", crisp(6));
     if (emblem) $("cover").append(emblem);
@@ -899,7 +919,7 @@
     $("cover").classList.add("open");
     turnPages();
     clearTimeout(viewer.leaf);
-    if ($("pages").clientWidth < 600 && !calm.matches) viewer.leaf = setTimeout(() => !s.hidden && $("pages").scrollLeft === 0 && leaf(1), 1900); // on to the first stamps
+    if (!spread() && !calm.matches) viewer.leaf = setTimeout(() => !s.hidden && $("pages").scrollLeft === 0 && leaf(1), 1900); // on to the first stamps
     setTimeout(() => (viewer.fresh = false), 700);
     map.pause(true);
     tags();
@@ -1008,6 +1028,7 @@
     map.night(night);
     dayAndNight();
   };
+  if (D.name && document.fonts) setTimeout(() => document.fonts.load('32px "Press Start 2P"', D.name), 2500); // so the name is there when the passport opens
   $("passport-open").onclick = openPassport;
   $("p-close").onclick = () => closePassport();
   $("p-prev").onclick = () => leaf(-1);

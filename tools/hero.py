@@ -137,9 +137,10 @@ def hero(top, legs, shoe, *, shorts=False, belt="#6b3b28", hair=HAIR, skin=SKIN,
     p = Px(W, H)
     c = {**hair, **skin, **top, **legs, **shoe, "k": belt}
     y = TOP + 18
+    bag = straps if isinstance(straps, tuple) else ("#6d3d24", "#8d5433", "#a8623a", "#7d4427", "#96552f", "#6d3d24")
     if straps:                             # the backpack, seen past the shoulders
-        p.rect(OX + 1, y - 1, 16, 9, "#6d3d24")
-        p.rect(OX + 1, y - 1, 16, 1, "#8d5433")
+        p.rect(OX + 1, y - 1, 16, 9, bag[0])
+        p.rect(OX + 1, y - 1, 16, 1, bag[1])
     p.rows(OX, y, BODY, c)
     p.rows(OX, y + len(BODY), BARE if shorts else LEGS, c)
     if short_sleeves:
@@ -151,8 +152,8 @@ def hero(top, legs, shoe, *, shorts=False, belt="#6b3b28", hair=HAIR, skin=SKIN,
                     p.dot(OX + i, y + j, skin["S"])
     if straps:
         for j in range(0, 9):
-            p.rect(OX + 5, y + j, 2, 1, "#a8623a"); p.dot(OX + 6, y + j, "#7d4427")
-            p.rect(OX + 11, y + j, 2, 1, "#96552f"); p.dot(OX + 12, y + j, "#6d3d24")
+            p.rect(OX + 5, y + j, 2, 1, bag[2]); p.dot(OX + 6, y + j, bag[3])
+            p.rect(OX + 11, y + j, 2, 1, bag[4]); p.dot(OX + 12, y + j, bag[5])
     if tag:
         for j in range(0, 6):
             p.dot(OX + 7 + j // 3, y + 1 + j, "#3d6fd0"); p.dot(OX + 10 - j // 3, y + 1 + j, "#3d6fd0")

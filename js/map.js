@@ -44,17 +44,14 @@
 
   /* Scenery that wakes up with its country: frames, milliseconds per frame, place. It cannot be opened. */
   const SCENERY = [
-    { c: "Iceland", at: [-18, 65.15], f: ["geyser0", "geyser0", "geyser0", "geyser0", "geyser0", "geyser1", "geyser2", "geyser3", "geyser2", "geyser3", "geyser1"], ms: 170 },
+    { c: "Iceland", at: [-16.3, 65.3], f: ["geyser0", "geyser0", "geyser0", "geyser0", "geyser0", "geyser1", "geyser2", "geyser3", "geyser2", "geyser3", "geyser1"], ms: 170 },
     { c: "Portugal", at: [-8.9, 38.65], f: ["tram"] },
     { c: "Spain", at: [-4.9, 38.4], f: ["mancha0", "mancha1"], ms: 300 },
-    { c: "Poland", at: [22.2, 52.3], f: ["church"] },
-    { c: "Slovakia", at: [20.9, 49], f: ["hillcastle"] },
     { c: "Croatia", at: [17.4, 42.2], f: ["walled"] },
     { c: "Romania", at: [23.2, 45.5], f: ["bran"] },
-    { c: "Italy", at: [11.1, 43.35], f: ["pisa"] },
+    { c: "Italy", at: [11.1, 43.0], f: ["pisa"] },
     { c: "Malta", at: [16.6, 35.7], f: ["luzzu"], bob: 1 },
     { c: "Tunisia", at: [9.3, 33], f: ["camel"] },
-    { c: "United Arab Emirates", at: [55.2, 25.1], f: ["dubai"] },
     { c: "Sweden", at: [15.3, 62.7], f: ["moose"] },
   ];
 
@@ -201,6 +198,7 @@
     /* ---------------------------------------------------------------- the traveller */
     const me = { at: "home", x: 0, y: 0, trip: null, trail: [], look: "" };
     const body = (f) => (me.look && S["me:" + me.look + ":" + f] ? "me:" + me.look + ":" + f : "traveller" + f);
+    const tall = (n) => (S[n] ? S[n][3] - 1 : 18); // some hats reach higher than others
     const standAt = (m) => (m === ship ? { x: ship.x, y: ship.y } : { x: m.x + Math.round(m.kind === "flag" ? -9 : m.w / 2 + 5), y: m.y + 1 });
     {
       const h = byId.get("home");
@@ -628,8 +626,8 @@
       }
       if (!me.trip && !(ship && me.at === ship.id) && !(opening && opening.t < 200)) {
         const idle = reduced ? 0 : Math.floor(t / 520) % 2;
-        list.push([me.y + 0.5, () => (dots(me.x - ix - 4, me.y - iy, 8, 1, "rgba(18,28,62,.3)"), spr(body(0), me.x - ix - 6, me.y - iy - 18 - idle))]);
-      } else if (me.trip && !me.trip.fly) list.push([me.y + 0.5, () => spr(body(1 + (Math.floor(t / 130) % 2)), me.x - ix - 6, me.y - iy - 18)]);
+        list.push([me.y + 0.5, () => (dots(me.x - ix - 4, me.y - iy, 8, 1, "rgba(18,28,62,.3)"), spr(body(0), me.x - ix - 6, me.y - iy - tall(body(0)) - idle))]);
+      } else if (me.trip && !me.trip.fly) list.push([me.y + 0.5, () => ((f) => spr(f, me.x - ix - 6, me.y - iy - tall(f)))(body(1 + (Math.floor(t / 130) % 2)))]);
       list.sort((a, b) => a[0] - b[0]);
       for (const l of list) l[1]();
 

@@ -122,17 +122,19 @@ def postmark():
 
 STAMPS = {  # file: sprite, lettering, date of the first photo there, shape, ink
     "greece": ("crete", "HELLAS", "28 VI 2022", "round", "navy"), "netherlands": ("amsterdam", "NEDERLAND", "16 VII 2022", "sharp", "rust"),
-    "france": ("paris", "FRANCE", "14 I 2023", "cut", "plum"), "czechia": ("prague", "ČESKO", "2 VII 2023", "soft", "green"), "sweden": ("vasa", "SVERIGE", "28 VII 2023", "sharp", "navy"),
+    "france": ("paris", "FRANCE", "14 I 2023", "cut", "plum"), "czechia": ("prague", "ČESKO", "2 VII 2023", "soft", "green"), "sweden": ("vasa", "SVERIGE", "25 VII 2023", "sharp", "navy"),
     "spain": ("tenerife", "ESPAÑA", "26 I 2024", "round", "wine"), "uk": ("london", "UNITED KINGDOM", "23 IV 2024", "soft", "plum"), "italy": ("pisa", "ITALIA", "24 VI 2024", "cut", "green"),
     "germany": ("castle", "DEUTSCHLAND", "12 XII 2026", "sharp", "teal"),
-    "iceland": ("geyser2", "ÍSLAND", "", "round", "teal"), "portugal": ("tram", "PORTUGAL", "", "soft", "rust"), "poland": ("church", "POLSKA", "", "cut", "wine"),
-    "slovakia": ("hillcastle", "SLOVENSKO", "", "round", "green"), "austria": ("chapel", "ÖSTERREICH", "", "sharp", "wine"), "slovenia": ("lakechurch", "SLOVENIJA", "", "soft", "teal"),
+    "iceland": ("geyser2", "ÍSLAND", "9 III 2025", "round", "teal"), "portugal": ("tram", "PORTUGAL", "", "soft", "rust"), "poland": ("krakow", "POLSKA", "27 IX 2026", "cut", "wine"),
+    "slovakia": ("orava", "SLOVENSKO", "25 IX 2026", "round", "green"), "austria": ("hohewand", "ÖSTERREICH", "27 VI 2026", "sharp", "wine"), "slovenia": ("lakechurch", "SLOVENIJA", "", "soft", "teal"),
     "croatia": ("walled", "HRVATSKA", "", "cut", "navy"), "romania": ("bran", "ROMÂNIA", "", "sharp", "plum"), "malta": ("luzzu", "MALTA", "", "round", "rust"),
-    "tunisia": ("camel", "TUNISIE", "", "soft", "wine"), "turkey": ("balloon0", "TÜRKİYE", "", "round", "plum"), "uae": ("dubai", "DUBAI", "", "cut", "teal"),
+    "tunisia": ("caleche", "TUNISIE", "", "soft", "wine"), "turkey": ("balloon0", "TÜRKİYE", "", "round", "plum"), "uae": ("mosque", "U.A.E.", "29 I 2026", "cut", "teal"),
 }
-DAY, DUSK, GREY, SNOW, NIGHT = ["#4f9fdb", "#8fcfee", "#d8f1ee", "#fff0c8"], ["#57337a", "#c75a80", "#f68f6c", "#ffd795"], ["#7f9fc0", "#a9c3da", "#d5e2ec"], ["#8fb7de", "#c9def0", "#ffffff"], ["#12143c", "#2b2560", "#57337a"]
+DAY, DUSK, GREY, SNOW, NIGHT, HOT = ["#4f9fdb", "#8fcfee", "#d8f1ee", "#fff0c8"], ["#57337a", "#c75a80", "#f68f6c", "#ffd795"], ["#7f9fc0", "#a9c3da", "#d5e2ec"], ["#8fb7de", "#c9def0", "#ffffff"], ["#12143c", "#2b2560", "#57337a"], ["#7fc4e0", "#c9e6e0", "#fbe6b8", "#f9c987"]
 POSTAGE = {"crete": ("HELLAS", DUSK), "amsterdam": ("NEDERLAND", NIGHT), "paris": ("FRANCE", GREY), "prague": ("ČESKO", DAY), "vasa": ("SVERIGE", ["#3a2a3f", "#6b4a4a", "#b9774a"]),
-           "tenerife": ("ESPAÑA", DAY), "london": ("UK", GREY), "cruise": ("M. MUSICA", DUSK), "castle": ("DEUTSCHLAND", SNOW)}
+           "tenerife": ("ESPAÑA", DAY), "london": ("UK", GREY), "cruise": ("M. MUSICA", DUSK), "castle": ("DEUTSCHLAND", SNOW),
+           "caleche": ("TUNISIE", HOT), "crayfish": ("SVERIGE", ["#1c3f86", "#3f74c4", "#8fb7e4"]), "portofino": ("ITALIA", DAY), "ibiza": ("ESPAÑA", DAY), "hohewand": ("ÖSTERREICH", DAY), "mosque": ("ABU DHABI", HOT), "dubai": ("DUBAI", DUSK),
+           "basalt": ("ÍSLAND", DAY), "bari": ("ITALIA", DAY), "orava": ("SLOVENSKO", GREY), "krakow": ("POLSKA", ["#1b3a92", "#3a69c4", "#8fb3e6"])}
 
 
 def build(sprites):

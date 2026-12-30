@@ -226,3 +226,49 @@ def pick(ramp, t, x, y, k=2.4):
     i = int(v)
     f = min(1, max(0, (v - i - .5) * k + .5))
     return ramp[min(len(ramp) - 1, i + (1 if f > B4[int(y) % 4, int(x) % 4] else 0))]
+
+
+def palm(p, x, y, r, trunk, ramp, seed=1, n=17, lean=0, thick=4):
+    """a date palm: y is the foot, trunk its height, r the reach of its leaves"""
+    q = np.random.default_rng(seed)
+    cx, cy = x + lean, y - trunk
+    for j in range(trunk + 1):
+        f = j / max(1, trunk)
+        w = thick * (1.15 - .25 * f) + (1 if j < 3 else 0)
+        X = x + lean * f
+        for i in range(int(round(-w / 2)), int(round(w / 2)) + 1):
+            t = .5 - i / (w * 1.3) + (.28 if (j + abs(i)) % 3 == 0 else -.12)
+            p.dot(X + i, y - j, pick(["#3a2620", "#5f4030", "#8a6242", "#b98c5c"], t, i, j, 3))
+
+    def leaf(angle, length, tone, fall):
+        px_, py = float(cx), float(cy)
+        dx, dy = math.cos(angle), -math.sin(angle)
+        steps = max(4, int(length))
+        path = []
+        for k in range(steps):
+            path.append((px_, py, dx, dy, k / steps))
+            px_, py = px_ + dx, py + dy
+            dy += fall / steps * 1.9
+            z = math.hypot(dx, dy)
+            dx, dy = dx / z, dy / z
+        for k, (a, b, ux, uy, f) in enumerate(path):               # blades, slanting towards the tip
+            size = r * .20 * math.sin(math.pi * min(1, f * .86 + .16)) ** .7
+            if k % 2 == 0 and f > .06:
+                for side in (-1, 1):
+                    nx, ny = -uy * side, ux * side
+                    vx, vy = nx * .72 + ux * .70, ny * .72 + uy * .70
+                    up = ny < 0
+                    for d in range(1, int(size) + 1):
+                        p.dot(round(a + vx * d), round(b + vy * d), pick(ramp, tone + (.20 if up else -.16) - d / size * .10, k, d, 3))
+        for a, b, ux, uy, f in path:
+            p.dot(round(a), round(b), pick(ramp, tone + .34 - f * .1, a, b, 3))
+
+    for i in range(n // 2 + 1):                                    # old leaves hanging behind
+        leaf(math.pi * (1.08 + .84 * i / (n // 2)), r * (.52 + .14 * q.random()), .10, .55)
+    order = sorted(range(n), key=lambda i: -abs(i - (n - 1) / 2))
+    for i in order:                                                # the crown, from the sides to the top
+        a = math.pi * (1.05 - 1.10 * i / (n - 1))
+        leaf(a, r * (1.02 + .16 * q.random()), .40 + .22 * math.sin(a) - (.10 if math.cos(a) > 0 else 0), .92 if abs(math.cos(a)) > .5 else .74)
+    for i in range(max(3, n // 4)):                                # a few short ones in front
+        leaf(math.pi * (.95 - .9 * i / max(1, n // 4 - 1) + (q.random() - .5) * .1) if n >= 8 else 1.5, r * .55, .62, 1.6)
+    p.ellipse(cx, cy + 1, max(1.5, r * .08), max(1.5, r * .07), "#7a522c"); p.dot(cx - 1, cy + 1, "#e0a040"); p.dot(cx + 1, cy + 2, "#e0a040")

@@ -152,6 +152,198 @@ def neuschwanstein():
     return p.outline(INK)
 
 
+def caleche():
+    """a horse carriage"""
+    p = Px(39, 23)
+    p.rows(1, 1, [
+        "..tttttttttt.........................",
+        ".tTTtTTtTTtTt........................",
+        "tTTTTTTTTTTTTt.......................",
+        "t.t.t.t.t.t.t........................",
+        "..q....TT...q.................gg.....",
+        "..q...TTTT..q................gMgg....",
+        ".rR....FF...q...............kgMgkg...",
+        ".rRR..OOO..RRRRPP..........kkgg.ggg..",
+        ".rRRR.OOO.RRRRRPP..ggMMMMggkgMg......",
+        ".rRRRRFFRRRRRRRW..kgMMMMgggggMg......",
+        ".rrRRRRRRRRRRRRW.kkgggggggqqggR......",
+        "..rrRRRRRRRRRRR.qqqqqqqqqqqqqgR......",
+        "..WWWrRRRRRrWWW..k.gGGGGGGGGgg.......",
+        ".WkkkWRRRRrWkkkW.k.gg.gG...gg.G......",
+        ".k.W.kWWWWWk.W.k...g...G...g...G.....",
+        ".kWYWk.....kWYWk...g...G...g...G.....",
+        ".k.W.k.....k.W.k...g...G...g...G.....",
+        "..kkk.......kkk....K...K...K...K.....",
+    ], dict(C, M="#c6cbd9", g="#a0a7bb", G="#747b94"))
+    return p.outline(INK).trimmed()
+
+
+def crayfish():
+    """a plate of crayfish"""
+    p = Px(27, 22)
+    p.ellipse(13, 14, 12, 6.4, "#ffffff"); p.ellipse(13, 15, 12, 6.0, "#d5dcef"); p.ellipse(13, 13.4, 12, 6.0, "#ffffff"); p.ellipse(13, 13.6, 8.4, 3.8, "#e6eaf5")
+    q = Px(27, 22).rows(5, 1, [
+        ".R...........R..",
+        "R.R.........R.R.",
+        "RoR.........RoR.",
+        ".RoR.......RoR..",
+        "..RR..k.k..RR...",
+        "...RRoRRRoRR....",
+        "..r..RoRRR..r...",
+        "...rrRoRRRrr....",
+        "..r..RoRRR..r...",
+        ".r.rrRRRRRrr.r..",
+        "......RoRr......",
+        "......RRRr......",
+        "......RoRr......",
+        ".....RRRRRr.....",
+        "....RRR.RRRr....",
+    ], dict(R="#e2352f", r="#a92330", o="#ff8a6b", k="#7a1418"))
+    p.paste(q, 0, 0)
+    p.dot(21, 15, "#4fa64a"); p.dot(22, 14, "#4fa64a"); p.dot(20, 16, "#2f7a45"); p.dot(4, 14, "#4fa64a"); p.dot(5, 15, "#2f7a45")
+    return p.outline(INK)
+
+
+def portofino():
+    """painted houses around a small harbour"""
+    p = Px(33, 26)
+    p.poly([(1, 18), (4, 10), (10, 6), (18, 4), (26, 7), (31, 13), (31, 18)], "#3f8a45"); p.poly([(1, 18), (4, 10), (10, 6), (14, 8), (8, 18)], "#5aa04a")
+    for x, y in [(6, 10), (22, 7), (27, 11)]:
+        p.rect(x, y, 2, 2, "#2f7a45"); p.dot(x, y - 1, "#7fc24f")
+    p.rect(13, 2, 3, 8, "#f4ead2"); p.rect(15, 2, 1, 8, "#cdbb94"); p.rect(14, 0, 1, 2, "#e0693f"); p.dot(14, 4, "#5a4a5a")
+    for i, (x, w, top, c, d) in enumerate([(2, 5, 12, "#e2583d", "#ab3a30"), (7, 5, 10, "#f7c95a", "#cf9a35"), (12, 5, 12, "#f6b7a6", "#cf8478"), (17, 5, 9, "#f08a3c", "#b9602b"), (22, 5, 11, "#fbe6b0", "#d3b57c"), (27, 4, 13, "#d84a4f", "#9c2f3c")]):
+        p.rect(x, top, w, 21 - top, c); p.rect(x + w - 1, top, 1, 21 - top, d); p.rect(x, top, w, 1, "#fff3d6")
+        for y in range(top + 2, 18, 3):
+            p.rect(x + 1, y, 1, 2, "#2f5a6a"); p.rect(x + 3, y, 1, 2, "#2f5a6a") if w > 4 else None
+        p.rect(x + 1, 19, 2, 2, "#5a3a3a")
+    p.rect(1, 21, 31, 4, "#3d8bd4"); p.rect(4, 23, 5, 1, "#74d3e0"); p.rect(24, 22, 6, 1, "#74d3e0")
+    p.rect(12, 22, 9, 2, "#ffffff"); p.rect(13, 21, 5, 1, "#dfe3f0"); p.rect(14, 24, 6, 1, "#2a5c9e"); p.rect(19, 18, 1, 4, "#5a4030"); p.poly([(20, 18), (23, 21), (20, 21)], "#ffffff")
+    return p.outline(INK)
+
+
+def ibiza():
+    """a red cliff, pines, a white house and a cove"""
+    p = Px(30, 24)
+    p.poly([(1, 20), (2, 11), (6, 8), (14, 9), (19, 12), (23, 17), (28, 20)], "#c9764a"); p.poly([(1, 20), (2, 11), (6, 8), (8, 13), (6, 20)], "#e6a070"); p.poly([(14, 9), (19, 12), (23, 17), (28, 20), (17, 20)], "#a3563a")
+    p.rect(2, 8, 13, 3, "#5aa04a"); p.rect(2, 8, 13, 1, "#8cc95a"); p.rect(14, 10, 3, 1, "#5aa04a")
+    p.rect(6, 3, 8, 6, "#ffffff"); p.rect(12, 3, 2, 6, "#d5dcef"); p.rect(5, 5, 3, 4, "#ffffff"); p.rect(8, 6, 2, 3, "#3d8bd4"); p.dot(11, 5, "#2a5c9e"); p.rect(9, 1, 2, 2, "#ffffff"); p.dot(10, 2, "#2a5c9e")
+    p.rect(17, 5, 1, 6, "#6b4530"); p.ellipse(17, 4, 3.6, 2.2, "#2f7a45"); p.rect(15, 2, 4, 1, "#5aa04a"); p.rect(2, 4, 1, 4, "#6b4530"); p.ellipse(2.4, 3.4, 2, 1.8, "#3f8a45")
+    p.rect(0, 20, 30, 3, "#3dbccf"); p.rect(3, 21, 6, 1, "#a5ecec"); p.rect(19, 20, 7, 1, "#a5ecec"); p.rect(8, 19, 9, 2, "#f6dfa6")
+    p.rect(11, 16, 1, 4, "#ffffff"); p.rect(9, 15, 5, 1, "#e2483d"); p.rect(10, 14, 3, 1, "#ff8a6b")
+    p.rect(20, 20, 6, 1, "#ffffff"); p.rect(22, 14, 1, 6, "#5a4030"); p.poly([(23, 14), (26, 18), (23, 18)], "#ffffff")
+    return p.outline(INK)
+
+
+def mosque():
+    """white domes, gold tips, a long pool"""
+    p = Px(37, 30)
+    W, S, D, Y = "#ffffff", "#dfe3f0", "#b4bcd6", "#ffd25a"
+    for x in (2, 32):
+        p.rect(x, 7, 3, 17, W); p.rect(x + 2, 7, 1, 17, D); p.rect(x, 12, 3, 1, S); p.rect(x - 1, 11, 5, 1, W); p.rect(x, 17, 3, 1, D); p.rect(x + 1, 3, 1, 4, S); p.rect(x + 1, 1, 1, 2, Y)
+    for cx, foot, r in [(9, 16, 3.6), (27, 16, 3.6), (18, 13, 6.2)]:
+        for j in range(int(r * 1.3) + 1):
+            f = j / (r * 1.3)
+            hw = r * math.sqrt(max(0, 1 - max(0, f - .15) ** 2 / .74))
+            for x in range(int(round(cx - hw)), int(round(cx + hw)) + 1):
+                p.dot(x, foot - j, D if x > cx + hw * .55 else (S if x > cx + hw * .1 else W))
+        t = foot - int(r * 1.3)
+        p.rect(cx, t - 3, 1, 3, Y); p.dot(cx, t - 4, "#fff0b3")
+    p.rect(5, 16, 27, 8, W); p.rect(5, 16, 27, 1, S); p.rect(28, 17, 4, 7, S); p.rect(12, 13, 13, 4, W); p.rect(12, 14, 13, 1, D)
+    for x in (7, 11, 22, 26):
+        p.rect(x, 19, 3, 5, "#6f7fb0"); p.rect(x + 1, 18, 1, 1, "#6f7fb0"); p.rect(x - 1, 19, 1, 2, Y)
+    p.rect(16, 18, 5, 6, "#5a6aa0"); p.rect(17, 17, 3, 1, "#5a6aa0"); p.rect(15, 18, 1, 2, Y); p.rect(21, 18, 1, 2, Y)
+    p.rect(1, 24, 35, 4, "#2f6fb8"); p.rect(1, 24, 35, 1, "#eef1fa"); p.rect(8, 26, 3, 1, "#a8d8f0"); p.rect(17, 26, 3, 1, "#ffffff"); p.rect(26, 27, 5, 1, "#74d3e0"); p.rect(13, 27, 2, 1, "#74d3e0")
+    return p.outline(INK)
+
+
+def hohewand():
+    """a limestone wall with pines on top and somebody on the rope"""
+    p = Px(31, 30)
+    p.poly([(2, 27), (3, 15), (6, 9), (10, 7), (15, 8), (20, 6), (25, 9), (28, 16), (29, 27)], "#a9afc4")
+    p.poly([(2, 27), (3, 15), (6, 9), (10, 7), (11, 15), (8, 27)], "#dfe3f0"); p.poly([(20, 6), (25, 9), (28, 16), (29, 27), (21, 27), (22, 16)], "#7f87a5"); p.poly([(13, 27), (14, 17), (16, 12), (18, 18), (18, 27)], "#c9cee0")
+    for a, b in [((11, 9), (12, 16)), ((16, 9), (15, 15)), ((19, 19), (20, 26)), ((6, 14), (7, 21)), ((24, 13), (25, 21))]:
+        p.line(*a, *b, "#6e7699")
+    for x, y, h in [(6, 9, 6), (11, 8, 8), (17, 8, 6), (22, 8, 9), (26, 11, 6)]:
+        for j in range(h):
+            w = 0 if j == 0 else 1 + (j - 1) // 3 if j % 3 else 1 + j // 3
+            p.rect(x - w, y - h + j, 2 * w + 1, 1, "#3f9147" if j % 3 else "#2f7a4e"); p.dot(x - w, y - h + j, "#7fc24f")
+        p.dot(x, y, "#6b4530")
+    p.rect(0, 26, 31, 3, "#4fa64a"); p.rect(0, 26, 31, 1, "#8cc95a"); p.rect(3, 27, 3, 1, "#2f7a45"); p.rect(22, 27, 4, 1, "#2f7a45")
+    p.line(16, 9, 17, 25, "#3a3560")                              # rope, helmet, climber
+    p.rect(14, 15, 3, 2, "#e8f02c"); p.dot(14, 15, "#fbff8a"); p.rect(14, 17, 3, 1, "#f3b98d"); p.rect(13, 18, 4, 3, "#3d6fd0"); p.dot(17, 17, "#f3b98d"); p.dot(17, 16, "#f3b98d"); p.rect(13, 21, 2, 1, "#2b2836"); p.rect(16, 21, 2, 1, "#2b2836"); p.dot(12, 22, "#f3b98d"); p.dot(17, 22, "#f3b98d"); p.dot(12, 23, "#2b2836"); p.dot(18, 23, "#2b2836")
+    return p.outline(INK)
+
+
+def basalt():
+    """the black beach at Reynisfjara: a cliff of basalt pillars, a cave, a needle in the sea"""
+    p = Px(33, 27)
+    p.poly([(1, 22), (1, 6), (5, 3), (10, 2), (15, 4), (18, 9), (21, 15), (23, 22)], "#7a6d59")
+    for x in range(1, 23):                                          # pillars, lit and dark in turn
+        top = [6, 6, 5, 4, 3, 3, 3, 3, 3, 3, 4, 5, 5, 6, 8, 9, 10, 12, 14, 16, 17, 19][x - 1]
+        c = ["#c0b190", "#9c8d72", "#5b5042"][x % 3]
+        p.rect(x, top, 1, 22 - top, c)
+        if x % 4 == 1:
+            p.dot(x, top + 6 + x % 5, "#40372e")
+    p.poly([(1, 7), (5, 3), (10, 1), (15, 3), (17, 7), (11, 5), (5, 6)], "#dfbd74"); p.poly([(1, 7), (5, 3), (10, 1), (10, 3), (4, 6)], "#f1d998"); p.rect(4, 12, 4, 1, "#dfbd74"); p.rect(14, 10, 3, 1, "#dfbd74")
+    p.poly([(8, 22), (9, 15), (12, 12), (15, 14), (17, 18), (17, 22)], "#15141a"); p.rect(14, 17, 1, 5, "#35323a"); p.rect(16, 18, 1, 4, "#35323a")
+    p.rect(22, 18, 11, 4, "#3d8bd4"); p.rect(24, 19, 6, 1, "#74d3e0"); p.rect(22, 21, 11, 1, "#ffffff")
+    p.poly([(26, 19), (27, 11), (28, 9), (29, 13), (31, 19)], "#2f2f3c"); p.rect(29, 13, 1, 6, "#565668"); p.rect(25, 19, 7, 1, "#ffffff")
+    p.rect(0, 22, 33, 4, "#33333d"); p.rect(0, 22, 21, 1, "#5f5f6b"); p.rect(4, 24, 5, 1, "#4a4a55"); p.rect(17, 24, 6, 1, "#4a4a55"); p.rect(26, 23, 4, 1, "#5f5f6b")
+    return p.outline(INK)
+
+
+def bari():
+    """a red house with an arched door and too many plants"""
+    p = Px(27, 30)
+    p.rect(2, 4, 23, 23, "#b5432f"); p.rect(2, 4, 4, 23, "#dd7c57"); p.rect(20, 4, 5, 23, "#872b20"); p.rect(1, 2, 25, 2, "#ecd2a2"); p.rect(1, 3, 25, 1, "#bb8f58")
+    p.poly([(7, 27), (7, 15), (9, 11), (13, 9), (17, 11), (19, 15), (19, 27)], "#e8c690"); p.poly([(9, 27), (9, 15), (11, 12), (13, 11), (15, 12), (17, 15), (17, 27)], "#fff6e0")
+    p.poly([(10, 27), (10, 15), (12, 13), (14, 13), (16, 15), (16, 27)], "#4e271c"); p.rect(10, 15, 7, 3, "#e0a845"); p.rect(11, 14, 5, 1, "#e0a845"); p.rect(10, 18, 7, 1, "#fff6e0"); p.rect(13, 13, 1, 14, "#fff6e0"); p.dot(15, 22, "#e8c690")
+    p.rect(3, 7, 3, 4, "#2f5a6a"); p.rect(3, 7, 3, 1, "#74b0d0"); p.rect(21, 7, 3, 4, "#24465a"); p.rect(20, 11, 6, 1, "#ecd2a2"); p.rect(2, 11, 5, 1, "#ecd2a2")
+    for x in (20, 22, 24):
+        p.rect(x, 9, 1, 2, "#2b2836")
+    for x, y in [(3, 22), (4, 19), (2, 17), (5, 16), (3, 14), (5, 21), (21, 21), (23, 19), (22, 17), (24, 22), (21, 15), (24, 16)]:
+        p.rect(x, y, 2, 2, "#2f7a45"); p.dot(x, y, "#7fc24f"); p.dot(x + 1, y + 1, "#1f5a3a")
+    p.rect(2, 24, 5, 3, "#c9643f"); p.rect(2, 24, 5, 1, "#e88a62"); p.rect(20, 24, 5, 3, "#c9643f"); p.rect(20, 24, 5, 1, "#e88a62")
+    p.rect(0, 27, 27, 2, "#b9a894"); p.rect(0, 27, 27, 1, "#dccbb4"); p.rect(5, 28, 1, 1, "#8d7b70"); p.rect(14, 28, 1, 1, "#8d7b70"); p.rect(21, 28, 1, 1, "#8d7b70")
+    return p.outline(INK)
+
+
+def orava():
+    """a castle stacked up its rock"""
+    p = Px(31, 34)
+    p.poly([(1, 31), (4, 22), (9, 17), (22, 14), (27, 20), (30, 31)], "#8f8a86"); p.poly([(1, 31), (4, 22), (9, 17), (11, 22), (8, 31)], "#c4bdb0"); p.poly([(22, 14), (27, 20), (30, 31), (22, 31), (24, 22)], "#625d66")
+    for x, y in [(6, 27), (12, 28), (18, 29), (25, 27), (15, 25)]:
+        p.rect(x, y, 3, 1, "#6d6870")
+    p.rect(17, 6, 7, 12, "#efdcae"); p.rect(22, 6, 2, 12, "#c79c5e"); p.poly([(15, 6), (20, 0), (21, 0), (26, 6)], "#3a3547"); p.poly([(15, 6), (20, 0), (20, 6)], "#5d5870"); p.rect(19, 9, 2, 2, "#3a3040"); p.rect(16, 12, 9, 1, "#8a5a34"); p.dot(20, 0, "#ffd84d")
+    p.rect(6, 11, 8, 8, "#e4c98f"); p.rect(12, 11, 2, 8, "#b98d56"); p.poly([(4, 11), (7, 7), (12, 7), (15, 11)], "#3a3547"); p.rect(7, 7, 4, 1, "#5d5870"); p.dot(8, 14, "#3a3040"); p.dot(11, 14, "#3a3040")
+    p.rect(3, 18, 20, 7, "#f3e2b8"); p.rect(20, 18, 3, 7, "#d3b27c"); p.rect(2, 16, 22, 2, "#3a3547"); p.rect(2, 16, 22, 1, "#5d5870")
+    for x in (5, 9, 14, 18):
+        p.rect(x, 20, 2, 2, "#a8543a"); p.dot(x, 21, "#2b2836"); p.dot(x + 1, 21, "#2b2836")
+    p.poly([(18, 28), (18, 23), (22, 20), (28, 20), (29, 28)], "#ffffff"); p.rect(27, 20, 2, 8, "#ccd2de"); p.line(18, 22, 22, 19, "#6b3a2a"); p.line(22, 19, 28, 19, "#6b3a2a"); p.rect(21, 23, 2, 2, "#9b2f38"); p.rect(25, 23, 2, 2, "#9b2f38")
+    p.rect(0, 30, 31, 3, "#4fa64a"); p.rect(0, 30, 31, 1, "#8cc95a")
+    for x, y, c, d in [(3, 27, "#e08a3c", "#b8552c"), (27, 28, "#2f7a45", "#1f5a3a"), (12, 29, "#e8a850", "#b8552c")]:
+        p.rect(x - 1, y, 4, 3, c); p.rect(x, y - 1, 2, 1, c); p.rect(x + 1, y + 1, 2, 2, d)
+    return p.outline(INK)
+
+
+def krakow():
+    """St. Mary's Basilica, one tower taller than the other"""
+    p = Px(27, 38)
+
+    def shaft(x, w, y0):
+        p.rect(x, y0, w, 35 - y0, "#c2503f"); p.rect(x, y0, 1, 35 - y0, "#e2775a"); p.rect(x + w - 2, y0, 2, 35 - y0, "#8f2f2c")
+        for y in range(34 - 5, y0 - 1, -5):
+            p.rect(x, y, w, 1, "#f3e0c4"); p.rect(x + w // 2 - 1, y + 2, 2, 2, "#fff6e0"); p.rect(x + w // 2 - 1, y + 2, 1, 2, "#2b2836")
+    p.rect(9, 19, 9, 16, "#b0463a"); p.poly([(8, 19), (13, 11), (18, 19)], "#4a4460"); p.poly([(8, 19), (13, 11), (13, 19)], "#6a648a")
+    p.rect(11, 21, 5, 7, "#fff6e0"); p.rect(12, 20, 3, 1, "#fff6e0"); p.rect(12, 21, 3, 7, "#33405e"); p.rect(13, 21, 1, 7, "#8fa4c4")
+    shaft(2, 8, 12); shaft(17, 8, 17)
+    p.rect(3, 9, 6, 3, "#c2503f"); p.rect(7, 9, 2, 3, "#8f2f2c"); p.poly([(3, 9), (5.5, -1), (8, 9)], "#4d6478"); p.poly([(3, 9), (5.5, -1), (5, 9)], "#7d97aa"); p.rect(3, 5, 5, 1, "#ffd84d"); p.rect(1, 8, 1, 4, "#4d6478"); p.rect(10, 8, 1, 4, "#4d6478"); p.dot(1, 7, "#ffd84d"); p.dot(10, 7, "#ffd84d")
+    p.rect(18, 13, 6, 4, "#4d6478"); p.rect(19, 12, 4, 1, "#7d97aa"); p.rect(18, 14, 3, 2, "#7d97aa"); p.rect(20, 9, 2, 3, "#4d6478"); p.dot(20, 8, "#ffd84d"); p.dot(21, 8, "#ffd84d"); p.dot(17, 15, "#ffd84d"); p.dot(24, 15, "#ffd84d")
+    p.rect(11, 29, 5, 6, "#e8d3a4"); p.rect(11, 28, 5, 1, "#4f8a72"); p.rect(12, 27, 3, 1, "#86bfa2"); p.rect(12, 31, 3, 4, "#4a2a1e")
+    p.rect(0, 35, 27, 2, "#b5a8a4"); p.rect(0, 35, 27, 1, "#dcd2ca"); p.rect(4, 36, 3, 1, "#8d8084"); p.rect(18, 36, 4, 1, "#8d8084")
+    return p.outline(INK)
+
+
 def cruise():
     """the ship that sails your cruise, facing right"""
     p = Px(40, 20)
@@ -422,6 +614,18 @@ LOOKS = {  # shirt, its shade, trousers, shoes, backpack, and what else he wore 
     "stockholm": ("#ffffff", "#dfe3f0", "#3f5f94", "#ffffff", "#a05a2c", ""), "tenerife": ("#ffffff", "#c2c8dc", "#8fb0d6", "#ffffff", "#a05a2c", ""),
     "london": ("#2b2c3a", "#eef0f6", "#23243a", "#3a3c4c", None, "open"), "neuschwanstein": ("#2b2c3a", "#5d5646", "#23243a", "#ffffff", None, "open"),
     "cruise": ("#ffffff", "#2a5c9e", "#ffffff", "#8a5a3a", None, "captain stripes"),
+    "tunisia-carriage": ("#f2f3f8", "#8d95ad", "#3f5fa8", "#2b2836", None, "straw shorts"), "tunisia-dolphin": ("#4f9fe6", "#2f78c0", "#23305c", "#6b5140", None, "straw shorts"),
+    "tunisia-palm": ("#f3b98d", "#d98f6a", "#20222e", "#2b2836", None, "shorts"), "illusion-museum": ("#ffffff", "#c2c8dc", "#dcc8a4", "#ffffff", None, "shorts"),
+    "linkoping": ("#2b2c3a", "#eef0f6", "#23243a", "#3a3c4c", None, "open party"), "portofino": ("#2f3360", "#d7cfc0", "#7fa3d0", "#ffffff", "#a05a2c", "shorts"),
+    "santa-margherita": ("#2f3360", "#d7cfc0", "#7fa3d0", "#ffffff", "#a05a2c", "glasses shorts"), "photo-night": ("#d92f3f", "#8a1626", "#c93a3f", "#ffffff", None, "flowers shorts"),
+    "sa-caleta": ("#9c2a40", "#5f1428", "#b7a793", "#8a5a3a", None, ""), "es-cubells": ("#9c2a40", "#5f1428", "#b7a793", "#8a5a3a", None, ""),
+    "gala-night": ("#23243a", "#ffffff", "#23243a", "#0a0a12", None, "open tie"), "etihad-towers": ("#ffffff", "#c2c8dc", "#cbb48c", "#ffffff", None, ""),
+    "emirates-palace": ("#ffffff", "#c2c8dc", "#cbb48c", "#ffffff", "#2b2d38", ""), "grand-mosque": ("#ffffff", "#c2c8dc", "#cbb48c", "#ffffff", None, ""),
+    "burj-khalifa": ("#23243a", "#12121b", "#cbb48c", "#ffffff", None, ""), "museum-of-the-future": ("#ffffff", "#c2c8dc", "#dcc8a4", "#ffffff", None, "splash shorts"),
+    "al-badayer": ("#ffffff", "#c2c8dc", "#cbb48c", "#8a5a3a", None, "scarf"), "hohe-wand": ("#6d7aa0", "#4c577c", "#23242e", "#2b2f48", None, "bucket shorts"),
+    "reynisfjara": ("#2b2c38", "#8f909b", "#4b5069", "#15151d", None, "open beanie"), "bari": ("#262733", "#15151d", "#e6d6b4", "#ffffff", None, "shorts"),
+    "schneeberg": ("#41609c", "#2c4474", "#262838", "#3c3a40", None, ""), "orava": ("#2b2c3a", "#b4b6c0", "#8fb0d6", "#ffffff", None, "open"),
+    "krakow": ("#efe6d2", "#c2b498", "#cbb48c", "#ffffff", None, ""),
 }
 
 
@@ -444,11 +648,26 @@ def traveller(f, look=""):
         rows[:4] = ["...mmmmm..", "..mBBmmmm.", ".mmBBmmmm.", ".RRRRRRRRR"]
     if "captain" in extra:
         rows[:4] = ["..mmmmmm..", ".mmmYYmmm.", ".mmmmmmmm.", "..KKKKKKK."]
+    if "straw" in extra:
+        rows[:4] = ["...11111..", "..1111111.", "..2222222.", "1111111111"]
+    if "bucket" in extra:
+        rows[:4] = ["...33333..", "..3333333.", "..3333333.", "3333333333"]
+    if "beanie" in extra:
+        rows[:4] = ["...KmmK...", "..mmKmmm..", ".mKmmmKmm.", ".KKKKKKKK."]
+    if "scarf" in extra:
+        rows[:5] = ["...RmRmR..", "..RmRmRmR.", ".RmRmRmRm.", ".RRRRRRRR.", ".mFFFFFFmR"]
+        rows[5:11] = ["..FkFFkF.m", "..FFFFFF.R", "...FfFF..m", "..WWWWWWRR", ".AWWWWWWmR", ".AWWWWWWAm"]
+    if "tie" in extra:
+        rows[8] = "..WKKKKW.."
+    if "splash" in extra:
+        rows[9], rows[10] = ".AWWRBWWA.", ".AWWYEWWA."
     if "glasses" in extra:
         rows[5] = "..KKKKKK.."
-    pal = dict(C, h="#5a3825", p=pack or shirt, W=shirt, w=shade, A=shirt, J=legs_, j="#f3b98d" if "shorts" in extra else legs_, Z=shoe, c="#a6e0ea", m="#f6f1ea")
-    p = Px(12, 19).rows(1, 1, rows, pal)
-    if not {"cap", "captain"} & set(extra.split()):
+    pal = dict(C, h="#5a3825", p=pack or shirt, W=shirt, w=shade, A=shirt, J=legs_, j="#f3b98d" if "shorts" in extra else legs_, Z=shoe, c="#a6e0ea", m="#f6f1ea", **{"1": "#ecd9a4", "2": "#2c3f78", "3": "#5a5264"})
+    if "party" in extra:                   # a paper cone on top of the hair
+        rows = ["......m...", ".....mm...", ".....mR...", "....mmm...", "....mmRm..", "...mRmmm..", "...mmmmm.."] + ["..hmmmmhh."] + rows[2:]
+    p = Px(12, len(rows) + 2).rows(1, 1, rows, pal)
+    if not {"cap", "captain", "straw", "bucket", "party", "scarf", "beanie"} & set(extra.split()):
         p.dot(4, 1, "#7a4e33"); p.dot(5, 1, "#7a4e33"); p.dot(3, 2, "#7a4e33")
     return p.outline(INK)
 
@@ -580,7 +799,7 @@ def puff(r):
 def all_sprites():
     s = {n: f() for n, f in dict(crete=crete, amsterdam=amsterdam, paris=paris, prague=prague, vasa=vasa, tenerife=tenerife, london=london, castle=neuschwanstein, cruise=cruise, liner=liner,
                                  tram=tram, church=church, hillcastle=hillcastle, chapel=chapel, lakechurch=lakechurch, walled=walled, bran=bran, luzzu=luzzu, camel=camel, dubai=dubai, pisa=pisa,
-                                 moose=moose, engine=engine, carriage=carriage, rowboat=rowboat, pin=pin, badge=badge, port=port).items()}
+                                 moose=moose, caleche=caleche, crayfish=crayfish, portofino=portofino, ibiza=ibiza, mosque=mosque, hohewand=hohewand, basalt=basalt, bari=bari, orava=orava, krakow=krakow, engine=engine, carriage=carriage, rowboat=rowboat, pin=pin, badge=badge, port=port).items()}
     s["liner-left"] = s["liner"].flipped()
     s["engine-right"], s["rowboat-right"] = s["engine"].flipped(), s["rowboat"].flipped()
     for i, f in enumerate(planes()):
