@@ -44,28 +44,30 @@ test("the city has its own link, and Escape leads out of it step by step", async
   expect(await state(site)).toEqual(["Emlékek", "", false]);
 });
 
-test("two fingers open the city, and close it again", async ({ visit }) => {
+test("two fingers neither open the city nor close it: a tap and the button do", async ({ visit }) => {
   const site = await visit({ at: "#hungary" });
   await site.run(IN);
-  const pinch = async (from, to) => (await site.fingers(...[-1, 1].map((s) => Array.from({ length: 9 }, (_, i) => [195 + s * (from + ((to - from) * i) / 8), 337])))).lift(IN);
-  await site.show([21.4, 46.9]);
-  await pinch(15, 180);
-  expect(await state(site), "far away from it there is nothing to open").toEqual(LAND);
-  await pinch(180, 60);
+  const pinch = async (from, to) => { for (let i = 0; i < 3; i++) await (await site.fingers(...[-1, 1].map((s) => Array.from({ length: 9 }, (_, i) => [195 + s * (from + ((to - from) * i) / 8), 337])))).lift(IN); };
   await site.show(capital);
   await pinch(15, 180);
+  expect(await state(site)).toEqual(LAND);
+  await site.show(capital);
+  await site.tap(capital, 12);
+  await site.run(IN);
   expect(await state(site)).toEqual(CITY);
   await pinch(180, 15);
+  expect(await state(site)).toEqual(CITY);
+  await site.click("#back", IN);
   expect(await state(site)).toEqual(LAND);
 });
 
-test("whoever taps next to the city is back in Hungary", async ({ visit }) => {
+test("a tap next to the city leads nowhere", async ({ visit }) => {
   const site = await visit({ calm: true, at: "#budapest" });
   await site.run(800);
   await site.show([300, 160]);
   await site.tap([300, 160], 0);
   await site.run(400);
-  expect(await state(site)).toEqual(LAND);
+  expect(await state(site)).toEqual(CITY);
 });
 
 test("every sight can be visited and has something to say; our own house is not among them", async ({ visit }) => {

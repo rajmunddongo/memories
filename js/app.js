@@ -143,7 +143,6 @@
     night: YEAR.days.fireworks, // they look best in the dark
     onPick: pick,
     onFind: find,
-    onBeyond,
     onCount(n) {
       shown = n;
       count();
@@ -154,9 +153,6 @@
   let map = world, level = 0; // the one on show
   const inland = () => level > 0;
   const every = () => maps.filter(Boolean);
-  function onBeyond(way, door) {
-    return way > 0 ? door && enter() : leave();
-  }
   const nothing = () => ({ kind: inland() ? "none" : "latest" }); // what there is to see while nothing is picked
   const spotOf = (c) => (levelOf(c.landmark) > level ? LEVELS[level + 1].door : c.landmark); // on the big map all of Hungary is one house
   const drawing = (n, k) => every().reduce((d, m) => d || m.sprite(n, k), null);
@@ -303,18 +299,11 @@
     }
     if (hit.door) return enter();
     if (hit.kind === "home") return;
-    if (hit.kind === "unvisited") return inland() ? leave(false, () => level || abroad(hit.name)) : choose({ kind: "unvisited", name: hit.name, code: hit.code });
+    if (hit.kind === "unvisited") return choose({ kind: "unvisited", name: hit.name, code: hit.code });
     const l = landmark(hit.id);
     if (l && l.say) speak(hit.id, tr(l.say)); // the sights of Budapest have something to say
     if (choice.id === hit.id && hit.kind === "landmark") return openCard(cards.findIndex((c) => c.landmark === hit.id));
     choose({ kind: hit.kind, id: hit.id });
-  }
-  /* somebody tapped a neighbour of Hungary (around Budapest there is only Hungary) */
-  function abroad(name) {
-    if (!window.WORLD.names.includes(name)) return;
-    const c = D.countries.find((q) => q.map === name), m = c && world.markers().find((q) => q.id === c.id || (landmark(q.id) || {}).country === c.id);
-    if (m) pick(m);
-    else choose({ kind: "unvisited", name, code: window.WORLD.codes[window.WORLD.names.indexOf(name)] });
   }
   /* postcards from a day of the cruise, wherever they are on the map */
   const cruiseDay = (c) => (D.cruise && c.date ? Math.round((day(c.date) - day(D.cruise.from)) / 864e5) : -1);
@@ -1404,7 +1393,7 @@
     if (!LEVELS[k]) return Promise.reject(new Error("There is no such map"));
     if (!k) return Promise.resolve();
     if (!maps[k]) {
-      const m = (maps[k] = window.createMap($("map"), { land: LEVELS[k].id, reduced: calm.matches, night, season: map.season(), onPick: pick, onFind: find, onBeyond, onMove: () => map === m && tags() }));
+      const m = (maps[k] = window.createMap($("map"), { land: LEVELS[k].id, reduced: calm.matches, night, season: map.season(), onPick: pick, onFind: find, onMove: () => map === m && tags() }));
       m.canvas.hidden = true;
       m.there = m.ready.then(
         () => (m.start({}), m.pause(true), (m.awake = true), unread(), insets()),
@@ -1691,7 +1680,7 @@
   $("zoom-in").append(icon("plus", 2));
   $("zoom-out").append(icon("minus", 2));
   $("zoom-in").onclick = () => map.zoom(1.35);
-  $("zoom-out").onclick = () => (inland() && map.low() ? leave() : map.zoom(1 / 1.35));
+  $("zoom-out").onclick = () => map.zoom(1 / 1.35);
   $("back").onclick = () => leave();
   $("pack").onclick = () => openBag();
   $("turn").onclick = turn;

@@ -59,33 +59,38 @@ test("nobody can stop the zoom halfway, neither with a finger nor with the wheel
   expect(await state(desk)).toEqual(HERE);
 });
 
-test("two fingers or the wheel: closer than close opens Hungary, further than far leaves it", async ({ visit }) => {
-  const site = await visit();
+test("only a tap opens Hungary and only the button leads out of it; fingers and the wheel just make the map larger or smaller", async ({ visit }) => {
+  const site = await visit(), pinch = async (from, to) => { for (let i = 0; i < 3; i++) await (await site.fingers(...[-1, 1].map((s) => Array.from({ length: 9 }, (_, i) => [195 + s * (from + ((to - from) * i) / 8), 337])))).lift(IN); };
+  const size = (on) => on.eyes("camera").then((c) => c.z);
   await site.show(D.home.at);
-  const pinch = async (from, to) => (await site.fingers(...[-1, 1].map((s) => Array.from({ length: 9 }, (_, i) => [195 + s * (from + ((to - from) * i) / 8), 337])))).lift(IN);
-  await pinch(60, 75);
-  expect(await state(site), "a little closer is only closer").toEqual(AWAY);
+  let was = await size(site);
   await pinch(15, 180);
+  expect(await size(site)).toBeGreaterThan(was);
+  expect(await state(site), "as close as it gets, and still the big map").toEqual(AWAY);
+  await site.show(D.home.at);
+  await site.tap(D.home.at, 8);
+  await site.run(IN);
   expect(await state(site)).toEqual(HERE);
-  await pinch(75, 65);
-  expect(await state(site), "a little further is only further").toEqual(HERE);
+  was = await size(site);
   await pinch(180, 15);
+  expect(await size(site)).toBeLessThan(was);
+  expect(await state(site), "as far away as it gets, and still Hungary").toEqual(HERE);
+  await site.click("#back", IN);
   expect(await state(site)).toEqual(AWAY);
-  await site.show([12.5, 43.5]);
-  await pinch(15, 180);
-  expect(await state(site), "Italy has no map of its own").toEqual(AWAY);
 
   const desk = await visit({ size: DESK });
-  await desk.show(D.home.at);
-  const wheel = async (way) => {
+  const all = async (way) => {
     await desk.page.mouse.move(640, 320);
     for (let i = 0; i < 16; i++) (await desk.page.mouse.wheel(0, 120 * way), await desk.run(60));
+    for (let i = 0; i < 8; i++) await desk.click(way < 0 ? "#zoom-in" : "#zoom-out", 300);
     await desk.run(IN);
   };
-  await wheel(-1);
-  expect(await state(desk)).toEqual(HERE);
-  await wheel(1);
-  expect(await state(desk)).toEqual(AWAY);
+  await desk.show(D.home.at, 0.5, 0.4);
+  await all(-1);
+  expect(await state(desk), "wheel and plus button").toEqual(AWAY);
+  await desk.pick("Hungary", IN);
+  await all(1);
+  expect(await state(desk), "wheel and minus button").toEqual(HERE);
 });
 
 test("our own house is not on it", async ({ visit }) => {
@@ -145,14 +150,15 @@ test("a new town needs no drawing of its own", async ({ visit }) => {
   expect(await bare.page.locator(".panel .art canvas").count(), "its picture in the panel").toBe(1);
 });
 
-test("a neighbour leads back to the big map", async ({ visit }) => {
+test("a tap on a neighbour leads nowhere, it only closes the panel", async ({ visit }) => {
   const site = await visit({ calm: true, at: "#hungary" });
   await site.run(400);
+  await site.pick("Eger", 100);
   await site.show([19.4, 48.7]);
   await site.tap([19.4, 48.7], 0);
   await site.run(400);
-  expect(await state(site)).toEqual(AWAY);
-  expect(await site.text(".panel h2")).toBe("Orava Castle");
+  expect(await state(site)).toEqual(HERE);
+  expect(await site.eyes("shown", "#panel")).toBe(false);
 });
 
 test("a stamp in the passport leads back to the big map, too", async ({ visit }) => {

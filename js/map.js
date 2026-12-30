@@ -1,11 +1,12 @@
 /* The living maps. Draws a pixel world on one small canvas, enlarged so that every
  * art pixel stays a sharp square, and moves everything that lives in it.
  *
- *   const map = createMap(element, { reduced, night, season, onPick, onFind, onCount, onMove, onBeyond });
+ *   const map = createMap(element, { reduced, night, season, onPick, onFind, onCount, onMove });
  *   map.ready.then(() => map.start({ intro: true, then }));
  *
  * The maps lie inside each other. With { land: "hungary" } it is the one behind the house, with { land: "budapest" } the
- * one behind the Parliament: the same life on another piece of land. A marker with a door leads one map further in.
+ * one behind the Parliament: the same life on another piece of land. A marker with a door leads one map
+ * further in when somebody taps it. Fingers and the wheel only ever make the map on show larger or smaller.
  *
  * Distances are in art pixels unless a name says otherwise.
  */
@@ -1253,16 +1254,6 @@
     /* ---------------------------------------------------------------- touching the map */
     let gesture = null, glide = null;
     const held = () => deep || (fly && fly.held); // on the way from one map to the other nobody else steers
-    /* Past the last step of the zoom lies the other map. way: 1 closer, -1 further; true if there was one */
-    function beyond(way, px, py) {
-      // the house stands for the whole country, the capital for everything around it
-      const p = toArt(px, py), m = markerAt(px, py), n = W.names[ids.data[clamp(Math.floor(p.y), 0, W.h - 1) * W.w + clamp(Math.floor(p.x), 0, W.w - 1)]];
-      const door = m && m.door ? m : markers.find((q) => q.door && (inland ? Math.hypot(q.x - p.x, q.y - p.y) < 40 : n === D.home.country));
-      if (!opts.onBeyond || !opts.onBeyond(way, !!door)) return false;
-      fingers.clear();
-      gesture = null;
-      return true;
-    }
     const fingers = new Map();
     const toArt = (px, py) => ({ x: left + px / cam.z, y: top + py / cam.z });
     function markerAt(px, py) {
@@ -1331,7 +1322,8 @@
       const n = W.names[ids.data[clamp(y, 0, W.h - 1) * W.w + clamp(x, 0, W.w - 1)]];
       if (n) {
         const c = visited.get(n);
-        if (n === D.home.country) return onPick(inland ? { id: null, kind: "ground" } : { id: "home", kind: "home", door: DOORS.home && DOORS.home.to });
+        if (inland) return onPick({ id: null, kind: "ground" });
+        if (n === D.home.country) return onPick({ id: "home", kind: "home", door: DOORS.home && DOORS.home.to });
         if (!c) return onPick({ id: null, kind: "unvisited", name: n, code: W.codes[W.names.indexOf(n)] });
         const own = markers.filter((q) => q.country === n).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
         if (own[0]) return onPick({ id: own[0].id, kind: own[0].kind });
@@ -1351,7 +1343,7 @@
       top = cam.y - vh / 2 / cam.z;
       dirty = true;
     }
-    let settle = 0, push = {}; // push: how long the wheel has been turning against the end of the zoom
+    let settle = 0;
     function settleZoom(px, py) {
       const z = snap(cam.z);
       if (Math.abs(z - cam.z) < 0.001) return;
@@ -1412,8 +1404,7 @@
         keepInside();
         left = cam.x - vw / 2 / cam.z;
         top = cam.y - vh / 2 / cam.z;
-        gesture.want = (gesture.z * d) / gesture.d;
-        zoomAround(mid.x, mid.y, gesture.want);
+        zoomAround(mid.x, mid.y, (gesture.z * d) / gesture.d);
         return;
       }
       const g = gesture, dx = p.x - g.last.x, dy = p.y - g.last.y, now = performance.now(), dt = Math.max(1, now - g.t);
@@ -1451,8 +1442,6 @@
       }
       if (!g) return;
       if (g.kind === "pinch") {
-        const way = g.want > maxZoom * 1.25 ? 1 : g.want < minZoom * 0.75 ? -1 : 0;
-        if (way && beyond(way, g.mid.x, g.mid.y)) return;
         if (fingers.size === 1) {
           const q = [...fingers.values()][0];
           gesture = { kind: "drag", x: q.x, y: q.y, last: q, t: performance.now(), vx: 0, vy: 0, moved: 99 };
@@ -1485,10 +1474,7 @@
         e.preventDefault();
         if (opening || held()) return;
         fly = follow = glide = null;
-        const p = local(e), k = e.deltaMode === 1 ? 18 : 1, by = clamp(e.deltaY * k, -90, 90) * (e.ctrlKey ? 0.011 : 0.0024), now = performance.now();
-        const way = by < 0 && cam.z >= maxZoom - 0.001 ? 1 : by > 0 && cam.z <= minZoom + 0.001 ? -1 : 0;
-        push = way && way === push.way && now - push.t < 400 ? { way, t: now, by: push.by + Math.abs(by) } : { way, t: now, by: 0 };
-        if (push.by > 0.8 && beyond(way, p.x, p.y)) return void (push = {});
+        const p = local(e), k = e.deltaMode === 1 ? 18 : 1, by = clamp(e.deltaY * k, -90, 90) * (e.ctrlKey ? 0.011 : 0.0024);
         zoomAround(p.x, p.y, cam.z * Math.exp(-by));
         clearTimeout(settle);
         settle = setTimeout(() => settleZoom(p.x, p.y), 150);
@@ -1560,7 +1546,6 @@
       /* one map leads into the other: down to a place, back up from there, and into focus. height: how close the view usually is */
       middle: M.middle,
       height: () => homeZoom,
-      low: () => cam.z <= minZoom + 1.01 / dpr,
       home(ms, then) {
         deep = false;
         if (ms) {
