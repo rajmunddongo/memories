@@ -235,7 +235,7 @@ window.MEMORIES = {
       alt: { en: "Rajmi from behind in a red and white headscarf, sitting on a sand dune", hu: "Rajmi hátulról, piros-fehér kendőben, egy homokdűnén ülve" },
     },
     {
-      id: "berlin", landmark: "berlin", date: "2026-05-15", upright: false, focus: [0.5, 0.55],
+      id: "berlin", landmark: "berlin", date: "2026-05-15", upright: false, photo: "photos/berlin.jpg", focus: [0.5, 0.55],
       place: { en: "Berlin, Germany", hu: "Berlin, Németország" },
       text: { en: "", hu: "" },
       alt: { en: "Rajmi and two friends arm in arm on a blue evening, the Brandenburg Gate lit up behind them", hu: "Rajmi és két barátja összekarolva a kék estében, mögöttük a kivilágított Brandenburgi kapu" },
