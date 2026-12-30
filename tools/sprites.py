@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+import seasons
 from pixelkit import Px, B4, dither, noise2, rgb
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -650,6 +651,9 @@ LOOKS = {  # shirt, its shade, trousers, shoes, backpack, and what else he wore 
     "reynisfjara": ("#2b2c38", "#8f909b", "#4b5069", "#15151d", None, "open beanie"), "bari": ("#262733", "#15151d", "#e6d6b4", "#ffffff", None, "shorts"),
     "schneeberg": ("#41609c", "#2c4474", "#262838", "#3c3a40", None, ""), "orava": ("#2b2c3a", "#b4b6c0", "#8fb0d6", "#ffffff", None, "open"),
     "krakow": ("#efe6d2", "#c2b498", "#cbb48c", "#ffffff", None, ""),
+    # and at home, or where there is no postcard yet, whatever the season asks for
+    "winter": ("#3d6fb0", "#2a5288", "#3f4a63", "#5a4030", "#a05a2c", "beanie shawl"), "spring": ("#8ccdb4", "#64a892", "#3f5f94", "#ffffff", "#a05a2c", ""),
+    "summer": ("#ffd25a", "#e0a63a", "#5b7ba8", "#ffffff", "#a05a2c", "glasses shorts"), "autumn": ("#b5562f", "#8a3d22", "#4a5270", "#6b4a2f", "#a05a2c", "shawl"),
 }
 
 
@@ -681,6 +685,8 @@ def traveller(f, look=""):
     if "scarf" in extra:
         rows[:5] = ["...RmRmR..", "..RmRmRmR.", ".RmRmRmRm.", ".RRRRRRRR.", ".mFFFFFFmR"]
         rows[5:11] = ["..FkFFkF.m", "..FFFFFF.R", "...FfFF..m", "..WWWWWWRR", ".AWWWWWWmR", ".AWWWWWWAm"]
+    if "shawl" in extra:
+        rows[7], rows[8], rows[9] = "..RRRRRR..", rows[8][:6] + "R" + rows[8][7:], rows[9][:6] + "R" + rows[9][7:]
     if "tie" in extra:
         rows[8] = "..WKKKKW.."
     if "splash" in extra:
@@ -848,7 +854,7 @@ def all_sprites():
     for n in FLAGS:
         s[f"flag:{n}:0"], s[f"flag:{n}:1"] = flagpole(n, 0), flagpole(n, 1)
         s[f"cloth:{n}"] = flag(n)
-    return s
+    return {**s, **seasons.sprites(s)}
 
 
 def build():

@@ -1,32 +1,56 @@
 """Draws the world map.
 
-Writes three pictures of the same size, one art pixel per picture pixel:
-  img/world-day.png    every country in full colour
-  img/world-shade.png  every country in shadow
-  img/world-ids.png    which country each pixel belongs to (red channel, 0 = sea)
-and js/world.js with the numbers the page needs. The page mixes the first two,
-so a country lights up as soon as it is listed in js/places.js.
+Writes pictures of the same size, one art pixel per picture pixel:
+  img/world-winter.png, -spring, -summer, -autumn   every country in full colour
+  img/world-shade.png                               every country in shadow
+and js/world.js with the numbers the page needs, among them which country each
+pixel belongs to. The page mixes one season with the shadow, so a country lights
+up as soon as it is listed in js/places.js.
 Country shapes: Natural Earth, public domain, through the world-atlas package.
 """
 import base64
 import io
 import json
 import math
-import os
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
-from pixelkit import Px, dither, fractal1, noise2, rgb
+from pixelkit import B4, Px, dither, noise2
 
 ROOT = Path(__file__).resolve().parent.parent
 SCALE = 8                      # art pixels per degree of longitude
 LON0, LON1 = -26, 58
 LAT0, LAT1 = 10, 72.5          # south, north
-SEA = ["#1c5f86", "#24729a", "#2f89ab", "#4aa9b9", "#7fd0c4"]
 SHADE = ["#2a324c", "#333d59", "#3b4766", "#445274", "#525f86"]
+SNOW = ["#a8bfdf", "#bdd0e9", "#d0dff1", "#e6eff9"]       # not quite white, so that falling snow can be seen on it
+# the colours of each season. fields: pairs of stripes; peak: how far down the mountains the snow reaches
+SEASONS = {
+    "summer": dict(
+        sea=["#1c5f86", "#24729a", "#2f89ab", "#4aa9b9", "#7fd0c4"], foam="#b9ecd9", deep="#1b6582", beach="#f2dfa2", cliff="#c79a5e", river="#4aa9c4", lake=("#3f9fbe", "#2f89ab"),
+        lush=["#5aa04a", "#6fb84f", "#86c85a", "#a2d568"], dry=["#bb9f52", "#cfb566", "#e2ce7f", "#eedd9a"], cold=["#3f8455", "#4f9760", "#6cae72"],
+        tundra=["#55735a", "#6d8c66", "#8aa678", "#a9bd8c"], sand=["#d6b067", "#e6c67b", "#f2da98"], under_rail="#54803f",
+        trees=[("#3f9147", "#2c6f3c")], olive=[("#7f9a3d", "#5f7a30")], fields=[("#d8c25a", "#c3a945"), ("#a8d35e", "#8fbf4c"), ("#e3cf72", "#cdb457"), ("#b9a24e", "#9f8a40")], peak=.40),
+    "spring": dict(
+        sea=["#1f6790", "#287ba3", "#3593b3", "#54b3bf", "#8bd9c9"], foam="#c6f2e0", deep="#1e6c8c", beach="#f5e6b0", cliff="#c79a5e", river="#58b6d2", lake=("#4cabc9", "#3895b5"),
+        lush=["#63b04a", "#7cc954", "#97da62", "#b4e878"], dry=["#a4b152", "#bcc863", "#d2d97c", "#e4e89d"], cold=["#4a955a", "#5fae68", "#82c67c"],
+        tundra=["#6b8a63", "#86a572", "#a5bf86", "#d5e2d2"], sand=["#d6b067", "#e6c67b", "#f2da98"], under_rail="#5a9142",
+        trees=[("#58ad4a", "#3a8840"), ("#58ad4a", "#3a8840"), ("#6fc04f", "#479a44"), ("#ffc2d6", "#ee8fb2"), ("#ffffff", "#f2c4d4")], olive=[("#8fae46", "#6b8d36"), ("#8fae46", "#6b8d36"), ("#ffd9e4", "#eda5bf")],
+        fields=[("#8fd45c", "#74bf4c"), ("#f4e14c", "#d9c436"), ("#a6e06c", "#86cb56"), ("#b9965e", "#a07d4a")], peak=.52),
+    "autumn": dict(
+        sea=["#1f5676", "#29688a", "#397f9b", "#559cac", "#87bfb8"], foam="#bfe0d2", deep="#1f5c76", beach="#ecd49a", cliff="#b98a52", river="#4a9bb4", lake=("#4390ab", "#347c98"),
+        lush=["#93a046", "#b4b04c", "#d3bb58", "#e6cd72"], litter=["#b96f34", "#cd8a3e", "#dfa94f", "#ebc268"], dry=["#b98c48", "#cfa658", "#e0be74", "#ecd192"], cold=["#6f8447", "#8f9850", "#b3ab5c"],
+        tundra=["#94533f", "#b36c45", "#c98a52", "#d9ab70"], sand=["#d6b067", "#e6c67b", "#f2da98"], under_rail="#7d8238",
+        trees=[("#e8812f", "#b9551f"), ("#f0a637", "#c97a24"), ("#d24a30", "#9c2f2a"), ("#e9c23f", "#bf932a"), ("#8a9a3c", "#66772f")], olive=[("#8f8f3a", "#6d6f2d"), ("#d98f35", "#ad6726")],
+        fields=[("#b58c5c", "#99734a"), ("#e0c06a", "#c8a552"), ("#a8805a", "#8c6844"), ("#d0803a", "#a85a2e")], peak=.46),
+    "winter": dict(
+        sea=["#1c4f7c", "#286591", "#3b7fa8", "#62a0bf", "#9ccbd9"], foam="#d3edf3", deep="#1f5b82", beach="#e6dcb8", cliff="#8d9cba", river="#a4d4e8", lake=("#b9e0ee", "#d6eef6"),
+        lush=["#7a9c58", "#8fad62", "#a5bd70", "#bccc82"], dry=["#ab9c58", "#c0b26b", "#d3c783", "#e2d9a0"], cold=["#5a8260", "#6e956c", "#8dad80"],
+        tundra=["#7b8a80", "#96a394", "#b2bda9", "#cfd8c6"], sand=["#d6b067", "#e6c67b", "#f2da98"], under_rail="#9fb4cf",
+        trees=[("#8b6f63", "#5d4a4c")], olive=[("#84965a", "#63754a")], fields=[("#a9a860", "#94924f"), ("#96b064", "#829c54"), ("#b9ad70", "#a3965c"), ("#a08c56", "#8a7748")], peak=.86),
+}
 
 
 def merc(lat):
@@ -132,6 +156,9 @@ PEAKS = [  # line, size, spacing
     ([(33.8, 28.6)], 2, 8), ([(35.6, 28), (38, 24.4), (41, 20.4), (43.6, 16.6)], 1, 11), ([(38.4, 12.6), (39.4, 11)], 2, 10), ([(56.4, 24.6), (57.6, 23.3)], 1, 8),
     ([(-18.6, 65.4), (-20.6, 65.7)], 1, 9), ([(-22.8, 66)], 1, 8), ([(56.8, 57), (57.4, 60), (57.4, 63)], 2, 10)]
 GLACIERS = [(-16.8, 64.45, 9, 7), (-20, 64.7, 5, 4), (-18.8, 64.85, 4, 3), (-19.4, 63.65, 4, 2.4), (7.2, 61.7, 3, 2.4), (13.9, 66.7, 2.4, 2.4)]
+TREES = {"tree": [".aa.", "aaab", "aabb", ".bb.", ".c.."], "pine": ["..a..", "..a..", ".aab.", ".aab.", "aaabb", "..c.."],
+         "cypress": [".a.", ".a.", "aab", "aab", "aab", ".c."], "palm": ["a.a.a", ".aba.", "a.c.b", "..c..", "..c.."], "rock": [".a..", "aab."]}
+SNOWY = {**TREES, "tree": ["b.a.b", ".bab.", "..b..", "..b.."], "pine": ["..a..", "..a..", ".awb.", ".aab.", "awwab", "..c.."], "cypress": [".a.", ".w.", "aab", "wab", "aab", ".c."], "rock": [".w..", "wab."]}
 # a loop for the little train
 RAIL = [(19.05, 47.5), (17.4, 47.9), (16.4, 48.25), (15.6, 49.2), (14.45, 50.05), (13.8, 51.1), (13.4, 52.4), (11.6, 52.5), (9.7, 52.4), (7.4, 52.2), (5.4, 52.1), (4.75, 51.4),
         (3.9, 50.3), (2.6, 49.1), (3.4, 47.6), (4.6, 46.4), (4.95, 45), (5.4, 43.8), (6.6, 43.85), (8, 44.35), (9.1, 45.3), (11, 45.4), (12.6, 45.75), (13.9, 45.95), (14.6, 46.2), (15.9, 45.85), (17.2, 46.4), (18.2, 47.05), (19.05, 47.5)]
@@ -149,9 +176,11 @@ def rail_points():
     return p
 
 
-def draw(keep_clear):
-    """keep_clear: list of (lon, lat, half width, height) kept free of trees for the markers."""
-    ids, names = countries()
+def draw(keep_clear, season="summer", shapes_=None):
+    """keep_clear: list of (lon, lat, half width, height) kept free of trees for the markers.
+    Everything stands at the same place in every season, only the colours change."""
+    C, own = SEASONS[season], np.random.default_rng(5)
+    ids, names = shapes_ or countries()
     land = ids > 0
     yy, xx = np.mgrid[0:H, 0:W].astype(float)
     lon = xx / SCALE + LON0
@@ -160,18 +189,18 @@ def draw(keep_clear):
     deep = nd.distance_transform_edt(land)
     broad, fine = noise2(H, W, 13, 10, 3), noise2(H, W, 5, 4, 8)
     mix = broad * .6 + fine * .4
-    p = Px(W, H, SEA[0])
+    p = Px(W, H, C["sea"][0])
 
     # sea: paler towards every coast
-    p.fill(~land, dither(np.clip(1 - (far - 1) / 13 + (broad - .5) * .5, 0, 1) * .78, SEA, 1.7))
-    p.fill(~land & (far < 1.5), "#b9ecd9")
+    p.fill(~land, dither(np.clip(1 - (far - 1) / 13 + (broad - .5) * .5, 0, 1) * .78, C["sea"], 1.7))
+    p.fill(~land & (far < 1.5), C["foam"])
 
     # land by climate
-    lush = dither(.12 + .76 * mix, ["#5aa04a", "#6fb84f", "#86c85a", "#a2d568"], 2.2)
-    dry = dither(.1 + .8 * mix, ["#bb9f52", "#cfb566", "#e2ce7f", "#eedd9a"], 2.2)
-    cold = dither(.1 + .8 * mix, ["#3f8455", "#4f9760", "#6cae72"], 2.2)
-    tundra = dither(.05 + .9 * mix, ["#55735a", "#6d8c66", "#8aa678", "#a9bd8c"], 2.2)
-    sand = dither(.1 + .8 * mix, ["#d6b067", "#e6c67b", "#f2da98"], 2.0)
+    lush = dither(.12 + .76 * mix, C["lush"], 2.2)
+    dry = dither(.1 + .8 * mix, C["dry"], 2.2)
+    cold = dither(.1 + .8 * mix, C["cold"], 2.2)
+    tundra = dither(.05 + .9 * mix, C["tundra"], 2.2)
+    sand = dither(.1 + .8 * mix, C["sand"], 2.0)
     wobble = (broad - .5)
     colour = lush.copy()
     south = (41.6 - lat) / 5 + wobble * 1.5
@@ -187,8 +216,18 @@ def draw(keep_clear):
     desert = lat < desert_edge + wobble * 2.2
     colour = np.where((desert & ~((lon < -12) & (lat > 27)))[..., None], sand, colour)
     colour = np.where((lat < 13.5 + wobble * 3)[..., None], dry, colour)
+    wood = noise2(H, W, 11, 9, 77)         # where the woods are
+    if season == "autumn":                 # the ground under the trees is covered with leaves
+        colour = np.where(((wood + (fine - .5) * .22 > np.where(lat < 57, .55, .60)) & (lat > 43) & (lat < 64) & ~((lon > 44) & (lat < 50)))[..., None], dither(.1 + .8 * mix, C["litter"], 2.2), colour)
     p.fill(land, colour)
-    p.fill(land & (deep < 1.5), "#f2dfa2")
+    # snow: everywhere in the north, in patches further south, never by the desert
+    snowy = np.zeros_like(land)
+    if season == "winter":
+        much = (lat - 44.2) / 3.4 + np.clip((lon - 8) * .035, -.45, .5) + wobble * 1.5 - np.where(iberia, .75, 0) - np.where((lon > 27) & (lat < 42), .1, 0)
+        snowy = land & ((much - .5) * 2.6 + .5 > np.tile(B4, (H // 4 + 1, W // 4 + 1))[:H, :W])
+        p.fill(snowy, dither(np.clip(.30 + .95 * (mix - .25), 0, 1), SNOW, 1.9))
+    p.fill(land & (deep < 1.5), C["beach"])
+    p.fill(snowy & (deep < 1.5), "#d3dcea")
     island = (lon < -12) & (lat > 60)
     p.fill(land & (deep < 1.5) & island, "#6a6a72")
 
@@ -202,19 +241,20 @@ def draw(keep_clear):
     up = np.zeros_like(land)
     up[1:] = land[:-1]
     cliff = ~land & up
-    p.fill(cliff, "#c79a5e")
+    p.fill(cliff, SEASONS["summer"]["cliff"] if season == "winter" else C["cliff"])
+    p.fill(cliff & np.roll(snowy, 1, 0), C["cliff"])
     p.fill(cliff & island, "#4a4a55")
     above = np.zeros_like(ids)
     above[1:] = ids[:-1]
     under = np.zeros_like(land)
     under[1:] = cliff[:-1]
-    p.fill(~land & under & ~cliff, "#1b6582")
+    p.fill(~land & under & ~cliff, C["deep"])
 
     # borders
     right, down = np.roll(ids, -1, 1), np.roll(ids, -1, 0)
     right[:, -1], down[-1] = ids[:, -1], ids[-1]
     border = land & (((right != ids) & (right > 0)) | ((down != ids) & (down > 0)))
-    p.fill(border, p.a[..., :3].astype(float) * .80)
+    p.fill(border, p.a[..., :3].astype(float) * (np.array([.70, .76, .86]) if season == "winter" else .80))
 
     # rivers and lakes
     for river in RIVERS:
@@ -226,12 +266,12 @@ def draw(keep_clear):
                 x = round(a[0] + (b[0] - a[0]) * f + math.sin(i * .55) * .9)
                 y = round(a[1] + (b[1] - a[1]) * f + math.cos(i * .7) * .9)
                 if 0 <= x < W and 0 <= y < H and land[y, x]:
-                    p.dot(x, y, "#4aa9c4")
+                    p.dot(x, y, C["river"] if snowy[y, x] or season != "winter" else SEASONS["autumn"]["river"])
     for lo, la, rx, ry in LAKES:
         x, y = xy(lo, la)
         r = ((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2
-        p.fill(land & (r <= 1), "#3f9fbe")
-        p.fill(land & (r <= .35), "#2f89ab")
+        p.fill(land & (r <= 1), C["lake"][0] if season != "winter" or la > 46 else SEASONS["autumn"]["lake"][0])
+        p.fill(land & (r <= .35), C["lake"][1] if season != "winter" or la > 46 else SEASONS["autumn"]["lake"][1])
 
     rng = np.random.default_rng(11)
     busy = np.zeros((H, W), bool)          # already used, or to be kept clear
@@ -256,7 +296,7 @@ def draw(keep_clear):
             along += 1
             p.dot(x, y, "#6b4c42" if along % 3 else "#e9d9b0")
             if land[y + 1, x]:
-                p.dot(x, y + 1, "#54803f" if along % 3 else "#8a6a55")
+                p.dot(x, y + 1, (C["under_rail"] if snowy[y, x] or season != "winter" else "#7d8f52") if along % 3 else "#8a6a55")
 
     things = []
     # mountains
@@ -270,7 +310,6 @@ def draw(keep_clear):
             for extra in range(2 if size > 1 else 1):
                 things.append((y + rng.random() * 5 - 2.5 - extra * 3, x + rng.random() * 5 - 2.5 + extra * 4, "peak", size - extra * (rng.random() < .5)))
     # fields, trees, palms, dunes
-    wood = noise2(H, W, 11, 9, 77)
     near = np.zeros((H, W), bool)
     for y, x, *_ in things:
         near[max(0, int(y) - 9):int(y) + 2, max(0, int(x) - 7):int(x) + 8] = True
@@ -314,24 +353,62 @@ def draw(keep_clear):
                     left = i <= -1 + lean * r * .3
                     if r == h - 1 and (x + i * 3) % 4 == 0:
                         continue            # a softer foot
-                    snow = r < h * .40 + (1 if (i * 3 + x) % 5 < 2 else 0) and size > 1
+                    snow = r < h * (C["peak"] if season != "winter" or snowy[y, x] else .5) + (1 if (i * 3 + x) % 5 < 2 else 0) and (size > 1 or (season == "winter" and r < h * .7))
                     p.dot(x + i, y - h + 1 + r, ("#ffffff" if left else "#bccbe8") if snow else ("#978ea9" if left else "#605b84"))
         elif kind in ("tree", "pine", "cypress", "palm", "rock"):
-            art = {"tree": [".aa.", "aaab", "aabb", ".bb.", ".c.."], "pine": ["..a..", "..a..", ".aab.", ".aab.", "aaabb", "..c.."],
-                   "cypress": [".a.", ".a.", "aab", "aab", "aab", ".c."], "palm": ["a.a.a", ".aba.", "a.c.b", "..c..", "..c.."], "rock": [".a..", "aab."]}[kind]
-            tone = {"tree": ("#3f9147", "#2c6f3c") if not warm(x, y) else ("#7f9a3d", "#5f7a30"), "pine": ("#2f7a4e", "#1f5c40"), "cypress": ("#3f7a42", "#2a5a34"),
-                    "palm": ("#4f9a46", "#2f7340"), "rock": ("#8b8b93", "#5b5b66")}[kind]
-            p.rows(x - 2, y - len(art) + 1, art, {"a": tone[0], "b": tone[1], "c": "#5a4030"})
+            leaves = C["olive" if warm(x, y) else "trees"]
+            art = (SNOWY if snowy[y, x] or (season == "winter" and kind == "tree" and not warm(x, y)) else TREES)[kind]
+            tone = {"tree": leaves[int(own.integers(0, len(leaves)))], "pine": ("#2f7a4e", "#1f5c40"), "cypress": ("#3f7a42", "#2a5a34"), "palm": ("#4f9a46", "#2f7340"), "rock": ("#8b8b93", "#5b5b66")}[kind]
+            p.rows(x - 2, y - len(art) + 1, art, {"a": tone[0], "b": tone[1], "c": "#5a4030", "w": "#ffffff", "s": "#b9cde4"})
+            if season == "autumn" and kind == "tree" and own.random() < .7:          # what the wind took
+                for _ in range(2):
+                    u, v = x - 3 + int(own.integers(0, 7)), y + int(own.integers(0, 2))
+                    if land[v, u] and not busy[v, u]:
+                        p.dot(u, v, tone[0])
         elif kind == "field":
-            c = [("#d8c25a", "#c3a945"), ("#a8d35e", "#8fbf4c"), ("#e3cf72", "#cdb457"), ("#b9a24e", "#9f8a40")][int(rng.integers(0, 4))]
+            c, luck, la, lo = C["fields"][int(rng.integers(0, 4))], own.random(), lat[y, x], lon[y, x]
             for j in range(4):
                 for i in range(7):
-                    if land[min(H - 1, y - j), min(W - 1, x - 3 + i)]:
-                        p.dot(x - 3 + i, y - j, c[(i + (j > 1)) % 2])
+                    if not land[min(H - 1, y - j), min(W - 1, x - 3 + i)]:
+                        continue
+                    tone = c[(i + (j > 1)) % 2]
+                    if snowy[y, x]:
+                        tone = ("#eef4fb", "#b7cbe2")[(i + (j > 1)) % 2]
+                    elif season == "spring" and 3 < lo < 11 and 50.8 < la < 54.6:     # tulips
+                        tone = ("#e8443c", "#ffd23a", "#f48fb4", "#ffffff", "#9a5bd0")[(j + int(luck * 9)) % 5] if i % 3 else "#5fae49"
+                    elif season == "summer" and la < 48.8 and luck < .5:              # sunflowers
+                        tone = "#8a5a1e" if (i * 2 + j) % 5 == 0 else ("#ffd23a", "#f2b92a")[(i + j) % 2]
+                    elif season == "autumn" and la < 49.6 and luck < .45:             # vineyards
+                        tone = ("#c9502f", "#dd8a34")[(i + j) % 2] if j % 2 else "#a89358"
+                    p.dot(x - 3 + i, y - j, tone)
+            if season == "autumn" and luck > .7 and land[y, x + 1]:                   # bales of straw
+                for i in (-2, 1):
+                    p.rect(x + i, y - 2, 2, 2, "#f0d27a"); p.dot(x + i + 1, y - 1, "#c79a45")
         elif kind == "dune":
             for i, o in enumerate((1, 0, 0, 0, 1, 2)):
                 p.dot(x - 3 + i, y + o, "#c79c55")
                 p.dot(x - 3 + i, y + o - 1, "#fbe9b4")
+
+    if season == "spring":                 # flowers in the meadows
+        for _ in range(5200):
+            x, y = int(own.integers(2, W - 3)), int(own.integers(8, H - 3))
+            if land[y, x] and deep[y, x] > 2 and not busy[y, x] and not near[y, x] and 36 < lat[y, x] < 61 and not desert[y, x] and fine[y, x] > .52:
+                p.dot(x, y, ("#ffffff", "#ffd23a", "#f48fb4", "#fff0f5", "#b98be0")[int(own.integers(0, 5))])
+    if season == "summer":                 # lavender in the Provence
+        for lo, la in ((5.0, 44.5), (4.1, 44.2), (3.9, 45.1), (5.6, 45.2), (4.5, 43.75), (3.0, 43.9)):
+            x, y = (int(round(c)) for c in xy(lo, la))
+            if near[y - 5:y + 2, x - 4:x + 5].any() or busy[y - 3:y + 1, x - 3:x + 4].any():
+                continue
+            for j in range(4):
+                for i in range(7):
+                    if land[y - j, x - 3 + i] and not busy[y - j, x - 3 + i]:
+                        p.dot(x - 3 + i, y - j, ("#a77bdc", "#7d55b8")[(i + (j > 1)) % 2])
+    if season == "winter":                 # ice floes in the far north
+        ice = ~land & (lat > 63) & (far < 9 + (lat - 63) * 1.4) & (noise2(H, W, 6, 3, 91) * .7 + fine * .3 > .60 - (lat - 63) * .012)
+        rim_ = np.zeros_like(ice)
+        rim_[1:] = ice[:-1]
+        p.fill(rim_ & ~land & ~ice, "#7fb4cf")
+        p.fill(ice, dither(np.clip(mix * 1.1, 0, 1), ["#cfe3f0", "#e6f1f8", "#ffffff"], 2))
 
     day = p
     # the same land in shadow, keeping a hint of trees and mountains
@@ -355,9 +432,14 @@ def draw(keep_clear):
 
 
 def build(keep_clear):
-    day, dark, ids, names, glints, rail = draw(keep_clear)
-    day.save(ROOT / "img" / "world-day.png")
-    dark.save(ROOT / "img" / "world-shade.png")
+    found = countries()
+    for season in SEASONS:
+        if season != "summer":
+            draw(keep_clear, season, found)[0].save(ROOT / "img" / f"world-{season}.png")
+    day, dark, ids, names, glints, rail = draw(keep_clear, "summer", found)
+    day.save(ROOT / "img" / "world-summer.png")
+    dark.a[ids == 0] = 0                   # the sea is never in shadow, it comes from the season
+    dark.save_cut(ROOT / "img" / "world-shade.png")
     # which country each pixel belongs to: kept inside world.js, so the page also works when opened straight from a folder
     raw = io.BytesIO()
     Image.fromarray(ids.astype(np.uint8), "L").save(raw, "PNG", optimize=True)

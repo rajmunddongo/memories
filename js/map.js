@@ -1,7 +1,7 @@
 /* The living map. Draws the pixel world on one small canvas, enlarged so that every
  * art pixel stays a sharp square, and moves everything that lives in it.
  *
- *   const map = createMap(element, { reduced, night, onPick, onCount, onMove });
+ *   const map = createMap(element, { reduced, night, onPick, onFind, onCount, onMove });
  *   map.ready.then(() => map.start({ intro: true, then }));
  *
  * Distances are in art pixels unless a name says otherwise.
@@ -12,6 +12,7 @@
   const W = window.WORLD;
   const S = window.SPRITES;
   const D = window.MEMORIES;
+  const T = window.SEASONS;
   const INK = "#23204a";
   const CREAM = "#fff6df";
 
@@ -25,6 +26,7 @@
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
   const seeded = (n) => () => (n = (n * 16807) % 2147483647) / 2147483647;
+  const wrap = (v, n) => ((v % n) + n) % n;
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
   function makeCanvas(w, h) {
@@ -42,22 +44,55 @@
     });
   }
 
-  /* Scenery that wakes up with its country: frames, milliseconds per frame, place. It cannot be opened. */
+  /* Scenery that wakes up with its country, all year round: frames, milliseconds per frame, place. js/seasons.js explains the rest and adds more. */
   const SCENERY = [
-    { c: "Iceland", at: [-16.3, 65.3], f: ["geyser0", "geyser0", "geyser0", "geyser0", "geyser0", "geyser1", "geyser2", "geyser3", "geyser2", "geyser3", "geyser1"], ms: 170 },
-    { c: "Portugal", at: [-8.9, 38.65], f: ["tram"] },
-    { c: "Spain", at: [-4.9, 38.4], f: ["mancha0", "mancha1"], ms: 300 },
-    { c: "Croatia", at: [17.4, 42.2], f: ["walled"] },
-    { c: "Romania", at: [23.2, 45.5], f: ["bran"] },
-    { c: "Italy", at: [11.1, 43.0], f: ["pisa"] },
-    { c: "Malta", at: [16.6, 35.7], f: ["luzzu"], bob: 1 },
-    { c: "Tunisia", at: [9.3, 33], f: ["camel"] },
-    { c: "Sweden", at: [15.3, 62.7], f: ["moose"] },
-    { c: "Hungary", at: [17.3, 46.9], f: ["cody0", "cody0", "cody0", "cody0", "cody0", "cody0", "cody1", "cody0", "cody1"], ms: 240 },
+    { c: "Iceland", at: [-16.3, 65.3], f: ["geyser0", "geyser0", "geyser0", "geyser0", "geyser0", "geyser1", "geyser2", "geyser3", "geyser2", "geyser3", "geyser1"], ms: 170, pass: true, burst: "rain", say: { en: "Whoosh!", hu: "Fssss!" } },
+    { c: "Portugal", at: [-8.9, 38.65], f: ["tram"], pass: true, burst: "sparks", say: { en: "Ding ding!", hu: "Csing-csing!" } },
+    { c: "Spain", at: [-4.9, 38.4], f: ["mancha0", "mancha1"], ms: 300, pass: true, burst: "sand", say: { en: "Not a giant. Really.", hu: "Nem óriás vagyok." } },
+    { c: "Croatia", at: [17.4, 42.2], f: ["walled"], pass: true, burst: "sparks", say: { en: "Mind the dragons.", hu: "Vigyázz, sárkányok!" } },
+    { c: "Romania", at: [23.2, 45.5], f: ["bran"], pass: true, burst: "sparks", say: { en: "No garlic, please.", hu: "Fokhagyma nélkül, kérem." } },
+    { c: "Italy", at: [11.1, 43.0], f: ["pisa"], pass: true, burst: "sand", say: { en: "I'm fine. Really.", hu: "Jól vagyok. Tényleg." } },
+    { c: "Malta", at: [16.6, 35.7], f: ["luzzu"], bob: 1, pass: true, burst: "rain", say: { en: "Ahoy!", hu: "Ahoj!" } },
+    { c: "Tunisia", at: [9.3, 33], f: ["camel"], pass: true, burst: "sand", say: { en: "Need a lift?", hu: "Elvigyelek?" } },
+    { c: "Sweden", at: [15.3, 62.7], f: ["moose"], pass: true, burst: "leaves", say: { en: "Hej!", hu: "Hej!" } },
+    { c: "Hungary", at: [17.3, 46.9], f: ["cody0", "cody0", "cody0", "cody0", "cody0", "cody0", "cody1", "cody0", "cody1"], ms: 240, burst: "hearts", say: { en: "Woof!", hu: "Vau!" } },
   ];
+  /* How scenery moves: time and drawing in, distance from its place and maybe another drawing out. */
+  const MOVES = {
+    drift: (t, q) => [Math.sin(t * 0.00022 + q.x) * 7, Math.sin(t * 0.0015 + q.x) > 0.2 ? 1 : 0],
+    skate: (t) => [Math.sin(t * 0.0011) * 8, Math.sin(t * 0.0022) * 1.4 - 3, Math.cos(t * 0.0011) < 0 ? "skater-left" : "skater"],
+    slide(t) {
+      const p = (t % 6400) / 6400, e = p < 0.24 ? Math.pow(p / 0.24, 1.7) : p < 0.45 ? 1 : 1 - (p - 0.45) / 0.55, x = -7 + 17 * e; // down in one go, then the long way up again
+      return [x, -10.5 / (1 + Math.exp((x + 1.5) / 3.2)) - 0.5, p < 0.24 ? "rider1" : "rider0"];
+    },
+    hop(t) {
+      const p = (t % 9000) / 9000, there = p < 0.5, e = clamp((there ? p : p - 0.5) / 0.3, 0, 1), n = e * 5, f = n % 1; // five hops to the right, a rest, five hops back
+      return [(there ? -11 + 22 * e : 11 - 22 * e), e < 1 ? -4 * Math.sin(Math.PI * f) : 0, "bunny-" + (there ? "right" : "left") + (e < 1 && f > 0.15 && f < 0.85 ? 1 : 0)];
+    },
+    leap(t, q) {
+      const p = ((t + q.x * 71) % 7600) / 1500;
+      if (p > 1) return null;
+      return [-13 + 26 * p, -4 * 15 * p * (1 - p) + 4, "dolphin" + (p < 0.34 ? 0 : p < 0.64 ? 1 : 2)];
+    },
+    fly: (t) => [Math.sin(t * 0.0009) * 5 + 4, Math.sin(t * 0.0017) * 2 - 17],
+  };
+  const BURSTS = {
+    snow: ["#ffffff", "#dbe6f4", "#9fc0e2"], petals: ["#ffc2d6", "#ee8fb2", "#ffffff"], leaves: ["#e8812f", "#d24a30", "#f0a637", "#e9c23f"], sparks: ["#ffd25a", "#fff0b3", "#ff8a6b", "#ffffff"],
+    sand: ["#f2da98", "#dcb868", "#fff0c8"], rain: ["#a5dcf0", "#e6f6ff", "#5fb4c6"], hearts: ["heart"],
+  };
+  /* What falls from the sky: how many in a square of 256 pixels, how fast down and sideways, how far they sway, between which latitudes. */
+  const SKY = {
+    winter: { n: 150, fall: 18, wind: 5, sway: 3 },
+    spring: { n: 16, fall: 8, wind: 11, sway: 6, lat: [59, 38], c: ["#ffffff", "#ffc2d6", "#ff9dbf"] },
+    summer: { n: 0, fall: -7, wind: 9, sway: 5, lat: [66, 34], c: ["#ffffff", "#fff6df"] }, // dandelion seeds, once somebody shakes the map
+    autumn: { n: 26, fall: 13, wind: 10, sway: 7, lat: [64, 38], c: ["#e8562f", "#f7b733", "#c23a2a", "#ffd24a"] },
+  };
+  const TILE = 256;
+  /* south of this line it does not snow; tools/world.py paints the snow with the same one */
+  const snowLine = (lon) => 44.2 + 3.4 * (0.5 - clamp((lon - 8) * 0.035, -0.45, 0.5));
 
   window.createMap = function (host, opts) {
-    const { onPick, onCount, onMove } = opts;
+    const { onPick, onFind, onCount, onMove } = opts;
     let reduced = !!opts.reduced;
 
     /* ---------------------------------------------------------------- the canvas */
@@ -70,12 +105,28 @@
     const base = makeCanvas(W.w, W.h); // the ground: shadow, with the visited countries in colour
     const bctx = base.getContext("2d");
     const lights = makeCanvas(W.w, W.h); // towns at night
-    let atlas, day, shade, ids, mask, maskData, buckets;
+    let atlas, day, shade, ids, mask, maskData, buckets, veil;
 
     let dpr = 1, vw = 1, vh = 1, minZoom = 1, maxZoom = 6, homeZoom = 2;
     const cam = { x: 0, y: 0, z: 2 };
     const pad = { top: 0, bottom: 0, left: 0, right: 0 };
     let left = 0, top = 0; // art coordinates of the view's corner
+
+    /* ---------------------------------------------------------------- the season */
+    let season = T.now, turn = null; // turn: the next season on its way over the map, from one point outwards
+    const grounds = new Map(); // the painted land; only the season on show is fetched
+    function ground(s) {
+      if (!grounds.has(s)) grounds.set(s, loadImage("img/world-" + s + ".png").catch((e) => (grounds.delete(s), Promise.reject(e))));
+      return grounds.get(s);
+    }
+    const seasonAt = (x, y) => (turn && Math.hypot(x - turn.x, y - turn.y) <= turn.r ? turn.to : season);
+    const look = (n, s) => (s === "winter" && T.days.christmas && S["xmas:" + n] ? "xmas:" + n : S[s + ":" + n] ? s + ":" + n : n);
+    const scenery = [...SCENERY, ...T.all.flatMap((s) => T.scenery[s].map((q) => ({ ...q, s })))].filter((q) => !q.when || T.days[q.when]).map((q) => ({ ...q }));
+    scenery.forEach((q) => (q.away = T.all.filter((s) => scenery.some((o) => o.s === s && o.instead === q.f[0])))); // somebody else stands there in these seasons
+    const here = (q) => {
+      const s = seasonAt(q.x, q.y);
+      return q.woke && !q.found && (q.s ? q.s === s : !q.away.includes(s)) && (!q.c || awake.has(q.c)) ? s : "";
+    };
 
     /* ---------------------------------------------------------------- places */
     const visited = new Map(); // map name -> country
@@ -167,7 +218,20 @@
       return { x, y, n: "sail" + (i % 2), p: rnd() * 9 };
     });
     const balloons = [[34.6, 38.5], [36.4, 39.4], [35.4, 37.6]].map((p, i) => ({ at: project(p), n: "balloon" + i, p: i * 2.1 }));
-    const whale = project([-14.2, 62.6]), nessie = project([-1.4, 58.6]), rain = project([-4.2, 55.2]);
+    const whale = project([-14.2, 62.6]), nessie = project([-1.4, 58.6]), rain = project([-4.7, 56.6]);
+    /* the ones that come and go; drawn and found by the same rule */
+    const wild = [
+      { c: "Iceland", burst: "rain", say: { en: "Pfffff!", hu: "Pfffff!" }, go: (t) => ((t %= 15000), t < 4000 && ["whale" + (t < 500 || t > 3500 ? 2 : Math.floor(t / 500) % 2), ...whale]) },
+      { c: "United Kingdom", burst: "rain", say: { en: "You saw nothing.", hu: "Te nem láttál semmit." }, go: (t) => ((t = (t + 6000) % 19000), t < 6000 && ["nessie" + (Math.floor(t / 625) % 2), nessie[0] + t / 500, nessie[1]]) },
+      ...balloons.map((b) => ({ c: "Turkey", burst: "sparks", say: { en: "What a view!", hu: "Micsoda kilátás!" }, go: (t) => [b.n, b.at[0] + Math.sin(t * 0.00018 + b.p) * 7, b.at[1] - 14 + Math.sin(t * 0.0007 + b.p) * 4] })),
+    ];
+    wild.forEach((q) => {
+      q.pass = true;
+      q.now = () => {
+        const p = lit >= STEPS && !reduced && awake.has(q.c) && q.go(clock);
+        return p ? { n: p[0], x: p[1] + S[p[0]][2] / 2, y: p[2] + S[p[0]][3] - 1, w: S[p[0]][2], h: S[p[0]][3] } : null;
+      };
+    });
     const railPts = [];
     let railLen = 0;
     for (let i = 0; i < W.rail.length; i += 2) {
@@ -194,11 +258,32 @@
     const train = { d: 40, boost: 0 };
     const puffs = []; // smoke and dust
     const rings = []; // where somebody touched the sea
-    const birds = { t: 4000, x: 0, y: 0, v: 0 };
+    const birds = { t: 4000, x: 0, y: 0, v: 0, up: 0 };
+    const bits = []; // whatever flies up when something is tapped, and the fireworks
+    const flakes = Array.from({ length: 640 }, () => ({ x: rnd() * TILE, y: rnd() * TILE, v: 0.7 + rnd() * 0.7, p: rnd() * 6.283, k: rnd() }));
+    const snowTop = Array.from({ length: W.w }, (_, x) => project([0, snowLine(W.west + x / W.scale)])[1]);
+    const butterflies = [[9.6, 47.9], [17.2, 51.7], [2.6, 46.8], [22.6, 46.6], [-1.6, 52.4], [12.6, 43.6], [25.6, 44.6], [-4.4, 41.6]].map((p, i) => ({ at: project(p), p: i * 1.7, c: ["#ffffff", "#ffd23a", "#ff9dbf", "#8fd0ff"][i % 4] }));
+    const star = { t: 3000, x: 0, y: 0, on: false }; // a shooting star
+    const air = { x: 0, y: 0 }; // how far the wind has carried things
+    let rockets = 600, flurry = 0; // flurry: somebody shakes the map like a snow globe
+    let guest = null, parcel = null, nextGuest = 5000; // whoever flies over, and what he lost
+    function burst(kind, x, y, n = 16) {
+      const c = BURSTS[kind];
+      if (reduced || !c) return;
+      if (kind === "hearts") n = Math.ceil(n / 4);
+      for (let i = 0; i < n; i++) {
+        const a = rnd() * 6.283, v = 8 + rnd() * 24;
+        bits.push({ x: x + Math.cos(a) * 3, y: y + Math.sin(a) * 3, vx: Math.cos(a) * v * (kind === "hearts" ? 0.5 : 1), vy: kind === "hearts" ? -12 - rnd() * 10 : Math.sin(a) * v - 16, g: kind === "hearts" ? 0 : 46, c: c[i % c.length], t: 0, life: (kind === "hearts" ? 1300 : 620) + rnd() * 620, big: rnd() < 0.4 });
+      }
+    }
+    function rocket(x, y) {
+      const c = [["#ff5d50", "#ffd84d"], ["#58c8ff", "#ffffff"], ["#6fe08a", "#fff0b3"], ["#ff9ad0", "#ffffff"], ["#ffd84d", "#ff8a3c"]][Math.floor(rnd() * 5)];
+      bits.push({ x, y, vx: (rnd() - 0.5) * 7, vy: -46 - rnd() * 16, g: 24, c: "#fff0b3", t: 0, life: 720, sky: true, blast: c });
+    }
 
     /* ---------------------------------------------------------------- the traveller */
     const me = { at: "home", x: 0, y: 0, trip: null, trail: [], look: "" };
-    const body = (f) => (me.look && S["me:" + me.look + ":" + f] ? "me:" + me.look + ":" + f : "traveller" + f);
+    const body = (f) => ["me:" + me.look + ":" + f, "me:" + seasonAt(me.x, me.y) + ":" + f].find((n) => S[n]) || "traveller" + f;
     const tall = (n) => (S[n] ? S[n][3] - 1 : 18); // some hats reach higher than others
     const standAt = (m) => (m === ship ? { x: ship.x, y: ship.y } : { x: m.x + Math.round(m.kind === "flag" ? -9 : m.w / 2 + 5), y: m.y + 1 });
     {
@@ -333,13 +418,26 @@
         for (let q = 0; q < W.w; q++, i++)
           if (on[ids.data[i]]) buckets[clamp(Math.round((dist[i] / far) * (STEPS - 20) + BAYER[(y & 3) * 4 + (q & 3)] * 1.25), 0, STEPS)].push(i);
       far_ = far;
-      SCENERY.forEach((q) => (q.wake = Math.hypot(q.x - homeX, q.y - homeY) / far));
+      scenery.forEach((q) => (q.wake = clamp(Math.hypot(q.x - homeX, q.y - homeY) / far, 0, 1)));
       markers.forEach((m) => (m.wake = m === ship ? 0.62 : clamp(Math.hypot(m.x - homeX, m.y - homeY) / far, 0, 1)));
       mask = makeCanvas(W.w, W.h);
       maskData = mask.getContext("2d").createImageData(W.w, W.h);
     }
     let far_ = 400, lit = 0, opening = null, wave = null;
     const tint = makeCanvas(W.w, W.h);
+    /* a season's land, with everything still in shadow on top; the sea is never in shadow */
+    function paint(x, img, over) {
+      x.drawImage(img, 0, 0);
+      x.drawImage(over, 0, 0);
+    }
+    /* what stays dark once the light has been everywhere */
+    function keepVeil() {
+      const x = (veil = makeCanvas(W.w, W.h)).getContext("2d");
+      x.drawImage(shade, 0, 0);
+      x.globalCompositeOperation = "destination-out";
+      x.drawImage(mask, 0, 0);
+      buckets = maskData = mask = null;
+    }
     function light(to) {
       to = clamp(Math.floor(to), 0, STEPS);
       if (to <= lit && lit) return;
@@ -352,7 +450,7 @@
       t.drawImage(mask, 0, 0);
       t.globalCompositeOperation = "source-in";
       t.drawImage(day, 0, 0);
-      bctx.drawImage(shade, 0, 0);
+      paint(bctx, day, shade);
       bctx.drawImage(tint, 0, 0);
     }
     function drawFront(ix, iy, w, h) {
@@ -387,7 +485,7 @@
           if (m.country && visited.has(m.country)) seen.add(m.country);
         }
       });
-      SCENERY.forEach((q) => (q.up = q.up || q.wake <= p + 0.001));
+      scenery.forEach((q) => (q.woke = q.woke || q.wake <= p + 0.001));
       n = seen.size;
       if (onCount) onCount(n);
     }
@@ -397,7 +495,7 @@
       opening = null;
       light(STEPS);
       wakeMarkers(1, reduced);
-      buckets = maskData = mask = null;
+      keepVeil();
       if (then) then();
     }
     function runOpening(dt) {
@@ -408,6 +506,50 @@
       light(q * STEPS);
       wakeMarkers(q * (STEPS / (STEPS - 20)) - 0.02);
       if (p === 1) finishOpening();
+    }
+
+    /* ---------------------------------------------------------------- one season turns into another */
+    function endTurn() {
+      bctx.drawImage(turn.next, 0, 0);
+      season = turn.to;
+      turn = null;
+    }
+    function change(to, x, y) {
+      if (opening || !veil || to === (turn ? turn.to : season)) return Promise.resolve(false);
+      return ground(to).then((img) => {
+        if (opening || to === (turn ? turn.to : season)) return false;
+        if (turn) endTurn(); // somebody cannot wait
+        dirty = true;
+        if (reduced) {
+          paint(bctx, img, veil);
+          season = to;
+          return true;
+        }
+        const next = makeCanvas(W.w, W.h);
+        paint(next.getContext("2d"), img, veil);
+        turn = { to, next, x, y, t: 0, r: 0, far: Math.hypot(Math.max(x, W.w - x), Math.max(y, W.h - y)) + 2 };
+        return true;
+      });
+    }
+    function runTurn(dt) {
+      const q = turn;
+      q.t += dt;
+      const p = Math.min(1, q.t / 2800);
+      q.r = q.far * Math.pow(p, 1.35);
+      bctx.save();
+      bctx.beginPath();
+      bctx.arc(q.x, q.y, q.r, 0, 6.2832);
+      bctx.clip();
+      bctx.drawImage(q.next, 0, 0);
+      bctx.restore();
+      if (p === 1) endTurn();
+    }
+    function drawTurn(ix, iy, w, h) {
+      const c = BURSTS[{ winter: "snow", spring: "petals", summer: "sparks", autumn: "leaves" }[turn.to]], n = Math.floor(turn.r * 2.4);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.2832 + rnd() * 0.05, r = turn.r + rnd() * 7 - 5, x = Math.round(turn.x + Math.cos(a) * r - ix), y = Math.round(turn.y + Math.sin(a) * r - iy), big = i % 3 ? 1 : 2;
+        if (x > -2 && y > -2 && x < w && y < h) dots(x, y, big, big, c[i % c.length]);
+      }
     }
 
     /* ---------------------------------------------------------------- night */
@@ -456,8 +598,8 @@
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = clamp(d * 1.4 - 0.4, 0, 1);
       ctx.drawImage(lights, ix, iy, w, h, 0, 0, w, h);
-      if (iy < 150 && !reduced) {
-        // northern lights
+      if (iy < 150 && !reduced && season !== "summer") {
+        // northern lights; in summer the nights up there are too bright for them
         for (let x = -(ix % 3); x < w; x += 3) {
           const q = x + ix, s = Math.sin(q * 0.045 + t * 0.00032) + Math.sin(q * 0.021 - t * 0.0002);
           const y = Math.round(70 + s * 15 - iy), k = 0.55 + 0.45 * Math.sin(q * 0.09 + t * 0.0011), l = Math.round(18 + 14 * k);
@@ -471,6 +613,25 @@
       }
       if (ship && ship.up) ctx.drawImage(glow, Math.round(ship.x) - ix - 22, Math.round(ship.y) - 7 - iy - 22);
       if (me.trip || me.at) ctx.drawImage(glowSmall, Math.round(me.x) - ix - 5, Math.round(me.y) - iy - 13);
+      for (const q of scenery) if (q.glow && here(q)) ctx.drawImage(glow, Math.round(q.x) - ix - 22, Math.round(q.y) - 8 - iy - 22);
+      // lamps, windows and lanterns are as bright as by day
+      ctx.globalCompositeOperation = "source-over";
+      for (const q of [byId.get("home"), ...scenery]) {
+        const s = q.kind ? q.up && q.pop === 1 && seasonAt(q.x, q.y) : here(q), p = s && (q.kind ? { n: look("home" + (Math.floor(t / 600) % 2), s), x: q.x, y: q.y, w: q.w, h: q.h } : pose(q, s, t));
+        if (p && S["lit:" + p.n]) spr("lit:" + p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1);
+      }
+      ctx.globalCompositeOperation = "lighter";
+      if (season === "summer" && !turn && !reduced)
+        for (const f of flakes.slice(0, 90)) {
+          // fireflies: they stay over the land that is awake
+          const on = Math.sin(t * 0.0016 * f.v + f.p * 7);
+          if (on < 0.25) continue;
+          for (let x = wrap(f.x + Math.sin(t * 0.0005 + f.p) * 9 - ix, TILE); x < w; x += TILE)
+            for (let y = wrap(f.y + Math.cos(t * 0.0004 + f.p) * 7 - iy, TILE); y < h; y += TILE) {
+              const n = ids.data[clamp(Math.round(y + iy), 0, W.h - 1) * W.w + clamp(Math.round(x + ix), 0, W.w - 1)];
+              if (n && awake.has(W.names[n])) dots(x, y, 1, 1, on > 0.7 ? "#f4ff9a" : "#8fae3c");
+            }
+        }
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
     }
@@ -504,7 +665,7 @@
         ctx.drawImage(atlas, q[0], q[1], q[2], h, x - 3, y - h + 1, s[2], h);
       } else {
         const n = m.kind === "home" ? "home" + (Math.floor(t / 600) % 2) : m.sprite;
-        spr(n, x - m.w / 2, y - m.h + 1 + bounce);
+        spr(look(n, seasonAt(m.x, m.y)), x - m.w / 2, y - m.h + 1 + bounce);
       }
       if (m.pop < 1 && m.pop > 0.35 && m.kind !== "flag" && m !== ship) {
         const n = "puff" + Math.min(2, Math.floor((m.pop - 0.35) * 5));
@@ -546,6 +707,166 @@
         });
     }
 
+    /* which drawing, and how far from its place */
+    function pose(q, s, t) {
+      const time = reduced ? 0 : t, since = q.hit == null ? 1e9 : clock - q.hit;
+      const go = q.go && !reduced ? MOVES[q.go](time, q) : [0, 0];
+      if (!go) return null;
+      let n = q.f.length > 1 && !reduced ? q.f[Math.floor((t + q.x * 31) / q.ms) % q.f.length] : q.f[Math.min(q.f.length - 1, q.f.length > 10 ? 6 : 0)];
+      if (go[2]) n = go[2];
+      if (q.night && dark > 0.5) n = q.night;
+      if (q.up && since < 2600) n = q.up;
+      const bob = q.bob && !reduced && Math.sin(t * 0.0021) > 0.3 ? 1 : 0, hop = since < 460 && !reduced ? Math.round(Math.sin((since / 460) * Math.PI) * 5) : 0;
+      n = look(n, s);
+      return { n, x: q.x + go[0], y: q.y + go[1] + bob - hop, w: S[n][2], h: S[n][3] };
+    }
+    function drawScenery(q, p, ix, iy, t) {
+      if (q.go === "fly") {
+        // the string down to whoever holds it, and the tail
+        for (let i = 0; i < 20; i++) dots(mix(q.x - 9, p.x, i / 20) - ix, mix(q.y, p.y - p.h / 2, i / 20) + Math.sin((i / 20) * Math.PI) * 3 - iy, 1, 1, "#fff6df");
+        for (let i = 1; i < 6; i++) dots(p.x + Math.sin(t * 0.004 + i) * 1.6 + i * 0.5 - ix, p.y + i * 2 - iy, i % 2 ? 2 : 1, 1, i % 2 ? "#ffd25a" : "#fff6df");
+      }
+      if (q.go === "leap") dots(q.x - 8 - ix, q.y + 3 - iy, 16, 1, "#bff0e4");
+      spr(p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1);
+    }
+    /* snow, petals, leaves: they belong to the place, not to the screen */
+    function drawSky(s, ix, iy, w, h, t) {
+      const q = SKY[s];
+      const north = q.lat ? project([0, q.lat[0]])[1] : 0, south = q.lat && project([0, q.lat[1]])[1];
+      const n = Math.round(q.n + Math.min(1, flurry / 1200) * (s === "winter" ? 480 : 170));
+      for (let i = 0; i < n; i++) {
+        const f = flakes[i], sway = Math.sin(t * 0.0012 * f.v + f.p), X = f.x + air.x * q.wind * f.v + sway * q.sway, Y = f.y + air.y * q.fall * f.v;
+        for (let x = Math.round(wrap(X - ix, TILE)); x < w; x += TILE)
+          for (let y = Math.round(wrap(Y - iy, TILE)); y < h; y += TILE) {
+            const mx = x + ix, my = y + iy, edge = f.k * 22;
+            if (q.lat ? my < north + edge || my > south - edge : my > snowTop[clamp(mx, 0, W.w - 1)] + 6 - edge) continue;
+            if (turn && seasonAt(mx, my) !== s) continue;
+            if (!q.c) {
+              if (f.k > 0.82) {
+                dots(x + 1, y + 1, 3, 3, "rgba(52,82,142,.55)");
+                dots(x, y + 1, 3, 1, "#ffffff");
+                dots(x + 1, y, 1, 3, "#ffffff");
+              } else {
+                const big = f.k > 0.3 ? 2 : 1;
+                dots(x + 1, y + 1, big, big, "rgba(52,82,142,.6)");
+                dots(x, y, big, big, "#ffffff");
+              }
+            } else {
+              const flat = Math.sin(t * 0.004 * f.v + f.p) > 0;
+              dots(x, y, flat ? 2 : 1, flat ? 1 : 2, q.c[i % q.c.length]);
+            }
+          }
+      }
+    }
+    /* around the castle, on the days around Halloween */
+    const roost = project([23.2, 47.2]);
+    function drawBats(ix, iy, t) {
+      if (!T.days.halloween || season !== "autumn" || turn || reduced || lit < STEPS) return;
+      for (let i = 0; i < 5; i++) spr((dark > 0.5 ? "nightbat" : "bat") + (Math.floor(t / 140 + i) % 2), roost[0] + Math.cos(t * 0.0011 + i * 1.3) * (15 + i * 4) - ix - 5, roost[1] + Math.sin(t * 0.0014 + i * 1.3) * (7 + i) - iy);
+    }
+    function drawBits(sky, ix, iy) {
+      for (let i = bits.length - 1; i >= 0; i--) {
+        const b = bits[i];
+        if (!!b.sky !== sky) continue;
+        const d = frameMs / 1000;
+        b.t += frameMs;
+        b.vy += b.g * d;
+        b.x += b.vx * d;
+        b.y += b.vy * d;
+        if (b.t > b.life) {
+          bits.splice(i, 1);
+          if (b.blast) {
+            const n = 40 + Math.floor(rnd() * 16), v = 30 + rnd() * 18;
+            bits.push({ x: b.x, y: b.y, vx: 0, vy: 0, g: 0, c: "flash", t: 0, life: 260, sky: true });
+            for (let k = 0; k < n; k++) {
+              const a = (k / n) * 6.283, r = v * [1, 0.62, 0.82, 0.3][k % 4];
+              bits.push({ x: b.x, y: b.y, vx: Math.cos(a) * r, vy: Math.sin(a) * r, g: 15, c: b.blast[k % 2], t: 0, life: 900 + rnd() * 700, sky: true, big: k % 4 === 0 });
+            }
+          }
+          continue;
+        }
+        const left = 1 - b.t / b.life;
+        if (b.c === "flash") {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = left;
+          ctx.drawImage(glow, b.x - ix - 22, b.y - iy - 22);
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+        } else if (b.c === "heart") spr("heart", b.x - ix - 3, b.y - iy - 3);
+        else if (left > 0.25 || i % 2) {
+          if (sky && b.t > 90) for (const k of [0.05, 0.1]) dots(b.x - b.vx * k - ix, b.y - b.vy * k - iy, 1, 1, b.c); // rockets and sparks draw a line
+          dots(b.x - ix, b.y - iy, b.big || sky ? 2 : 1, b.big || sky ? 2 : 1, left > 0.75 && sky ? "#ffffff" : b.c);
+        }
+      }
+    }
+
+    /* where something is right now, or nothing if it is not there */
+    const place = (q) => (q.now ? q.now() : ((s) => s && pose(q, s, clock))(here(q)));
+
+    /* ---------------------------------------------------------------- guests in the sky */
+    const pickOne = (list) => list[Math.floor(rnd() * list.length)];
+    function invite() {
+      const all = T.guests[season].filter((g) => !T.days[g.not] && (g.dark == null || g.dark === dark > 0.5)), g = pickOne(all);
+      if (!g) return;
+      const aw = vw / cam.z, ah = vh / cam.z;
+      const q = { ...g, s: season };
+      const n = () => q.f[reduced ? 0 : Math.floor(clock / q.ms) % q.f.length] + (q.lang ? (document.documentElement.lang === "hu" ? ":hu" : ":en") : ""), w = S[n()][2];
+      Object.assign(q, { x: q.v > 0 ? left - w / 2 - 6 : left + aw + w / 2 + 6, y: top + (0.37 + rnd() * 0.12) * ah });
+      q.now = () => {
+        const s = S[n()], since = q.hit == null ? 1e9 : clock - q.hit, hop = since < 900 ? Math.sin((since / 900) * Math.PI) * 12 : 0;
+        return { n: n(), x: q.x, y: q.y + Math.sin(clock * 0.0019) * 3 - hop, w: s[2], h: s[3] };
+      };
+      guest = q;
+    }
+    function lose(q, from) {
+      const d = q.drop, t0 = clock;
+      let x, ground, tries = 0; // it comes down where nothing is in the way
+      do {
+        x = clamp(from.x + (q.v < 0 ? 14 : 6) + (rnd() - 0.5) * tries * 4, left + 14, left + vw / cam.z - 14);
+        ground = from.y + 40 + rnd() * 26;
+      } while (++tries < 24 && markers.some((m) => m.up && Math.abs(x - m.x) < m.w / 2 + 9 && ground > m.y - m.h - 8 && ground < m.y + 12));
+      q.empty = true;
+      parcel = { burst: d.burst, say: d.say, t: 0 };
+      parcel.now = () => {
+        const fall = Math.min(1, (clock - t0) / 2600), s = S[d.f];
+        return { n: d.f, x: x + (fall < 1 ? Math.sin(clock * 0.003) * 3 * (1 - fall) : 0), y: mix(from.y, ground, fall), w: s[2], h: s[3], falling: fall < 1 };
+      };
+    }
+    function runGuests(dt) {
+      if (parcel && (parcel.t += dt) > 22000) parcel = null;
+      if (guest) {
+        guest.x += dt * 0.001 * guest.v;
+        const w = S[guest.now().n][2] / 2 + 8, gone = guest.v > 0 ? guest.x - w > left + vw / cam.z : guest.x + w < left;
+        const lost = seasonAt(guest.x, guest.y) !== guest.s; // the season he belongs to is over
+        if (lost) puffs.push({ x: guest.x, y: guest.y - 6, t: 0, big: 1 });
+        if (gone || lost) {
+          nextGuest = lost ? 3200 : guest.often && T.days[guest.often] ? 5000 + rnd() * 7000 : 15000 + rnd() * 15000;
+          guest = null;
+        }
+      } else if (!turn && lit >= STEPS && (nextGuest -= dt) < 0) {
+        nextGuest = 9000;
+        invite();
+      }
+    }
+    function drawGuests(ix, iy, t) {
+      if (parcel) {
+        const p = parcel.now();
+        if (parcel.t < 19000 || Math.floor(t / 180) % 2) {
+          if (p.falling) spr("chute", p.x - ix - 5.5, p.y - iy - p.h - 8);
+          else dots(p.x - ix - p.w / 2 + 1, p.y - iy, p.w - 2, 1, "rgba(18,28,62,.3)");
+          spr(p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1);
+        }
+      }
+      if (!guest) return;
+      const p = guest.now(), x = p.x - ix, y = p.y - iy;
+      ctx.fillStyle = "rgba(18,28,62,.2)"; // his shadow on the ground
+      ctx.fillRect(Math.round(x - p.w * 0.34), Math.round(y + 34), Math.round(p.w * 0.68), 3);
+      ctx.fillRect(Math.round(x - p.w * 0.25), Math.round(y + 33), Math.round(p.w * 0.5), 5);
+      if (guest.beam)
+        for (let i = 0; i < 30; i++) dots(x - 3 - i * 0.28, y + i, 7 + Math.round(i * 0.56), 1, `rgba(214,255,190,${(0.34 * (1 - i / 34)).toFixed(3)})`);
+      spr(p.n, x - p.w / 2, y - p.h + 1);
+    }
+
     let frameMs = 33;
     function draw(t) {
       const z = cam.z;
@@ -555,7 +876,7 @@
       const w = Math.min(view.width, Math.ceil(vw / z) + 2), h = Math.min(view.height, Math.ceil(vh / z) + 2);
       const seen = (x, y, m) => x > ix - m && x < ix + w + m && y > iy - m && y < iy + h + m;
 
-      ctx.fillStyle = "#1c5f86";
+      ctx.fillStyle = T.sea[season];
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(base, ix, iy, w, h, 0, 0, w, h);
 
@@ -582,6 +903,7 @@
         for (let k = 0; k < n; k++) ctx.fillRect(Math.round(r.x - ix + Math.cos((k / n) * 6.283) * s), Math.round(r.y - iy + Math.sin((k / n) * 6.283) * s * 0.6), 1, 1);
       }
       if (opening && opening.t >= opening.hold) drawFront(ix, iy, w, h);
+      if (turn) drawTurn(ix, iy, w, h);
       drawRoute(ix, iy, t);
 
       // cloud shadows, then clouds, below everything you can tap
@@ -597,6 +919,10 @@
             } else {
               ctx.globalAlpha = (dark > 0.5 ? 0.62 : 0.95) * soft;
               spr(c.n, x, y);
+              if (c.wet > t) {
+                const cold = seasonAt(c.x + s[2] / 2, c.y + 20) === "winter";
+                for (let i = 0; i < s[2] / 3; i++) dots(x + 4 + ((i * 11) % (s[2] - 8)), y + s[3] - 1 + ((t * (cold ? 0.014 : 0.04) + i * 7) % 24), cold && i % 3 ? 2 : 1, 2, cold ? "#ffffff" : i % 3 ? "#8fcbea" : "#e6f6ff");
+              }
             }
           }
         ctx.globalAlpha = 1;
@@ -605,11 +931,9 @@
       // everything that stands on the ground, from back to front
       const list = [];
       for (const m of markers) if (m.up && seen(m.x, m.y, 40)) list.push([m.y + (m === ship ? -2 : 0), () => drawMarker(m, ix, iy, t)]);
-      for (const s of SCENERY) {
-        if (!awake.has(s.c) || !s.up || !seen(s.x, s.y, 40)) continue;
-        const f = s.f[s.f.length > 1 && !reduced ? Math.floor((t + s.x * 31) / s.ms) % s.f.length : Math.min(s.f.length - 1, s.f.length > 4 ? 6 : 0)], q = S[f];
-        const bob = s.bob && Math.sin(t * 0.0021) > 0.3 ? 1 : 0;
-        list.push([s.y, () => spr(f, s.x - ix - q[2] / 2, s.y - iy - q[3] + 1 + bob)]);
+      for (const q of scenery) {
+        const s = seen(q.x, q.y, 40) && here(q), p = s && pose(q, s, t);
+        if (p) list.push([q.y, () => drawScenery(q, p, ix, iy, t)]);
       }
       if (lit >= STEPS) {
         for (const s of sails)
@@ -621,7 +945,7 @@
           for (let k = 0; k < 4; k++) {
             const p = onRail(train.d - k * 11);
             if (!seen(p.x, p.y, 16)) continue;
-            const n = k ? "carriage" : p.dx > 0 ? "engine-right" : "engine", q = S[n];
+            const n = look(k ? "carriage" : p.dx > 0 ? "engine-right" : "engine", seasonAt(p.x, p.y)), q = S[n];
             list.push([p.y, () => spr(n, p.x - ix - q[2] / 2, p.y - iy - q[3] + 2)]);
           }
       }
@@ -634,22 +958,47 @@
 
       // smoke, whale, monster, balloons, rain, birds
       if (lit >= STEPS && !reduced) {
-        const wt = (t % 15000) / 1000;
-        if (awake.has("Iceland") && wt < 4 && seen(...whale, 20)) spr("whale" + (wt < 0.5 || wt > 3.5 ? 2 : Math.floor(wt * 2) % 2), whale[0] - ix, whale[1] - iy);
-        const nt = ((t + 6000) % 19000) / 1000;
-        if (awake.has("United Kingdom") && nt < 6 && seen(...nessie, 20)) spr("nessie" + (Math.floor(nt * 1.6) % 2), nessie[0] - ix + nt * 2, nessie[1] - iy);
-        if (awake.has("Turkey"))
-          for (const b of balloons) if (seen(...b.at, 30)) spr(b.n, b.at[0] - ix + Math.sin(t * 0.00018 + b.p) * 7, b.at[1] - iy - 14 + Math.sin(t * 0.0007 + b.p) * 4);
-        if (awake.has("United Kingdom") && seen(...rain, 30)) {
-          const x = Math.round(rain[0] - ix), y = Math.round(rain[1] - iy);
-          for (let i = 0; i < 13; i++) dots(x + ((i * 7) % 24), y + 11 + ((t * 0.03 + i * 5) % 15), 1, 2, i % 3 ? "#9fd3ee" : "#e6f6ff");
+        for (const q of wild) {
+          const p = q.now();
+          if (p && seen(p.x, p.y, 40)) spr(p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1);
+        }
+        if (awake.has("United Kingdom") && seen(...rain, 60)) {
+          const x = Math.round(rain[0] - ix), y = Math.round(rain[1] - iy), s = seasonAt(...rain), wet = s === "spring" ? (t % 26000) / 26000 : 0;
+          if (wet > 0.42) {
+            // in spring the sun comes out in between
+            const k = Math.min(1, (wet - 0.42) * 9, (1 - wet) * 9);
+            ctx.globalAlpha = 0.62 * k;
+            ["#ff6b5e", "#ffb04d", "#ffe45e", "#7fdc7a", "#6fb8ff", "#b48cf0"].forEach((c, i) => {
+              const r = 27 - i * 1.5;
+              for (let a = 0; a <= 62; a++) dots(x + 30 - Math.cos((a / 62) * Math.PI) * r, y + 32 - Math.sin((a / 62) * Math.PI) * r, 2, 2, c);
+            });
+            ctx.globalAlpha = 1;
+          }
+          if (wet < 0.6)
+            for (let i = 0; i < 13; i++)
+              if (s === "winter") dots(x + ((i * 7 + Math.sin(t * 0.001 + i) * 2) % 24), y + 11 + ((t * 0.008 + i * 5) % 19), 1, 1, i % 3 ? "#ffffff" : "#7f9cc8");
+              else dots(x + ((i * 7) % 24), y + 11 + ((t * 0.03 + i * 5) % 19), 1, 2, i % 3 ? "#9fd3ee" : "#e6f6ff");
           ctx.drawImage(rainCloud, x - 3, y - 2);
         }
         if (birds.v) for (let i = 0; i < 5; i++) {
-          const x = birds.x - Math.abs(i - 2) * 7 - ix, y = birds.y + (i - 2) * 5 - iy, f = Math.floor(t / 170 + i) % 2 ? [-2, -1] : [1, 0];
+          const x = birds.x - Math.sign(birds.v) * Math.abs(i - 2) * 7 - ix, y = birds.y + (i - 2) * 5 - iy, f = Math.floor(t / 170 + i) % 2 ? [-2, -1] : [1, 0];
           for (const [q, e] of [[0, 0], [1, f[1]], [2, f[0]]]) for (const d of [-1, 1]) dots(x + d * q, y + e, 1, 1, q ? "#f4f7fb" : "#c9d8e8");
         }
       }
+      if (lit >= STEPS && !reduced) {
+        for (const b of butterflies) {
+          const s = seasonAt(...b.at);
+          if ((s !== "spring" && s !== "summer") || dark > 0.5 || !seen(...b.at, 30)) continue;
+          const x = Math.round(b.at[0] + Math.sin(t * 0.0006 + b.p) * 13 + Math.sin(t * 0.0021 + b.p) * 3) - ix, y = Math.round(b.at[1] + Math.cos(t * 0.0009 + b.p) * 7 + Math.sin(t * 0.004 + b.p) * 2) - iy;
+          const open = Math.floor(t / 150 + b.p) % 2;
+          for (const d of open ? [-1, 1] : [0]) (dots(x + d - (d < 0 ? 1 : 0), y - 1, d ? 2 : 1, 2, b.c), d && dots(x + d, y + 1, 1, 1, b.c));
+          dots(x, y - 1, 1, 3, INK);
+        }
+        if (dark <= 0.5) drawBats(ix, iy, t);
+        drawSky(season, ix, iy, w, h, t);
+        if (turn) drawSky(turn.to, ix, iy, w, h, t);
+      }
+      drawBits(false, ix, iy);
       for (let i = puffs.length - 1; i >= 0; i--) {
         const p = puffs[i];
         p.t += frameMs;
@@ -665,6 +1014,9 @@
       ctx.globalAlpha = 1;
 
       if (dark > 0.01) drawNight(ix, iy, w, h, t);
+      if (dark > 0.5) drawBats(ix, iy, t);
+      drawBits(true, ix, iy); // fireworks shine in the dark
+      if (star.on) for (let i = 0; i < 12; i++) dots(star.x - i * 1.6 - ix, star.y - i * 0.8 - iy, 1, 1, i < 3 ? "#ffffff" : i < 7 ? "#cfe0ff" : "#7f97d8");
       for (const m of markers) if (m.up && seen(m.x, m.y, 50)) drawBadge(m, ix, iy, t);
 
       if (me.trip && me.trip.fly) {
@@ -677,6 +1029,7 @@
         const s = S["plane" + dir];
         spr("plane" + dir, p.x - ix - s[2] / 2, p.y - p.up - iy - s[3] / 2 - 4);
       }
+      drawGuests(ix, iy, t);
       if (selected && selected.up && !opening) drawCursor(selected, ix, iy, t);
       else if (hovered && hovered !== selected && hovered.up) {
         const m = hovered;
@@ -694,6 +1047,7 @@
     let last = 0, paused = false, cloudFade = 0, cloudShade = {}, rainCloud, running = false;
     function step(dt) {
       if (opening) runOpening(dt);
+      if (turn) runTurn(dt);
       moveShip(dt);
       moveCamera(dt);
       if (dark !== darkGoal) dark = reduced ? darkGoal : darkGoal > dark ? Math.min(darkGoal, dark + dt / 1100) : Math.max(darkGoal, dark - dt / 1100);
@@ -710,10 +1064,34 @@
           const p = onRail(train.d);
           puffs.push({ x: p.x + (p.dx > 0 ? 3 : -3), y: p.y - 9, t: 0 });
         }
+        const aw = vw / cam.z, ah = vh / cam.z;
         if (birds.v) {
           birds.x += dt * birds.v;
-          if (birds.x > left + vw / cam.z + 40) Object.assign(birds, { v: 0, t: 9000 + rnd() * 9000 });
-        } else if ((birds.t -= dt) < 0) Object.assign(birds, { v: 0.022, x: left - 20, y: top + (0.25 + rnd() * 0.4) * (vh / cam.z) });
+          birds.y += dt * birds.up;
+          if (birds.v > 0 ? birds.x > left + aw + 40 : birds.x < left - 40) Object.assign(birds, { v: 0, t: 9000 + rnd() * 9000 });
+        } else if ((birds.t -= dt) < 0) {
+          // in autumn they leave for the south, in spring they come back
+          const south = season === "autumn";
+          Object.assign(birds, { v: south ? -0.019 : 0.022, up: south ? 0.011 : season === "spring" ? -0.011 : 0, x: south ? left + aw + 20 : left - 20, y: top + (south ? 0.1 + rnd() * 0.3 : season === "spring" ? 0.5 + rnd() * 0.4 : 0.25 + rnd() * 0.4) * ah });
+        }
+        if (lit >= STEPS && !turn) {
+          if (T.days.fireworks && (season === "winter" || season === "summer") && (rockets -= dt) < 0) {
+            rockets = (dark > 0.5 ? 160 : 420) + rnd() * 520;
+            const m = season === "summer" ? byId.get("home") : pickOne(markers.filter((q) => q !== ship && q.x > left - 10 && q.x < left + aw + 10 && q.y > top && q.y < top + ah + 30));
+            if (m && bits.length < 620) rocket(m.x + (rnd() - 0.5) * (season === "summer" ? 60 : 24), m.y - m.h * 0.7);
+          }
+          if (T.days.hearts && season === "winter" && rnd() < dt / 330 && byId.has("paris")) burst("hearts", byId.get("paris").x, byId.get("paris").y - 24, 1);
+          if (star.on) {
+            star.x += dt * 0.16;
+            star.y += dt * 0.08;
+            if ((star.life -= dt) < 0) Object.assign(star, { on: false, t: (T.days.stars ? 700 : 3800) + rnd() * 5000 });
+          } else if (season === "summer" && dark > 0.7 && (star.t -= dt) < 0) Object.assign(star, { on: true, life: 620, x: left + rnd() * aw * 0.8, y: top + (0.12 + rnd() * 0.3) * ah });
+        }
+        runGuests(dt);
+        const gust = 1 + (season === "autumn" ? 3.2 : 1.2) * Math.pow(Math.max(0, Math.sin(clock * 0.00042)), 10) + (flurry > 0 ? 2.4 : 0);
+        air.x += dt * 0.001 * gust;
+        air.y += dt * 0.001 * (flurry > 0 ? 1.7 : 1);
+        flurry = Math.max(0, flurry - dt);
       }
       const q = me.trip;
       if (q) {
@@ -732,7 +1110,7 @@
     function loop(now) {
       if (!running) return;
       requestAnimationFrame(loop);
-      const busy = gesture || fly || glide || opening || me.trip || dirty;
+      const busy = gesture || fly || glide || opening || turn || me.trip || dirty;
       if (paused || document.hidden) {
         last = now;
         return;
@@ -765,14 +1143,41 @@
       }
       return best;
     }
+    /* small surprises: they only react, there is nothing to open */
+    function surpriseAt(px, py, reach, list) {
+      const p = toArt(px, py);
+      let best = null, score = 1e9;
+      for (const q of list) {
+        const a = q && q.burst && place(q);
+        if (!a) continue;
+        const dx = Math.abs(p.x - a.x) / Math.max(reach / cam.z, a.w / 2 + 1), dy = Math.abs(p.y - a.y + a.h / 2) / Math.max(reach / cam.z, a.h / 2 + 1), d = Math.max(dx, dy);
+        if (d <= 1 && d < score) [best, score] = [q, d];
+      }
+      return best;
+    }
+    const inside = (m, p) => m && Math.abs(p.x - m.x - (m.kind === "flag" ? 5 : 0)) <= m.w / 2 && p.y <= m.y && p.y >= m.y - m.h;
+    function react(q) {
+      const p = place(q);
+      if (!p) return;
+      q.hit = clock;
+      dirty = true;
+      burst(q.burst, p.x, p.y - p.h / 2);
+      if (q.drop && !q.empty) lose(q, p);
+      if (q === parcel) parcel = null;
+      if (onFind) onFind(q);
+    }
     function tap(px, py) {
       if (opening) {
         finishOpening();
         return;
       }
-      const m = markerAt(px, py);
+      // guests fly above everything; the others wait until no landmark is meant
+      const p = toArt(px, py), x = Math.floor(p.x), y = Math.floor(p.y), all = [...wild, ...scenery];
+      const m = markerAt(px, py), q = surpriseAt(px, py, 14, [parcel, guest]) || (!inside(m, p) && surpriseAt(px, py, 0, all)) || (!m && surpriseAt(px, py, 20, all));
+      if (q) react(q);
+      if (q && !q.pass) return;
+      for (const c of clouds) if (x > c.x + 3 && x < c.x + S[c.n][2] - 3 && y > c.y && y < c.y + S[c.n][3]) c.wet = clock + 3600; // a cloud with a tickle
       if (m) return onPick({ id: m.id, kind: m.kind });
-      const p = toArt(px, py), x = Math.floor(p.x), y = Math.floor(p.y);
       for (let k = 0; k < 4; k++) {
         const q = onRail(train.d - k * 11);
         if (Math.hypot(q.x - p.x, q.y - p.y) < 9) {
@@ -845,12 +1250,12 @@
       const p = local(e);
       if (!fingers.has(e.pointerId)) {
         if (e.pointerType === "mouse" && !opening) {
-          const m = markerAt(p.x, p.y);
+          const over = surpriseAt(p.x, p.y, 0, [parcel, guest]) || (!inside(markerAt(p.x, p.y), toArt(p.x, p.y)) && surpriseAt(p.x, p.y, 0, [...wild, ...scenery])), m = over ? null : markerAt(p.x, p.y);
           if (m !== hovered) {
             hovered = m;
             dirty = true;
-            view.style.cursor = m ? "pointer" : "";
           }
+          view.style.cursor = m || over ? "pointer" : "";
         }
         return;
       }
@@ -875,6 +1280,13 @@
         view.style.cursor = "grabbing";
       }
       if (g.kind === "drag") {
+        const way = Math.abs(dx) > 2 ? Math.sign(dx) : 0;
+        if (way && way !== g.way) {
+          // to and fro and to and fro: like a snow globe
+          g.way = way;
+          g.shakes = [...(g.shakes || []).filter((s) => now - s < 1500), now];
+          if (g.shakes.length > 5) (flurry = 7000), (g.shakes = []);
+        }
         cam.x -= dx / cam.z;
         cam.y -= dy / cam.z;
         g.vx = mix(g.vx, dx / cam.z / dt, 0.4);
@@ -938,12 +1350,12 @@
     /* ---------------------------------------------------------------- what the page can ask for */
     const api = {
       markers: () => markers.map((m) => ({ id: m.id, kind: m.kind })),
-      ready: Promise.all([loadImage("img/sprites.png"), loadImage("img/world-day.png"), loadImage("img/world-shade.png"), loadImage(W.ids)]).then(([a, d, s, i]) => {
+      ready: Promise.all([loadImage("img/sprites.png"), ground(season), loadImage("img/world-shade.png"), loadImage(W.ids)]).then(([a, d, s, i]) => {
         atlas = a;
         day = d;
         shade = s;
         ids = { image: i };
-        SCENERY.forEach((q) => ([q.x, q.y] = project(q.at).map(Math.round)));
+        scenery.forEach((q) => ([q.x, q.y] = project(q.at).map(Math.round)));
         prepareLight();
         prepareNight();
         for (const n of ["cloud0", "cloud1", "cloud2"]) {
@@ -963,7 +1375,7 @@
           x.fillStyle = "rgba(72,86,118,.62)";
           x.fillRect(0, 0, q[2], q[3]);
         }
-        bctx.drawImage(shade, 0, 0);
+        paint(bctx, day, shade);
         resize();
         window.addEventListener("resize", resize);
         if (window.ResizeObserver) new ResizeObserver(resize).observe(host);
@@ -984,7 +1396,7 @@
           Object.assign(cam, aim(homeX, homeY, homeZoom));
           light(STEPS);
           wakeMarkers(1, true);
-          buckets = maskData = mask = null;
+          keepVeil();
           cloudFade = 1;
           if (then) then();
         }
@@ -1033,6 +1445,21 @@
         darkGoal = on ? 1 : 0;
         dirty = true;
       },
+      /* the season on the map; with a name, turn to that one, starting at the house */
+      season(to) {
+        return to ? change(to, homeX, homeY) : turn ? turn.to : season;
+      },
+      /* something the reader has found: an egg is gone then */
+      found(q) {
+        if (q) q.found = true;
+        else scenery.forEach((o) => (o.found = false)); // hide them all again
+        dirty = true;
+      },
+      surprises: () => [guest, parcel, ...wild, ...scenery].filter((q) => q && q.burst && place(q)),
+      poke: react,
+      celebrate(kind) {
+        markers.forEach((m) => m.up && burst(kind, m.x, m.y - m.h / 2, 12));
+      },
       pause(on) {
         paused = on;
         dirty = true;
@@ -1050,11 +1477,16 @@
         const m = byId.get(id);
         return m && { x: (m.x - left) * cam.z, y: (m.y - m.h / 2 - top) * cam.z };
       },
+      /* the middle of the upper edge of a surprise or a marker, and its height, for the bubble when it speaks */
+      spot(q) {
+        const p = q === "me" ? { x: me.x, y: me.y, h: 20 } : typeof q === "string" ? byId.get(q) : q.now ? q.now() : pose(q, seasonAt(q.x, q.y), clock);
+        return p && { x: (p.x - left) * cam.z, y: (p.y - p.h + 1 - top) * cam.z, h: p.h * cam.z };
+      },
       calm(on) {
         reduced = on;
       },
       sprite(name, scale) {
-        const s = S[name];
+        const s = S[look(name, turn ? turn.to : season)];
         if (!s || !atlas) return null;
         const c = makeCanvas(s[2], s[3]);
         c.getContext("2d").drawImage(atlas, s[0], s[1], s[2], s[3], 0, 0, s[2], s[3]);

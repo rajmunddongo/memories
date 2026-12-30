@@ -80,17 +80,30 @@ canvas.px { display: block; flex: none; }
 .title span { display: inline-block; }
 
 .tools { position: absolute; right: calc(var(--side) + var(--sr)); top: calc(93px + var(--st)); display: flex; flex-direction: column; align-items: flex-end; gap: 18px; }
+#ui > .tools { pointer-events: none; } /* the gaps between the buttons belong to the map */
+.tools > * { pointer-events: auto; }
 .lang { display: flex; font-size: 27px; line-height: 1; }
 .lang button { width: 45px; height: 45px; padding-bottom: 2px; background: var(--cream); }
 .lang button[aria-pressed="true"] { background: var(--gold); }
 .tool { width: 48px; height: 48px; display: grid; place-items: center; }
 .tool:active { transform: translateY(3px); }
-#night { background: #35468f; }
+.tool, .seasons button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#night { background: #35468f; touch-action: none; }
+#night.held { animation: held .42s steps(1); }
+@keyframes held { 30% { transform: translate(-1px, 1px); } 50% { transform: translate(1px, 2px); } 70% { transform: translate(-2px, 1px); } 85% { transform: translate(2px, 2px); } }
+/* hidden behind it: hold the button and the four seasons come out */
+.seasons { position: absolute; display: flex; }
+.seasons.in { animation: slide .16s steps(4); }
+@keyframes slide { from { clip-path: inset(-12px -6px -12px 100%); transform: translateX(24px); } to { clip-path: inset(-12px -6px -12px -6px); } }
+.seasons button { width: 51px; height: 48px; display: grid; place-items: center; background: var(--cream); }
+.seasons button + button { border-left: 3px solid var(--ink); }
+.seasons button[aria-checked="true"] { background: var(--gold); }
+.seasons button:focus-visible { outline-color: var(--ink); outline-offset: -6px; }
 #night[aria-pressed="true"] { background: #a8d8f2; }
 .zoom { display: none; flex-direction: column; }
 .zoom button { width: 48px; height: 45px; display: grid; place-items: center; }
 .zoom button + button { border-top: 3px solid var(--ink); }
-@media (hover: hover) { #passport-open:hover, .zoom button:hover, .lang button:not([aria-pressed="true"]):hover { background: #ffeec2; } }
+@media (hover: hover) { .seasons button:not([aria-checked="true"]):hover, #passport-open:hover, .zoom button:hover, .lang button:not([aria-pressed="true"]):hover { background: #ffeec2; } }
 
 /* ------------------------------------------------------------------ the panel */
 .panel { position: absolute; left: calc(var(--side) + var(--sl)); right: calc(var(--side) + var(--sr)); bottom: calc(24px + var(--sb)); padding: 15px; display: flex; flex-direction: column; gap: 15px; }
@@ -120,6 +133,14 @@ canvas.px { display: block; flex: none; }
 .pips b { width: 6px; height: 6px; background: #dcc9a2; }
 .pips .has { background: #e08a2c; }
 .pips .now { box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink); }
+
+/* what the season leaves on the upper edge of the panel: 96 x 14 pixels, the seventh line lies on the edge */
+.panel::before { content: ""; position: absolute; left: 0; right: 0; top: -21px; height: 42px; background: url("../img/trim.png") 0 0 / 288px; image-rendering: pixelated; pointer-events: none; }
+.bubble::after { content: ""; position: absolute; left: var(--tip, 50%); top: 100%; width: 6px; height: 6px; margin-left: -3px; background: var(--cream); box-shadow: -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 3px 0 var(--ink); }
+.bubble.below::after { top: -6px; box-shadow: -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 -3px 0 var(--ink); }
+.bubble { padding: 2px 9px 4px; width: max-content; max-width: min(300px, calc(100vw - 96px)); white-space: normal; text-align: center; text-wrap: balance; }
+.bubble.in { animation: bubble .2s steps(3); }
+@keyframes bubble { from { opacity: 0; } }
 
 .places { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -162,7 +183,7 @@ canvas.px { display: block; flex: none; }
 .v-nav { display: flex; gap: 15px; width: 100%; max-width: 520px; margin: var(--gap, 200px) auto 0; }
 
 .lane { left: 0; right: 0; bottom: 0; height: var(--lane-h); overflow: hidden; }
-.strip { position: absolute; top: 0; left: 50%; height: 100%; background: url("../img/lane.png") 0 0 / calc(var(--k) * 104) repeat-x; image-rendering: pixelated; will-change: transform; }
+.strip { position: absolute; top: 0; left: 50%; height: 100%; background: url("../img/lane-summer.png") 0 0 / calc(var(--k) * 104) repeat-x; image-rendering: pixelated; will-change: transform; }
 .lane::after { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--k) * 103); bottom: 0; background: #6fb84f; }
 .stop-btn { position: absolute; width: calc(var(--k) * 26); height: 99px; display: flex; flex-direction: column; align-items: center; z-index: 1; }
 .stop-btn canvas { position: absolute; top: 24px; }
@@ -225,7 +246,7 @@ canvas.px { display: block; flex: none; }
 /* ------------------------------------------------------------------ at home: the backpack next to the front door */
 /* --k: screen pixels for one pixel of the drawing. --x, --y: the middle of the door, the end of the wall */
 #bag { position: fixed; inset: 0; z-index: 6; overflow: hidden; background: #76bf53; padding: var(--st) var(--sr) var(--sb) var(--sl); --k: 3; --x: 50vw; --y: 60vh; }
-.street { position: absolute; inset: 0; image-rendering: pixelated; background: url("../img/home/street.png") calc(var(--x) - var(--k) * 104px) calc(var(--y) - var(--k) * 236px) / calc(var(--k) * 288px) calc(var(--k) * 520px) repeat-x; }
+.street { position: absolute; inset: 0; image-rendering: pixelated; background: url("../img/home/street-summer.png") calc(var(--x) - var(--k) * 104px) calc(var(--y) - var(--k) * 236px) / calc(var(--k) * 288px) calc(var(--k) * 520px) repeat-x; }
 #b-title { position: absolute; left: calc(var(--side) + 3px + var(--sl)); top: calc(27px + var(--st)); }
 #bag .lang { position: absolute; right: calc(var(--side) + var(--sr)); top: calc(27px + var(--st)); }
 .yard { position: absolute; left: var(--x); top: var(--y); width: 0; height: 0; }
@@ -245,7 +266,7 @@ canvas.px { display: block; flex: none; }
 @keyframes marks { 50% { transform: translateY(calc(var(--k) * -1px)); } }
 .note { position: absolute; display: flex; flex-direction: column; justify-content: center; }
 .note > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; }
-.note { z-index: 0; }
+.note, .b-acts, #b-title, #bag .lang { z-index: 31; } /* above the snow, which is above everything in the yard */
 .note .kind { color: #8a2b45; white-space: nowrap; }
 .note .hand { font-family: "Memo Hand", "Comic Sans MS", cursive; color: var(--hand); overflow-wrap: break-word; text-wrap: balance; }
 .b-acts { position: absolute; display: flex; justify-content: center; gap: 15px; }
@@ -261,6 +282,34 @@ canvas.px { display: block; flex: none; }
 .door canvas { position: absolute; }
 .door .leaning { animation: nudge 3.4s steps(1) infinite; }
 @keyframes nudge { 0%, 84%, 100% { transform: none; } 87%, 93% { transform: translateY(-3px) rotate(-7deg); } 90%, 96% { transform: translateY(-3px) rotate(7deg); } }
+
+/* ------------------------------------------------------------------ the four seasons */
+[data-season="winter"] { --sea: #1c4f7c; }
+[data-season="spring"] { --sea: #1f6790; }
+[data-season="autumn"] { --sea: #1f5676; }
+[data-season="winter"] .strip { background-image: url("../img/lane-winter.png"); }
+[data-season="spring"] .strip { background-image: url("../img/lane-spring.png"); }
+[data-season="autumn"] .strip { background-image: url("../img/lane-autumn.png"); }
+[data-season="winter"] .lane::after { background: #ebf3fb; }
+[data-season="spring"] .lane::after { background: #7cc954; }
+[data-season="autumn"] .lane::after { background: #b4b04c; }
+[data-season="spring"] .panel::before { background-position-y: -42px; }
+[data-season="summer"] .panel::before { background-position-y: -84px; }
+[data-season="autumn"] .panel::before { background-position-y: -126px; }
+[data-season="winter"] .street { background-image: url("../img/home/street-winter.png"); }
+[data-season="spring"] .street { background-image: url("../img/home/street-spring.png"); }
+[data-season="autumn"] .street { background-image: url("../img/home/street-autumn.png"); }
+/* and it comes down behind the postcards and in front of the house as well: twice the same picture, once further away */
+#bag::after { z-index: 30; }
+#bag::after, .sea::after { content: ""; position: absolute; inset: 0; pointer-events: none; image-rendering: pixelated; background-size: 288px; animation: fall 15s steps(192) infinite; }
+@keyframes fall { from { background-position: 0 0, 141px 96px; } to { background-position: 288px 576px, 141px 384px; } }
+[data-season="winter"] #bag::after, [data-season="winter"] .sea::after { background-image: url("../img/fall-winter.png"), url("../img/fall-winter.png"); }
+[data-season="spring"] #bag::after, [data-season="spring"] .sea::after { background-image: url("../img/fall-spring.png"); animation-duration: 26s; }
+[data-season="autumn"] #bag::after, [data-season="autumn"] .sea::after { background-image: url("../img/fall-autumn.png"); animation-duration: 19s; }
+@media (prefers-reduced-motion: reduce) { #bag::after, .sea::after { display: none; } }
+[data-season="winter"] #bag { background: #e2ecf7; }
+[data-season="spring"] #bag { background: #83cc57; }
+[data-season="autumn"] #bag { background: #aeac4b; }
 
 @media (max-width: 359px) {
   :root { --side: 12px; }

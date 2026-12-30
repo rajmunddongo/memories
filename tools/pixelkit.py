@@ -174,6 +174,16 @@ class Px:
                 im = im.quantize(colors=n, dither=Image.Dither.NONE)
         im.save(path, optimize=True)
 
+    def save_cut(self, path):
+        """The same with holes in it, for pictures of up to 255 colours."""
+        on = self.a[..., 3] > 0
+        colours, at = np.unique(self.a[on, :3], axis=0, return_inverse=True)
+        index = np.zeros((self.h, self.w), np.uint8)
+        index[on] = at.reshape(-1) + 1
+        im = Image.fromarray(index, "P")
+        im.putpalette([255, 0, 255, *colours.reshape(-1).tolist()])
+        im.save(path, optimize=True, transparency=0)
+
 
 def rounded(h, w, x, y, rw, rh, r):
     """Mask of a rounded rectangle."""

@@ -13,6 +13,7 @@
  */
 window.MEMORIES = {
   name: "Rajmi", // written in the passport
+  season: "", // empty: the map follows the date. "winter", "spring", "summer" or "autumn": it stays there
   home: { country: "Hungary", name: { en: "Hungary", hu: "Magyarország" }, at: [19.7, 46.95] },
 
   countries: [

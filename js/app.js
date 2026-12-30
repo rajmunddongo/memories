@@ -3,6 +3,7 @@
   "use strict";
 
   const D = window.MEMORIES;
+  const YEAR = window.SEASONS;
   const cards = D.postcards.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); // the same day: as listed
   const country = (id) => D.countries.find((c) => c.id === id);
   const landmark = (id) => D.landmarks.find((l) => l.id === id);
@@ -38,6 +39,7 @@
       passport: "Passport", name: "Name", close: "Close", countries: "Countries", cards: "Postcards", first: "First stamp", last: "Latest stamp", page: (i, n) => "Page " + i + " of " + n, prevPage: "Previous page", nextPage: "Next page",
       toNight: "Switch to night", toDay: "Switch to day", zoomIn: "Zoom in", zoomOut: "Zoom out", places: "Places on the map", mapLabel: "Map of the places I've been",
       bag: "My backpack", toBag: "Open the backpack next to the house", lid: "Open the backpack", closeBag: "Close the bag",
+      seasons: "Seasons", toSeason: { winter: "Make it winter", spring: "Make it spring", summer: "Make it summer", autumn: "Make it autumn" }, eggs: (n) => n + " of 6", allEggs: "All six! The bunny is proud of you.",
     },
     hu: {
       title: "Emlékek", count: (n) => "Eddig " + n + " ország",
@@ -49,6 +51,7 @@
       passport: "Útlevél", name: "Név", close: "Bezárás", countries: "Országok", cards: "Képeslapok", first: "Első pecsét", last: "Legutóbbi pecsét", page: (i, n) => i + ". oldal, összesen " + n, prevPage: "Előző oldal", nextPage: "Következő oldal",
       toNight: "Legyen éjszaka", toDay: "Legyen nappal", zoomIn: "Közelítés", zoomOut: "Távolítás", places: "Helyek a térképen", mapLabel: "Térkép a helyekről, ahol jártam",
       bag: "A hátizsákom", toBag: "A ház melletti hátizsák kinyitása", lid: "A hátizsák kinyitása", closeBag: "Becsukom",
+      seasons: "Évszakok", toSeason: { winter: "Legyen tél", spring: "Legyen tavasz", summer: "Legyen nyár", autumn: "Legyen ősz" }, eggs: (n) => n + " a 6-ból", allEggs: "Mind a hat! A nyuszi büszke rád.",
     },
   };
   let lang = notes.get("lang") || ((navigator.language || "en").toLowerCase().startsWith("hu") ? "hu" : "en");
@@ -124,7 +127,9 @@
   let shown = 0;
   const map = window.createMap($("map"), {
     reduced: calm.matches,
+    night: YEAR.days.fireworks, // they look best in the dark
     onPick: pick,
+    onFind: find,
     onCount(n) {
       shown = n;
       count();
@@ -160,6 +165,62 @@
       const w = +el.dataset.w, x = Math.max(9, Math.min(window.innerWidth - w - 9, q.x - w / 2));
       el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(q.y + (soft ? 9 : 12))}px,0)`;
     }
+    const b = $("bubble"), at = talk.who && !busy() && map.spot(talk.who), seen = at && at.x > -30 && at.x < window.innerWidth + 30 && at.y + at.h > 0 && at.y < window.innerHeight;
+    b.hidden = !seen;
+    if (seen) {
+      // clear of the title and of the buttons on the right
+      const w = b.offsetWidth, h = b.offsetHeight, head = $("count").getBoundingClientRect(), tools = document.querySelector(".tools").getBoundingClientRect();
+      const below = at.y - h - 9 < head.bottom + 6 && at.x - w / 2 < Math.max(head.right, 330), y = below ? at.y + at.h + 9 : at.y - h - 9;
+      const room = (y < tools.bottom + 6 && y + h > tools.top - 6 ? tools.left - 6 : window.innerWidth) - 9, x = Math.round(Math.max(9, Math.min(room - w, at.x - w / 2)));
+      b.classList.toggle("below", below);
+      b.style.transform = `translate3d(${x}px,${Math.round(y)}px,0)`;
+      b.style.setProperty("--tip", Math.max(9, Math.min(w - 9, at.x - x)) + "px");
+    }
+  }
+
+  /* ------------------------------------------------------------------ small surprises on the map */
+  const talk = { who: null, timer: 0, eggs: 0 };
+  function speak(who, text, ms) {
+    const b = $("bubble");
+    clearTimeout(talk.timer);
+    talk.who = who;
+    talk.timer = setTimeout(() => ((talk.who = null), tags()), ms || 1700 + text.length * 45);
+    b.textContent = text;
+    b.classList.remove("in");
+    tags();
+    void b.offsetWidth;
+    b.classList.add("in");
+  }
+  function find(q) {
+    if (q.turns) return turnTo(following());
+    if (q.egg != null) {
+      map.found(q);
+      const all = ++talk.eggs === 6;
+      speak(q, say(all ? "allEggs" : "eggs", talk.eggs), all ? 5200 : 0);
+      if (all) map.celebrate("petals");
+    } else if (q.say) speak(q, tr(q.say));
+  }
+  const following = () => YEAR.all[(YEAR.all.indexOf(map.season()) + 1) % 4];
+  /* the season spreads from the house; the page around the map changes a moment later */
+  function turnTo(to) {
+    if (to === "spring") (map.found(), (talk.eggs = 0));
+    map.season(to).then(
+      (ok) =>
+        ok &&
+        setTimeout(() => {
+          season(to);
+          const k = map.surprises().find((q) => q.turns);
+          if (k) speak(k, tr(k.say));
+        }, calm.matches ? 0 : 460),
+      () => {}
+    );
+  }
+  function season(now) {
+    document.documentElement.dataset.season = now;
+    const c = document.querySelector('meta[name="theme-color"]'), b = $("places").querySelector(".turner");
+    if (c) c.content = YEAR.sea[now];
+    if (b) b.textContent = say("toSeason")[following()];
+    if (choice.kind === "home" && !$("panel").hidden) panel(false);
   }
 
   function pick(hit) {
@@ -948,7 +1009,7 @@
   /* ------------------------------------------------------------------ at home: the backpack next to the front door */
   const B = window.BACKPACK, packed = (D.backpack || []).filter((t) => t.id === "me" || (t.id !== "closed" && B.pieces[t.id]));
   const both = (x) => (typeof x === "string" ? x : tr(x)), OUTSIDE = ["shoes", "laptop", "boots", "buds", "cody"]; // these are there before the bag opens
-  const packing = () => Promise.all(["things", "doorstep", "street"].map((n) => picture("img/home/" + n + ".png")));
+  const packing = () => Promise.all(["things", "doorstep-" + map.season(), "street-" + map.season()].map((n) => picture("img/home/" + n + ".png")));
   /* the house in its panel: small, but somebody left a backpack there */
   function doorway() {
     const b = button("", "", () => openBag()), k = crisp(small() ? 2.5 : 3);
@@ -994,7 +1055,7 @@
   }
   function unpack() {
     const step = make("img"), parts = [put(step, -B.step.door, -B.step.floor, B.step.w, B.step.h, 0)], here = (id) => packed.some((t) => t.id === id);
-    step.src = "img/home/doorstep.png";
+    step.src = "img/home/doorstep-" + map.season() + ".png";
     step.alt = "";
     if (bag.open) parts.push(...["shade", "back", "front", "pocket"].map((n) => piece(n)));
     else {
@@ -1229,7 +1290,7 @@
   window.addEventListener("popstate", follow);
 
   /* ------------------------------------------------------------------ language, day and night, buttons */
-  let night = false;
+  let night = !!YEAR.days.fireworks;
   function language() {
     document.documentElement.lang = lang;
     document.title = say("title");
@@ -1255,6 +1316,10 @@
         return b;
       })
     );
+    const next = make("button", "turner", say("toSeason")[following()]);
+    next.type = "button";
+    next.onclick = () => (map.skip(), turnTo(following()));
+    n.append(next);
     if (!$("panel").hidden) panel(false);
     if (viewer.on) {
       heading();
@@ -1290,10 +1355,93 @@
     b.setAttribute("aria-pressed", String(night));
   }
   $("night").onclick = () => {
+    if (hold.done) return void (hold.done = false); // the end of a long press
+    if (seasonMenu(false)) return;
     night = !night;
     map.night(night);
     dayAndNight();
   };
+  /* hold the sun or the moon: the four seasons */
+  const hold = { timer: 0, done: false };
+  function seasonMenu(open) {
+    const m = $("seasons"), b = $("night"), was = !m.hidden;
+    clearTimeout(hold.timer);
+    b.classList.remove("held");
+    b.setAttribute("aria-expanded", String(!!open));
+    if (!open) {
+      m.hidden = true;
+      return was;
+    }
+    m.setAttribute("aria-label", say("seasons"));
+    // next to the button; under it where the buttons stand in a row
+    const column = getComputedStyle(b.parentElement).flexDirection.startsWith("column"), right = b.parentElement.offsetWidth - b.offsetLeft - b.offsetWidth;
+    m.style.top = b.offsetTop + (column ? 0 : b.offsetHeight + 18) + "px";
+    m.style.right = right + (column ? 63 : 0) + "px";
+    m.replaceChildren(
+      ...YEAR.all.map((s) => {
+        const o = make("button"), k = map.sprite("season:" + s, crisp(3));
+        o.type = "button";
+        o.dataset.to = s;
+        o.setAttribute("role", "menuitemradio");
+        o.setAttribute("aria-checked", String(s === map.season()));
+        o.setAttribute("aria-label", say("toSeason")[s]);
+        o.title = say("toSeason")[s];
+        if (k) o.append(k);
+        o.onclick = () => (seasonMenu(false), turnTo(s));
+        return o;
+      })
+    );
+    m.hidden = false;
+    m.classList.remove("in");
+    void m.offsetWidth;
+    m.classList.add("in");
+    return true;
+  }
+  $("night").setAttribute("aria-haspopup", "menu");
+  $("night").addEventListener("pointerdown", (e) => {
+    if (e.button || map.opening()) return;
+    hold.done = false;
+    clearTimeout(hold.timer);
+    try {
+      $("night").setPointerCapture(e.pointerId); // so that sliding over to a season counts
+    } catch (_) {}
+    $("night").classList.add("held");
+    hold.timer = setTimeout(() => {
+      hold.done = seasonMenu(true);
+      if (navigator.vibrate) navigator.vibrate(12);
+    }, 420);
+  });
+  for (const e of ["pointerup", "pointercancel", "pointerleave"])
+    $("night").addEventListener(e, (o) => {
+      clearTimeout(hold.timer);
+      $("night").classList.remove("held");
+      if (e !== "pointerup" || !hold.done) return;
+      const at = document.elementFromPoint(o.clientX, o.clientY), to = at && at.closest("#seasons button"); // slid over to one without letting go
+      if (to) to.click();
+      setTimeout(() => (hold.done = false), 350);
+    });
+  $("night").addEventListener("contextmenu", (e) => {
+    e.preventDefault(); // long press on Android, right click, or the menu key
+    if ($("night").classList.contains("held")) hold.done = true; // the phone was quicker than our own clock
+    if ($("seasons").hidden && !map.opening()) seasonMenu(true);
+    if (!e.clientX || e.pointerType === "") $("seasons").querySelector('[aria-checked="true"]').focus();
+  });
+  document.addEventListener("pointerdown", (e) => !e.target.closest("#seasons, #night") && seasonMenu(false), true);
+  $("seasons").addEventListener("keydown", (e) => {
+    const all = [...$("seasons").children], i = all.indexOf(document.activeElement), by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (by) all[(i + by + all.length) % all.length].focus();
+    else if (e.key === "Escape") (seasonMenu(false), $("night").focus());
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  $("night").addEventListener("keydown", (e) => {
+    if ((e.key !== "ArrowLeft" && e.key !== "ArrowDown") || map.opening()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    seasonMenu(true);
+    $("seasons").querySelector('[aria-checked="true"]').focus();
+  });
   if (D.name && document.fonts) setTimeout(() => document.fonts.load('32px "Press Start 2P"', D.name), 2500); // so the name is there when the passport opens
   $("passport-open").onclick = openPassport;
   $("p-close").onclick = () => closePassport();
@@ -1313,6 +1461,7 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Escape" && seasonMenu(false)) return;
     if (!$("passport").hidden) {
       if (e.key === "Escape") closePassport();
       else if (e.key === "ArrowRight") (e.preventDefault(), leaf(1));
@@ -1360,6 +1509,7 @@
 
   /* ------------------------------------------------------------------ begin */
   language();
+  season(map.season());
   fit($("title"), window.innerWidth - 36);
   if (!calm.matches)
     [...$("title").children].forEach((s, i) => s.animate([{ transform: "translateY(-180px)" }, { transform: "translateY(9px)", offset: 0.6 }, { transform: "translateY(-6px)", offset: 0.8 }, { transform: "none" }], { duration: 640, delay: 60 + i * 55, easing: "ease-out", fill: "backwards" }));
@@ -1392,6 +1542,7 @@
           } else {
             panel(true);
             choose({ kind: "latest" });
+            if (YEAR.hello) setTimeout(() => !busy() && speak("me", tr(YEAR.hello), 7000), calm.matches ? 0 : 2200);
           }
         },
       });

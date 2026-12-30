@@ -341,12 +341,33 @@ THINGS = {  # name: drawing, where it stands on the backpack's sheet (left, top)
     "tablet": (tablet, 19, 32, 38), "reader": (reader, 73, 30, 41), "pad": (pad, 46, 53, 22), "phone": (phone, 56, 94, 21),
     "shoes": (shoes, 86, 75, 54), "laptop": (laptop, 79, 125, 40), "boots": (boots, 2, 131, 35), "buds": (buds, 48, 140, 27)}
 STREET = dict(w=288, h=520, eave=110, floor=236, door=104)  # eave: where the wall begins, floor: where it ends, door: the middle of the door
-STEP = dict(w=270, h=154, door=110, floor=128)
+STEP = dict(w=270, h=196, door=110, floor=128)
 DOG = -39  # Cody's place, left of the middle of the door
+YARD = {  # lawn, flowers, blades of grass, bush, its flowers, what grows under the window, its flowers
+    "summer": (["#5fae49", "#76bf53", "#8fd062"], ["#ffd25a", "#f49aa8", "#ffffff"], "#4b9a45", ["#2f7a45", "#3f8f45", "#58a84e", "#76c25c"], ["#f49aa8", "#ffffff"], ["#3f8f45", "#58a84e", "#76c25c"], ["#e2483d", "#ff8a7a"]),
+    "spring": (["#69b94c", "#83cc57", "#9fdd68"], ["#ffd23a", "#f48fb4", "#ffffff", "#b98be0", "#e2483d"], "#4f9f42", ["#3a8840", "#4f9f42", "#6fc04f", "#97da62"], ["#ffc2d6", "#ffffff"], ["#3f9147", "#58ad4a", "#84cf5c"], ["#f48fb4", "#ffd9e4"]),
+    "autumn": (["#93a046", "#aeac4b", "#c8b956"], ["#e8812f", "#d24a30", "#f0a637", "#e9c23f"], "#8a8438", ["#8c3a26", "#b9551f", "#d9702c", "#f0a637"], ["#d24a30", "#f7c65a"], ["#6b7c45", "#8c9048", "#a8a45c"], ["#9a5bd0", "#d0a4f0"]),
+    "winter": (["#c9d9ec", "#e2ecf7", "#f6faff"], ["#ffffff", "#b4c7e0"], "#a9bfdb", ["#1f5c40", "#2a6e4a", "#2f7a4e", "#3f9160"], ["#e2483d", "#ffffff"], ["#1f5c40", "#2f7a4e", "#3f9160"], ["#e2483d", "#ff8a7a"]),
+}
 
 
-def street():
+def snow(p, mask, seed=7):
+    """A soft white blanket."""
+    p.fill(mask, dither(np.clip(noise2(p.h, p.w, 9, 6, seed, p.w // 9) * 1.1, 0, 1), ["#d8e5f3", "#ebf3fb", "#ffffff"], 1.5))
+
+
+def lights(p, x0, x1, y, step=12):
+    """Fairy lights on a slack wire."""
+    for x in range(x0, x1):
+        p.dot(x, y + round(2.2 * math.sin(math.pi * ((x - x0) % step) / step)), INK)
+    for i, x in enumerate(range(x0 + step // 2, x1, step)):
+        c, d = [("#ff5d50", "#ffc9c0"), ("#ffd84d", "#fff6d0"), ("#58c8ff", "#d8f3ff"), ("#6fe08a", "#dcffe4")][i % 4]
+        p.rect(x - 2, y + 3, 5, 5, INK); p.rect(x - 1, y + 3, 3, 1, INK); p.rect(x - 1, y + 4, 3, 3, c); p.dot(x - 1, y + 4, d)
+
+
+def street(season="summer"):
     """Roof, wall and lawn. They repeat sideways, so that they fill any screen."""
+    lawn, petals, blade = YARD[season][:3]
     w, h, eave, floor, door = STREET.values()
     p, r = Px(w, h), np.random.default_rng(8)
     Y, X = np.mgrid[0:h, 0:w]
@@ -362,17 +383,39 @@ def street():
             p.fill(t, "#d9503f" if tone[(j * 31 + x % w) % 400] < .72 else "#c9453a")
             p.fill(t & ((X == x + 11) | (round_ & (Y >= y0 + 7) & (((X - x - 5.5) / 6) ** 2 + ((Y - y0 - 5.3) / 5) ** 2 > 1))), "#a8342f")
             p.fill(t & (((X >= x + 2) & (X <= x + 4) & (Y == y0 + 6)) | ((X == x + 2) & (Y == y0 + 7))), "#e8705e")
+    if season == "winter":
+        a = 2 * math.pi * np.arange(w) / w
+        low = np.round(eave - 26 + 5 * np.sin(3 * a) + 4 * np.sin(8 * a + 1) + 2 * np.sin(19 * a))[None, :]
+        snow(p, Y < low); p.fill((Y >= low) & (Y < low + 2), "#b4c7e0"); p.fill((Y >= low + 2) & (Y < low + 4), "#8f2c2b")
+        ridge = np.round(eave - 5 + 1.6 * np.sin(5 * a) + 1.2 * np.sin(13 * a + 2))[None, :]
+        snow(p, (Y >= ridge) & (Y < eave - 1), 9)
+    if season == "autumn":                                # the wind left some leaves up there
+        for _ in range(46):
+            x, y = int(r.integers(0, w - 4)), int(r.integers(4, eave - 6))
+            c = petals[int(r.integers(0, 4))]
+            p.rect(x, y, 3, 2, c); p.dot(x + 3, y + 1, c); p.dot(x, y, "#7d2c28")
     p.rect(0, eave - 1, w, 6, INK); p.rect(0, eave, w, 4, "#fff8e6"); p.rect(0, eave + 3, w, 1, "#d9c79a")
     shade_of_the_roof(p, eave)
-    p.fill(Y >= floor, dither(np.clip(noise2(h, w, 6, 4, 21, 48) + .1, 0, 1), ["#5fae49", "#76bf53", "#8fd062"], 1.3))
+    p.fill(Y >= floor, dither(np.clip(noise2(h, w, 6, 4, 21, 48) + .1, 0, 1), lawn, 1.3))
     p.rect(0, floor - 1, w, 1, INK)
-    for _ in range(int(w * (h - floor) / 130)):
+    for _ in range(int(w * (h - floor) / (130 if season == "summer" else 100))):
         x, y, k = int(r.integers(0, w - 3)), int(r.integers(floor + 6, h - 1)), int(r.integers(0, 5))
         if k < 3:
-            c = ["#ffd25a", "#f49aa8", "#ffffff"][k]
-            p.rect(x, y, 2, 1, c); p.dot(x, y + 1, "#4b9a45")
+            c = petals[k if season == "summer" else int(r.integers(0, len(petals)))]
+            p.rect(x, y, 2 if season != "autumn" else 3, 1, c); p.dot(x, y + 1, blade if season != "autumn" else c)
+            if season == "autumn":
+                p.dot(x + 1, y + 1, c); p.dot(x + 1, y - 1, c)
         else:
-            p.dot(x, y, "#4b9a45"); p.dot(x + 1, y - 1, "#4b9a45"); p.dot(x + 2, y, "#4b9a45")
+            p.dot(x, y, blade); p.dot(x + 1, y - 1, blade); p.dot(x + 2, y, blade)
+    if season == "winter":
+        lights(p, 0, w, eave + 6)
+        for x in range(4, w, 9):                           # icicles between the lights
+            n = 3 + (x * 5) % 6
+            for j in range(n):
+                p.rect(x - (j < n - 3), eave + 5 + j, 1 + (j < n - 3), 1, "#ffffff" if j < n - 2 else "#cfe4f6")
+        for i in range(26):                                # somebody has been out already
+            x, y = 2 + i * 11, floor + 72 + round(9 * math.sin(i * .62)) + (i % 2) * 4
+            p.rect(x, y, 3, 2, "#a9bfdb"); p.dot(x - 1, y - 2, "#a9bfdb"); p.dot(x + 1, y - 2, "#a9bfdb"); p.dot(x + 3, y - 2, "#a9bfdb")
     return p
 
 
@@ -382,8 +425,9 @@ def shade_of_the_roof(p, eave):
     blend(p, (Y >= eave + 10) & (Y < eave + 13) & ((X + Y) % 2 == 0), INK, .30)
 
 
-def doorstep():
+def doorstep(season="summer"):
     """What stands only once: the green door, the lamp, the window with its flowers, a bush, the step with the mat."""
+    lawn, _, blade, hedge, buds_, box, bloom = YARD[season]
     w, h, cx, floor = STEP.values()
     p, r = Px(w, h), np.random.default_rng(8)
     Y, X = np.mgrid[0:h, 0:w]
@@ -401,8 +445,8 @@ def doorstep():
     a, b, ww, wh = cx + 100, floor - 106, 50, 34
     p.rect(a - 6, b - 6, ww + 12, wh + 12, INK); p.rect(a - 5, b - 5, ww + 10, wh + 10, "#fff8e6"); p.rect(a - 1, b - 1, ww + 2, wh + 2, INK)
     glass = (X >= a) & (X < a + ww) & (Y >= b) & (Y < b + wh)
-    p.fill(glass, dither(np.clip((X - a + (b + wh - Y)) / (ww + wh), 0, 1), ["#4a9cc4", "#74bfe0", "#a5dcf0", "#d6f2fb"], 1.6))
-    p.poly([(a + 6, b + wh), (a + 16, b), (a + 22, b), (a + 12, b + wh)], "#e8f8fd")
+    p.fill(glass, dither(np.clip((X - a + (b + wh - Y)) / (ww + wh), 0, 1), ["#4a9cc4", "#74bfe0", "#a5dcf0", "#d6f2fb"] if season != "winter" else ["#e08a34", "#f2ae4a", "#ffcf6b", "#ffe9a8"], 1.6))
+    p.poly([(a + 6, b + wh), (a + 16, b), (a + 22, b), (a + 12, b + wh)], "#e8f8fd" if season != "winter" else "#fff3c8")
     for c0, side in ((a, a), (a + ww - 11, a + ww - 1)):  # curtains
         cloth = glass & (X >= c0) & (X < c0 + 11) & (np.abs(X - side) < 11 - 6 * ((Y - b) / wh))
         p.fill(cloth, "#fff6e2"); p.fill(cloth & ((X - c0) % 4 == 3), "#e8d6b0")
@@ -411,11 +455,11 @@ def doorstep():
     p.rect(a - 9, y + 6, ww + 18, 13, INK); p.rect(a - 8, y + 7, ww + 16, 11, "#a05a34"); p.rect(a - 8, y + 7, ww + 16, 2, "#c98050"); p.rect(a - 8, y + 16, ww + 16, 2, "#7d4427")
     leaves = Px(w, h)
     for _ in range(85):
-        leaves.ellipse(int(r.integers(a - 7, a + ww + 7)), int(r.integers(y - 3, y + 6)), 2.6, 2.2, ["#3f8f45", "#58a84e", "#76c25c"][int(r.integers(0, 3))])
+        leaves.ellipse(int(r.integers(a - 7, a + ww + 7)), int(r.integers(y - 3, y + 6)), 2.6, 2.2, box[int(r.integers(0, 3))])
     p.paste(leaves.outline(INK), 0, 0)
     for _ in range(20):
         u, v = int(r.integers(a - 6, a + ww + 5)), int(r.integers(y - 4, y + 4))
-        p.rect(u, v, 3, 3, "#e2483d"); p.dot(u, v, "#ff8a7a"); p.dot(u + 1, v + 1, BRASS)
+        p.rect(u, v, 3, 3, bloom[0]); p.dot(u, v, bloom[1]); p.dot(u + 1, v + 1, BRASS)
     p.rect(a - 9, y + 6, ww + 18, 1, INK)
     # the lamp
     a, b = cx + 72, floor - 102
@@ -425,12 +469,12 @@ def doorstep():
     a, b, k, bush = cx - 88, floor - 6, 20, Px(w, h)
     spot = lambda t, s: (a + math.cos(t) * k * s, b + math.sin(t) * k * .8 * s)
     for _ in range(70):
-        bush.ellipse(*spot(r.random() * 6.283, r.random() ** .5), 4.5, 4, ["#2f7a45", "#3f8f45", "#58a84e"][int(r.integers(0, 3))])
+        bush.ellipse(*spot(r.random() * 6.283, r.random() ** .5), 4.5, 4, hedge[int(r.integers(0, 3))])
     for _ in range(46):
-        bush.ellipse(*spot(2.2 + r.random() * 2.6, r.random() ** .5), 2.4, 2, "#76c25c")
+        bush.ellipse(*spot(2.2 + r.random() * 2.6, r.random() ** .5), 2.4, 2, hedge[3])
     for _ in range(16):
         u, v = spot(r.random() * 6.283, r.random() ** .5)
-        bush.rect(u, v, 2, 2, "#f49aa8"); bush.dot(u, v, "#ffffff")
+        bush.rect(u, v, 2, 2, buds_[0]); bush.dot(u, v, buds_[1])
     bush.a[floor + 4:] = 0
     p.paste(bush.outline(INK), 0, 0)
     # the step and the mat
@@ -441,6 +485,49 @@ def doorstep():
     half_ = 50 + (Y - floor - 4) * .35
     mat = (np.abs(X - cx) <= half_) & (Y >= floor + 2) & (Y <= floor + 15)
     p.fill(mat, "#b5853f"); p.fill(mat & ((X + Y) % 2 == 0), "#a37534"); p.fill(mat & ((np.abs(X - cx) >= half_ - 4) | (Y <= floor + 3) | (Y >= floor + 14)), "#7a5426")
+    if season == "winter":
+        n = noise2(h, w, 5, 4, 31)
+        swept = np.abs(X - cx) - half_ - 3 - 5 * n > 0       # snow on the step, except where people walk
+        snow(p, (X >= a) & (X < b) & (Y >= floor) & (Y < floor + deep) & swept, 5)
+        snow(p, (X >= a) & (X < b) & (Y >= floor + deep) & (Y < floor + deep + 1 + 2 * n) & (np.abs(X - cx) > 40 + 20 * n), 6)
+        lights(p, 54, 174, eave + 6)                         # the string from the wall goes on over the door
+        for x0_, x1_, y_ in ((cx + 91, cx + 91 + ww + 18, floor - 106 + wh + 12),):
+            for x in range(x0_, x1_):                        # on the flower box
+                k = 2 + round(1.4 * math.sin(x * .5) + math.sin(x * .23))
+                p.rect(x, y_ - k + 1, 1, k + 1, "#ffffff"); p.dot(x, y_ + 1, "#cfdff0")
+        for x in range(cx - 108, cx - 68):                   # on the bush
+            on = np.where(bush.a[:, x, 3] > 0)[0]
+            if len(on):
+                k = 4 + round(2 * math.sin(x * .7))
+                p.rect(x, on[0], 1, k, "#ffffff"); p.dot(x, on[0] + k, "#cfdff0"); p.dot(x, on[0] - 1, INK)
+        # a dry place for Cody
+        e = ((X - (cx + DOG + 38)) / 47) ** 2 + ((Y - (floor + 45)) / 13) ** 2 + (n - .5) * .5
+        p.fill(e < 1.16, "#ffffff"); p.fill((e < 1.16) & (e > 1.02), "#b4c7e0")
+        p.fill(e < 1, dither(np.clip(noise2(h, w, 6, 4, 21), 0, 1), YARD["summer"][0], 1.3)); p.fill((e < 1) & (e > .9), "#4b9a45")
+    if season == "autumn":
+        for _ in range(90):                                  # leaves on the step
+            u = int(r.integers(a, b - 3)); v = int(r.integers(floor + 1, floor + deep - 2))
+            if abs(u - cx) > 44 + r.random() * 30:
+                c = YARD["autumn"][1][int(r.integers(0, 4))]
+                p.rect(u, v, 3, 1, c); p.rect(u + 1, v - 1, 1, 3, c)
+        for u, k in ((cx - 76, 9), (cx - 62, 6)):            # and two pumpkins
+            q, v = Px(w, h), floor + 12
+            for i in (-1, 1, 0):
+                q.ellipse(u + i * k * .62, v - k * .7, k * .55, k * .8, "#f28a3c" if i else "#f7a052")
+            q.outline(INK); q.rect(u, v - k * 1.5 - 3, 2, 4, "#5f7a30"); q.rect(u - k * .32, v - k * 1.2, 1, k, "#c9662a"); q.rect(u + k * .36, v - k * 1.2, 1, k, "#c9662a")
+            p.paste(q, 0, 0)
+        q, way = Px(w, h), lambda t: (cx + 77 + 6 * math.sin(t * 7.5) + 3 * math.sin(t * 17), floor - 2 - t * 74)
+        for _ in range(95):                                  # the vine under the lamp has turned red
+            t = r.random() ** 1.25
+            u, v = way(t)
+            q.ellipse(u + (r.random() - .5) * 13 * (1.1 - t), v + (r.random() - .5) * 5, 2.4, 1.9, ["#d24a30", "#b93a2a", "#e8812f", "#8c2f2c"][int(r.integers(0, 4))])
+        p.paste(q.outline(INK), 0, 0)
+    if season == "spring":
+        for i, u in enumerate(list(range(cx - 118, cx - 104, 6)) + list(range(cx + 88, w - 4, 8))):   # tulips along the wall
+            c, k = [("#e2483d", "#ff8a7a"), ("#ffd23a", "#fff0b3"), ("#f48fb4", "#ffd9e4"), ("#9a6bd0", "#d0a4f0")][i % 4], 9 + (i * 5) % 4
+            q = Px(w, h)
+            q.rect(u, floor + 4 - k, 1, k, "#3a8840"); q.rows(u - 2, floor + 1 - k - 2, ["c.c.c", "ccccc", "cdccc", ".ccc."], {"c": c[0], "d": c[1]}); q.rows(u - 3, floor, ["g....g", ".g..g.", "..gg.."], {"g": "#58ad4a"})
+            p.paste(q.outline(INK), 0, 0)
     return p
 
 
@@ -505,8 +592,9 @@ def pieces():
 def build():
     folder = ROOT / "img" / "home"
     folder.mkdir(exist_ok=True)
-    street().save(folder / "street.png")
-    doorstep().save(folder / "doorstep.png")
+    for season in YARD:
+        street(season).save(folder / f"street-{season}.png")
+        doorstep(season).save(folder / f"doorstep-{season}.png")
     cut = {}
     for n, (p, x, y) in pieces().items():
         ys, xs = np.where(p.a[..., 3] > 0)
