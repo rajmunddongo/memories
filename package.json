@@ -4,7 +4,9 @@
   "description": "Only the tests need this. The site itself has nothing to install.",
   "scripts": {
     "start": "node tests/server.js",
-    "test": "playwright test"
+    "test": "playwright test",
+    "quick": "node tests/quick.js",
+    "look": "node -e \"process.env.LOOK=process.argv[1]||'';require('child_process').spawnSync('npx',['playwright','test','look'],{stdio:'inherit',shell:process.platform==='win32'})\""
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"

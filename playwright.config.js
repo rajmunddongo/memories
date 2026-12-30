@@ -12,7 +12,7 @@ module.exports = {
   expect: { timeout: 3000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [["github"], ["list"]] : [["dot"]],
+  reporter: process.env.CI ? [["github"], ["list"]] : [["./tests/brief.js"]],
   use: { baseURL: `http://localhost:${PORT}`, launchOptions: { executablePath: chrome }, screenshot: "only-on-failure", trace: "off" },
   webServer: { command: `node tests/server.js ${PORT}`, port: PORT, reuseExistingServer: !process.env.CI },
 };

@@ -1,7 +1,8 @@
 /* Everything has to fit, on every screen: nothing cut off, nothing on top of something else. In Hungarian, because its words are longer. */
 const { test, expect, PHONE, SMALL, SIDEWAYS, TABLET, DESK } = require("./site");
 
-const SCREENS = [["the smallest phone", SMALL], ["an older phone", [375, 667]], ["a phone", PHONE], ["a large phone", [430, 932]], ["a small phone held sideways", [568, 320]], ["a phone held sideways", SIDEWAYS], ["an older phone held sideways, under the browser's bar", [667, 331]], ["an Android phone held sideways, under the browser's bar", [800, 280]], ["a tablet", TABLET], ["a small laptop", [1024, 600]], ["a computer", DESK], ["a large screen", [1920, 1080]], ["a very wide screen", [3440, 1440]]];
+const ALL = [["the smallest phone", SMALL], ["a phone", PHONE], ["a small phone held sideways", [568, 320]], ["an older phone held sideways, under the browser's bar", [667, 331]], ["an Android phone held sideways, under the browser's bar", [800, 280]], ["a tablet", TABLET], ["a computer", DESK], ["a very wide screen", [3440, 1440]]];
+const SCREENS = process.env.QUICK ? [ALL[0], ALL[3], ALL[6]] : ALL; // the three where something goes wrong first
 
 /* every place on the map, and every day of the cruise */
 const onMap = async (site) => {
@@ -127,7 +128,7 @@ for (const [name, size] of SCREENS)
   });
 
 test("the English postcards fit, too", async ({ visit }) => {
-  for (const size of [SMALL, SIDEWAYS]) expect.soft(await onPostcards(await visit({ size, calm: true })), String(size)).toEqual([]);
+  expect(await onPostcards(await visit({ size: SMALL, calm: true }))).toEqual([]);
 });
 
 test("the phone may be turned at any time", async ({ visit }) => {

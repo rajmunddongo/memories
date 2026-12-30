@@ -72,15 +72,16 @@ It writes `photos/paris.jpg`. The "See the photo" button shows up as soon as tha
 
 ## Tests
 
-They open the site in a real browser and try everything on it: the map, every postcard, the passport, the backpack, Hungary, all four seasons and their surprises, on thirteen screens from the smallest phone to a very wide monitor. They also look for missing pictures and translations, and for location data in the photos. The clock of the page runs in fast motion, so all of it takes less than a minute.
+They open the site in a real browser and try everything on it: the map, every postcard, the passport, the backpack, Hungary, all four seasons and their surprises, on eight screens from the smallest phone to a very wide monitor. They also look for missing pictures and translations, and for location data in the photos. The clock of the page runs in fast motion, so all of it takes less than a minute.
 
 ```sh
 npm install
-npm test              # everything
-npm test -- seasons   # only tests/seasons.spec.js
+npm run quick                             # only what belongs to the files you have changed
+npm test                                  # everything
+npm run look -- "?season=winter#hungary"  # no test, just one picture of the page on three screens: look.png
 ```
 
-This needs [Node.js](https://nodejs.org) and Chrome. Without Chrome, run `npx playwright install chromium` once. GitHub runs the same tests after every push, see [`.github/workflows/tests.yml`](.github/workflows/tests.yml).
+This needs [Node.js](https://nodejs.org) and Chrome. Without Chrome, run `npx playwright install chromium` once. GitHub runs everything by itself after every push, see [`.github/workflows/tests.yml`](.github/workflows/tests.yml).
 
 ## The drawings
 
