@@ -902,26 +902,27 @@ def quay():
 
 
 def lush(f):
-    """A small shop on Fashion Street, with our own lettering, and the girl who sells perfume there. Frame 1: she sprays."""
-    p = Px(38, 28)
-    p.rect(0, 8, 35, 20, INK), p.rect(1, 9, 33, 18, "#f3e3c8"), p.rect(1, 25, 33, 2, "#b9a58c")
-    p.rect(1, 0, 33, 10, INK), p.rect(2, 1, 31, 8, "#5b2a6e")
-    sign = {"L": ["xx...", "xx...", "xx...", "xx...", "xxxxx", "xxxxx"], "U": ["xx.xx", "xx.xx", "xx.xx", "xx.xx", "xxxxx", ".xxx."], "S": ["xxxxx", "xx...", "xxxxx", "...xx", "...xx", "xxxxx"], "H": ["xx.xx", "xx.xx", "xxxxx", "xxxxx", "xx.xx", "xx.xx"]}
+    """A small shop on Fashion Street, black and white, with our own lettering, and the girl who sells perfume there. Frame 1: she sprays."""
+    BLACK, WHITE, GREEN = "#17171c", "#ffffff", "#7ab82e"
+    p = Px(33, 24)
+    p.rect(0, 7, 29, 17, INK), p.rect(1, 8, 27, 15, "#f4f4ee"), p.rect(1, 22, 27, 1, "#9a9a94")
+    p.rect(1, 0, 27, 9, INK), p.rect(2, 1, 25, 7, BLACK)
+    sign = {"L": ["xx...", "xx...", "xx...", "xx...", "xxxxx"], "U": ["xx.xx", "xx.xx", "xx.xx", "xx.xx", "xxxxx"], "S": ["xxxxx", "xx...", "xxxxx", "...xx", "xxxxx"], "H": ["xx.xx", "xx.xx", "xxxxx", "xx.xx", "xx.xx"]}
     for i, letter in enumerate("LUSH"):
-        p.rows(4 + i * 7 + (i > 1), 2, sign[letter], {"x": "#fff6df"})
-    for x in range(1, 34):
-        c = "#f58fb0" if (x - 1) // 4 % 2 == 0 else "#fff6df"
-        p.rect(x, 10, 1, 4, c), p.dot(x, 14, c if (x - 1) % 4 in (1, 2) else "#c9b391")
-    p.rect(3, 16, 15, 9, INK), p.rect(4, 17, 13, 7, "#bfe8e2")
-    for x, h, c in ((5, 4, "#ff5d8f"), (8, 3, "#ffd25a"), (11, 4, "#8a5bd0"), (14, 2, "#3fae7a")):
-        p.rect(x, 24 - h, 2, h, c), p.dot(x, 23 - h, "#fff6df")
-    p.rect(20, 15, 13, 12, INK), p.rect(21, 16, 11, 11, "#ffe0a3")
-    p.rows(21, 14, ["...KKKKK...", "..KYYYYYK..", ".KYYYYYYYK.", ".KYYSSSYYK.", ".KYSKSKSYK.", ".KySSSSSyK.", ".KyySRSyyK.", ".KyKTTTKyK.", "..KTAAATK..", ".KSTAAATSK.", "..KTAAATK..", "..KAAAAAK..", "...KLKLK...", "...KKKKK..."],
-           {"K": INK, "Y": "#f9d565", "y": "#dba93c", "S": "#f6cfae", "R": "#e2485d", "T": "#fff6df", "A": "#3fae7a", "L": "#3b4a78"})
-    p.rect(30, 20, 4, 4, INK), p.rect(31, 21, 2, 2, "#ff5d8f"), p.dot(31, 19, INK)
+        p.rows(3 + i * 6, 2, sign[letter], {"x": WHITE})
+    for x in range(1, 28):
+        c = BLACK if (x - 1) // 3 % 2 == 0 else WHITE
+        p.rect(x, 9, 1, 3, c), p.dot(x, 12, c if (x - 1) % 3 == 1 else "#c9c9c4")
+    p.rect(2, 13, 12, 8, INK), p.rect(3, 14, 10, 6, "#dff5c8")
+    for x, h, c in ((4, 3, GREEN), (7, 2, "#ffd25a"), (10, 3, "#e2485d")):
+        p.rect(x, 20 - h, 2, h, c), p.dot(x, 19 - h, WHITE)
+    p.rect(16, 12, 12, 11, INK), p.rect(17, 13, 10, 10, "#ffe0a3")
+    p.rows(16, 10, ["...KKKKK...", "..KYYYYYK..", ".KYYYYYYYK.", ".KYYSSSYYK.", ".KYSKSKSYK.", ".KySSSSSyK.", ".KyySRSyyK.", ".KyKTTTKyK.", "..KTAAATK..", ".KSTAAATSK.", "..KTAAATK..", "..KAAAAAK..", "...KLKLK...", "...KKKKK..."],
+           {"K": INK, "Y": "#f9d565", "y": "#dba93c", "S": "#f6cfae", "R": "#e2485d", "T": WHITE, "A": "#3a3a44", "L": "#17171c"})
+    p.rect(25, 16, 4, 4, INK), p.rect(26, 17, 2, 2, GREEN), p.dot(26, 15, INK)
     if f:
-        for x, y in ((33, 18), (35, 16), (35, 19), (37, 14), (37, 18)):
-            p.dot(x, y, "#ffb3cf" if x % 4 else "#fff6df")
+        for x, y in ((28, 14), (30, 12), (30, 15), (32, 10), (32, 14)):
+            p.dot(x, y, "#d8f5a0" if x % 4 else WHITE)
     return p
 
 
