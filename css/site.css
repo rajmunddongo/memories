@@ -161,14 +161,21 @@ canvas.px { display: block; flex: none; }
 .top .title { pointer-events: auto; cursor: default; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .title canvas { margin: 3px 0 6px; }
 .board { position: absolute; z-index: 1; }
+/* what is happening, in the middle of the screen */
+.announce { position: absolute; z-index: 2; left: 50%; top: 42%; width: max-content; max-width: min(520px, calc(100vw - 54px)); padding: 12px 24px 20px; transform: translate(-50%, -50%); text-align: center; pointer-events: none !important; animation: announce 3.4s ease-out forwards; }
+.announce p { font-size: 27px; color: var(--red); }
+.announce h2 { font: 400 45px/42px "Jersey 15", Impact, sans-serif; text-wrap: balance; }
+[data-event="film"] .announce { top: 22%; } /* its own title card is in the middle */
+@keyframes announce { from { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 8% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; } 13%, 88% { transform: translate(-50%, -50%); opacity: 1; } to { transform: translate(-50%, -50%) scale(.85); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .announce { animation: none; } }
 /* a computer counts */
-.terminal { left: calc(var(--side) + var(--sl)); top: calc(222px + var(--st)); width: min(330px, calc(100vw - 2 * var(--side) - 66px)); padding: 12px 12px 14px; background: #04160b; color: #57f08e; font: 12px/1.6 "Press Start 2P", monospace; box-shadow: 0 -3px 0 0 #57f08e, 0 3px 0 0 #57f08e, -3px 0 0 0 #57f08e, 3px 0 0 0 #57f08e, 0 9px 0 0 var(--drop); pointer-events: none; }
+.terminal { left: calc(var(--side) + var(--sl)); top: calc(222px + var(--st)); width: min(330px, calc(100vw - 2 * var(--side) - 66px)); padding: 12px 12px 14px; background: #04160b; color: #57f08e; font: 12px/1.6 "Press Start 2P", monospace; box-shadow: 0 -3px 0 0 #57f08e, 0 3px 0 0 #57f08e, -3px 0 0 0 #57f08e, 3px 0 0 0 #57f08e, 0 9px 0 0 var(--drop); pointer-events: none !important; }
 .terminal .big { font-size: 18px; line-height: 2; color: #d6ffe4; white-space: nowrap; }
 .terminal p:last-child::after { content: "\2588"; animation: blink 1s steps(1) infinite; }
 .terminal.party .big { animation: blink .4s steps(1) 6; }
 @keyframes blink { 50% { opacity: 0; } }
 /* title cards of a silent film */
-.intertitle { left: 50%; top: 46%; width: min(420px, calc(100vw - 48px)); padding: 42px 30px 45px; transform: translate(-50%, -50%); background: #14100d; color: #f3e7c9; text-align: center; box-shadow: inset 0 0 0 9px #14100d, inset 0 0 0 12px #f3e7c9, inset 0 0 0 15px #14100d, inset 0 0 0 18px #8d7f66; pointer-events: none; }
+.intertitle { left: 50%; top: 46%; width: min(420px, calc(100vw - 48px)); padding: 42px 30px 45px; transform: translate(-50%, -50%); background: #14100d; color: #f3e7c9; text-align: center; box-shadow: inset 0 0 0 9px #14100d, inset 0 0 0 12px #f3e7c9, inset 0 0 0 15px #14100d, inset 0 0 0 18px #8d7f66; pointer-events: none !important; }
 .intertitle p { font: 400 45px/45px "Jersey 15", Impact, sans-serif; text-wrap: balance; }
 .intertitle .small { margin-top: 12px; font: 28px/28px "Jersey 10", sans-serif; }
 /* a page that says sorry */

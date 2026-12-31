@@ -1499,7 +1499,7 @@
     // the page looks as usual again
     Object.assign(fate, { on: null, title: null, count: null, words: null, keys: null });
     delete document.documentElement.dataset.event;
-    document.querySelectorAll(".board").forEach((b) => b.remove());
+    document.querySelectorAll(".board, .announce").forEach((b) => b.remove());
     const back = fate.mode;
     fate.mode = null;
     if (back != null && back !== night) turnNight(back);
@@ -1539,6 +1539,17 @@
       return Object.assign(b, { words: fate.words });
     },
   };
+  /* in the middle of the screen for a moment, then small under the counter */
+  function announce(e) {
+    const b = make("div", "announce box"), m = map;
+    b.setAttribute("role", "status");
+    b.append(make("p", "", say("kinds")[e.chance || "real"].split(":")[0]), make("h2", "", tr(e.name)));
+    $("ui").append(b);
+    setTimeout(() => {
+      b.remove();
+      if (fate.on === m && document.documentElement.dataset.event === e.id) tell(e, 5000);
+    }, 3400);
+  }
   function happen(e) {
     fate.next = null;
     const m = map;
@@ -1550,7 +1561,7 @@
       notes.set("events", [e.id, ...seenBefore().filter((id) => id !== e.id)].join(","));
       if (choice.kind === "latest") map.select(null); // the name tag would only be in the way
       m.happen(plays[e.id], sheet, sprites, stage, quiet);
-      tell(e, 6500);
+      if (e.id !== "oops") announce(e); // that one is a surprise
     });
   }
   /* waits until somebody looks at the right map; the house on the map before it knows that something is going on inside */

@@ -1,5 +1,5 @@
 /* What only happens now and then: the dice, the dates, and every single event. */
-const { test, expect, PHONE, DESK } = require("./site");
+const { test, expect, PHONE, SMALL, DESK } = require("./site");
 const vm = require("vm"), { read } = require("./content");
 
 const box = { window: {} };
@@ -71,10 +71,8 @@ test("the secret page opens after five seconds on the passport, and starts whate
   await site.run(5100);
   await expect(secret.locator(".list button")).toHaveCount(E.list.length);
   expect(await site.eyes("outside", ".secret .sheet", ".secret .x", ".secret .tabs .btn")).toEqual([]);
-  if (process.env.SHOT) await site.page.screenshot({ path: "/home/claude/out/events/shots/s0.png" });
   await site.click(".secret .tabs .btn:nth-child(2)");
   expect(await secret.locator(".list p").count()).toBeGreaterThan(125);
-  if (process.env.SHOT) await site.page.screenshot({ path: "/home/claude/out/events/shots/s1.png" });
   await site.click(".secret .tabs .btn:nth-child(1)");
   for (const id of ["neon", "giant"]) {
     if (!(await secret.count())) (await hold(), await site.run(5100));
@@ -114,4 +112,14 @@ test("low batteries: he fetches the one that is tapped, without any buttons", as
   await site.page.evaluate(() => ((q) => theMap.happening().tap({ x: q.x, y: q.y - 5 }))(theMap.happening().things()[0]));
   await site.run(9000);
   expect(await left()).toBeLessThan(4);
+});
+
+test("it is announced in the middle, and then stands under the counter", async ({ visit }) => {
+  const site = await visit({ size: SMALL, lang: "hu-HU", at: "?event=pieces" }), box = site.page.locator(".announce");
+  for (let k = 0; k < 20 && !(await box.count()); k++) await site.run(300);
+  await expect(box.locator("h2")).toHaveText(E.find("pieces").name.hu);
+  expect(await site.eyes("outside", ".announce")).toEqual([]);
+  await site.run(4000);
+  await expect(box).toHaveCount(0);
+  await expect(site.page.locator("#what")).toHaveText(E.find("pieces").name.hu);
 });
