@@ -901,6 +901,30 @@ def quay():
         CC.CCCC.CCCCC.CCC.""")
 
 
+def lush(f):
+    """A small shop on Fashion Street, with our own lettering, and the girl who sells perfume there. Frame 1: she sprays."""
+    p = Px(38, 28)
+    p.rect(0, 8, 35, 20, INK), p.rect(1, 9, 33, 18, "#f3e3c8"), p.rect(1, 25, 33, 2, "#b9a58c")
+    p.rect(1, 0, 33, 10, INK), p.rect(2, 1, 31, 8, "#5b2a6e")
+    sign = {"L": ["xx...", "xx...", "xx...", "xx...", "xxxxx", "xxxxx"], "U": ["xx.xx", "xx.xx", "xx.xx", "xx.xx", "xxxxx", ".xxx."], "S": ["xxxxx", "xx...", "xxxxx", "...xx", "...xx", "xxxxx"], "H": ["xx.xx", "xx.xx", "xxxxx", "xxxxx", "xx.xx", "xx.xx"]}
+    for i, letter in enumerate("LUSH"):
+        p.rows(4 + i * 7 + (i > 1), 2, sign[letter], {"x": "#fff6df"})
+    for x in range(1, 34):
+        c = "#f58fb0" if (x - 1) // 4 % 2 == 0 else "#fff6df"
+        p.rect(x, 10, 1, 4, c), p.dot(x, 14, c if (x - 1) % 4 in (1, 2) else "#c9b391")
+    p.rect(3, 16, 15, 9, INK), p.rect(4, 17, 13, 7, "#bfe8e2")
+    for x, h, c in ((5, 4, "#ff5d8f"), (8, 3, "#ffd25a"), (11, 4, "#8a5bd0"), (14, 2, "#3fae7a")):
+        p.rect(x, 24 - h, 2, h, c), p.dot(x, 23 - h, "#fff6df")
+    p.rect(20, 15, 13, 12, INK), p.rect(21, 16, 11, 11, "#ffe0a3")
+    p.rows(21, 14, ["...KKKKK...", "..KYYYYYK..", ".KYYYYYYYK.", ".KYYSSSYYK.", ".KYSKSKSYK.", ".KySSSSSyK.", ".KyySRSyyK.", ".KyKTTTKyK.", "..KTAAATK..", ".KSTAAATSK.", "..KTAAATK..", "..KAAAAAK..", "...KLKLK...", "...KKKKK..."],
+           {"K": INK, "Y": "#f9d565", "y": "#dba93c", "S": "#f6cfae", "R": "#e2485d", "T": "#fff6df", "A": "#3fae7a", "L": "#3b4a78"})
+    p.rect(30, 20, 4, 4, INK), p.rect(31, 21, 2, 2, "#ff5d8f"), p.dot(31, 19, INK)
+    if f:
+        for x, y in ((33, 18), (35, 16), (35, 19), (37, 14), (37, 18)):
+            p.dot(x, y, "#ffb3cf" if x % 4 else "#fff6df")
+    return p
+
+
 def sprites():
     from goodies import kokarda
     s = {}
@@ -915,4 +939,6 @@ def sprites():
     for n in ("boar", "runner", "skier", "snail", "vizsla"):
         for f in range(2):
             s[f"{n}{f}-left"] = s[f"{n}{f}"].flipped()
+    for f in range(2):
+        s[f"lush{f}"] = lush(f)
     return s

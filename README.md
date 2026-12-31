@@ -9,7 +9,7 @@ A little pixel world. The countries I have been to are in colour, the rest are s
 - The cruise sails its real route, one day at a time.
 - The passport collects a stamp from every country.
 - Tap Hungary and it opens: a map of its own, with sixteen towns and 55 things to find. Tap everybody: they have something to say, and their name shows up under the counter for a moment. Some of them only come out in winter, some only at night.
-- On that map, tap Budapest and the city opens (the button in the corner leads back out): sixteen sights that talk back and 70 more things to find. When it rains, the Chain Bridge is kept in the tunnel. Everybody in Budapest knows that.
+- On that map, tap Budapest and the city opens (the button in the corner leads back out): sixteen sights that talk back and 71 more things to find. When it rains, the Chain Bridge is kept in the tunnel. Everybody in Budapest knows that.
 - Somebody left a backpack in the corner of that map. Open it to find out who made all this. The dog next to the house is Cody.
 - The map follows the seasons: snow, blossoms, sunflowers, falling leaves. The date decides. Hold the moon (or the sun) and pick another one, or tap whoever stands in front of the house. In Hungary that is somebody in Mohács, in Budapest the big hourglass.
 - There is something to find in every season. Santa, for one, loses things.
@@ -227,8 +227,9 @@ Tap everybody and see what they say. All year round:
 
 </details>
 
-<details><summary>On the map of Budapest (70 to find)</summary>
+<details><summary>On the map of Budapest (71 to find)</summary>
 
+- **Lush, Fashion Street**: Lush has the best perfumes!
 - **The big hourglass**: Winter! Even the sand is frozen.
 - **The Tunnel**: Is it raining? Then the bridge has to come in.
 - **The Chain Bridge**: Rain! Into the tunnel, before I rust!

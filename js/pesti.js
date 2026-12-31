@@ -67,8 +67,9 @@
     { id: "crown", at: [488, 350], f: ["crown"], burst: "sparks", name: { en: "The Holy Crown", hu: "A Szent Korona" }, say: { en: "The cross was always like this. I swear.", hu: "A kereszt mindig ilyen volt. Esküszöm." } },
     { id: "pigeon", at: [429, 402], f: rest("pigeon0", "pigeon1", 3), ms: 420, up: "pigeon1", burst: "sand", name: { en: "City pigeon", hu: "Pesti galamb" }, say: { en: "Is that your scone? It was.", hu: "Az a te pogácsád? Csak volt." } },
     { id: "wheel", at: [442, 433], f: ["wheel0", "wheel1", "wheel2", "wheel3"], ms: 420, whirl: true, glow: true, burst: "sparks", name: { en: "The Ferris wheel", hu: "Óriáskerék" }, say: { en: "Faster? You did finish your lángos first?", hu: "Gyorsabban? A lángost azért megetted már?" } },
-    { id: "beer", at: [482, 426], f: rest("mugs0", "mugs1", 1), ms: 1100, burst: "rain", name: { en: "Two beers", hu: "Két korsó sör" }, say: { en: "We don't clink. Not since 1849.", hu: "Sörrel nem koccintunk. 1849 óta." } },
+    { id: "beer", at: [437, 450], f: rest("mugs0", "mugs1", 1), ms: 1100, burst: "rain", name: { en: "Two beers", hu: "Két korsó sör" }, say: { en: "We don't clink. Not since 1849.", hu: "Sörrel nem koccintunk. 1849 óta." } },
     { id: "ticket", at: [583, 432], f: ["inspector0"], up: "inspector1", burst: "sparks", name: { en: "Ticket inspector", hu: "Ellenőr" }, say: { en: "Tickets, please! Didn't see me, did you?", hu: "Jegyeket, bérleteket! Ugye, hogy nem láttál?" } },
+    { id: "lush", at: [478, 431], f: ["lush0", "lush0", "lush0", "lush1", "lush1"], ms: 420, burst: "petals", name: { en: "Lush, Fashion Street", hu: "Lush, Fashion Street" }, say: { en: "Lush has the best perfumes!", hu: "A Lushnak vannak a legjobb parfümjei!" } },
     { id: "metro", at: [536, 356], f: ["metro0", "metro0", "metro0", "metro0", "metro1", "metro2", "metro3", "metro3", "metro3", "metro4", "metro5", "metro6"], ms: 300, burst: "sparks", name: { en: "The little underground", hu: "Kisföldalatti" }, say: { en: "Running since 1896. Tall people, mind your heads.", hu: "1896 óta járok. Aki magas, vigyázzon a fejére!" } },
     { id: "snail", at: [513, 337], f: ["snail0", "snail1"], ms: 700, go: "stroll", far: 5, pace: 0.0016, burst: "hearts", name: { en: "Kakaós csiga, a cocoa snail", hu: "Kakaós csiga" }, say: { en: "I'm fresh. I never said I was fast.", hu: "Friss vagyok. Azt nem mondtam, hogy gyors." } },
     { id: "dobos", at: [422, 381], f: ["dobos"], s: ["autumn"], burst: "hearts", name: { en: "Dobos cake", hu: "Dobostorta" }, say: { en: "Six layers, and a lid of caramel. Say hello to your dentist.", hu: "Hat lap, a tetején karamell. Üdvözlöm a fogorvosodat." } },
@@ -103,7 +104,7 @@
 
     /* ------------------------------------------------------------------ only on some days */
     { at: [522, 262], f: ["party0", "party1"], ms: 300, s: ["winter"], when: "fireworks", glow: true, burst: "sparks", name: { en: "New Year's Eve", hu: "Szilveszter" }, say: { en: "Toot-toot! Happy New Year!", hu: "Tü-tűű! Boldog új évet!" } },
-    { at: [463, 424], f: ["kokarda"], s: ["spring"], when: "march", burst: "sparks", name: { en: "Cockade, 15 March", hu: "Kokárda, március 15." }, say: { en: "Happy 15th of March!", hu: "Éljen a haza!" } },
+    { at: [420, 454], f: ["kokarda"], s: ["spring"], when: "march", burst: "sparks", name: { en: "Cockade, 15 March", hu: "Kokárda, március 15." }, say: { en: "Happy 15th of March!", hu: "Éljen a haza!" } },
   ];
 
   const YEAR = window.SEASONS.guests;
