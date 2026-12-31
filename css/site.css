@@ -171,15 +171,6 @@ canvas.px { display: block; flex: none; }
 .intertitle { left: 50%; top: 46%; width: min(420px, calc(100vw - 48px)); padding: 42px 30px 45px; transform: translate(-50%, -50%); background: #14100d; color: #f3e7c9; text-align: center; box-shadow: inset 0 0 0 9px #14100d, inset 0 0 0 12px #f3e7c9, inset 0 0 0 15px #14100d, inset 0 0 0 18px #8d7f66; pointer-events: none; }
 .intertitle p { font: 400 45px/45px "Jersey 15", Impact, sans-serif; text-wrap: balance; }
 .intertitle .small { margin-top: 12px; font: 28px/28px "Jersey 10", sans-serif; }
-/* four buttons to walk with */
-.pad { left: calc(var(--side) + var(--sl) + 3px); bottom: calc(33px + var(--sb)); width: 162px; height: 162px; background: linear-gradient(#1b2c18, #1b2c18) 50% 0 / 54px 100% no-repeat, linear-gradient(#1b2c18, #1b2c18) 0 50% / 100% 54px no-repeat; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.pad button { position: absolute; width: 54px; height: 54px; touch-action: none; }
-.pad button::after { content: ""; position: absolute; inset: 6px; background: #3f6233; }
-.pad button:active::after { background: #87a648; }
-.pad .up { left: 54px; top: 0; }
-.pad .down { left: 54px; bottom: 0; }
-.pad .left { left: 0; top: 54px; }
-.pad .right { right: 0; top: 54px; }
 /* a page that says sorry */
 .board.oops { position: fixed; inset: 0; z-index: 9; padding: 24px calc(24px + var(--sr)) calc(24px + var(--sb)) calc(24px + var(--sl)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #2743b8; color: #ffffff; text-align: center; font-size: 28px; line-height: 30px; }
 .board.oops h2 { font: 400 60px/54px "Jersey 15", Impact, sans-serif; text-shadow: 0 6px 0 #17297a; }

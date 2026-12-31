@@ -106,3 +106,12 @@ test("day and night, while something happens", async ({ visit }) => {
   await press(site);
   expect([await going(site), await night(site), (await colour()) > 500]).toEqual([true, false, true]);
 });
+
+test("low batteries: he fetches the one that is tapped, without any buttons", async ({ visit }) => {
+  const site = await visit({ at: "?event=handheld" }), left = () => site.page.evaluate(() => (theMap.happening() ? theMap.happening().things().length : -1));
+  for (let k = 0; k < 20 && (await left()) < 0; k++) await site.run(500);
+  expect([await left(), await site.page.locator(".pad").count()]).toEqual([4, 0]);
+  await site.page.evaluate(() => ((q) => theMap.happening().tap({ x: q.x, y: q.y - 5 }))(theMap.happening().things()[0]));
+  await site.run(9000);
+  expect(await left()).toBeLessThan(4);
+});

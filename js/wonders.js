@@ -391,7 +391,7 @@
     };
   };
 
-  /* Four shades of green, and Rajmi walks where you want him to. There are four batteries to find. */
+  /* Four shades of green, and Rajmi walks to wherever somebody taps. There are four batteries to fetch. */
   H.handheld = (w) => {
     const s = survey(w), me = w.me, home = w.byId.get("home"), G = ["#1b2c18", "#3f6233", "#87a648", "#cddb89"].map(rgb), before = w.pixels(), made = {};
     const paint = (P) => painted(w, (i, x, y, o) => {
@@ -405,24 +405,11 @@
       return (made[night] = made[night] || Object.assign(dress(w, home, paint(P), (r, g, b, q, y, o) => put(o, P[dark(r, g, b) ? 0 : ((l) => (l < 0.36 ? 1 : l < 0.7 ? 2 : 3))(light(r, g, b))])), { own: true }));
     }
     let skin = look(w.isNight());
-    const cells = spread(w, 4, 16, 14, 46, (k) => k === 2).map((p) => ({ ...p })), keep = { x: me.x, y: me.y };
-    let t = 0, got = 0, go = [0, 0], leaving = 0, moved = false;
-    const press = (x, y) => ((go = [x, y]), (moved = moved || !!(x || y)));
-    w.panel(false);
+    const v = w.view(), far = (p) => Math.hypot(p.x - v.x - v.w / 2, p.y - (v.y0 + v.y1) / 2);
+    const cells = spread(w, 8, 16, 14, 40, (k) => k === 2).sort((a, b) => far(a) - far(b)).slice(0, 4), keep = { x: me.x, y: me.y }; // all of them in view
+    let t = 0, got = 0, go = [0, 0], to = null, leaving = 0, idle = 0;
+    const press = (x, y) => ((go = [x, y]), (to = null));
     w.count(words("Batteries: 0 of 4", "Elem: 0 / 4"));
-    w.board("pad", (b) => {
-      const WAYS = { up: [0, -1, words("Up", "Fel")], left: [-1, 0, words("Left", "Balra")], right: [1, 0, words("Right", "Jobbra")], down: [0, 1, words("Down", "Le")] };
-      b.replaceChildren(
-        ...Object.entries(WAYS).map(([k, [x, y, name]]) => {
-          const q = Object.assign(document.createElement("button"), { type: "button", className: k });
-          q.setAttribute("aria-label", w.tr(name));
-          q.addEventListener("pointerdown", (e) => (e.preventDefault(), press(x, y)));
-          for (const e of ["pointerup", "pointercancel", "pointerleave"]) q.addEventListener(e, () => press(0, 0));
-          q.addEventListener("contextmenu", (e) => e.preventDefault());
-          return q;
-        })
-      );
-    });
     w.keys((e, down) => {
       const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!k) return false;
@@ -448,6 +435,13 @@
       turn: (night) => ((r) => ((skin = look(night)), (skin.r = r)))(skin.r),
       ground: () => hem(w, skin, ["#1b2c18", "#87a648", "#cddb89"]),
       things: () => cast.filter((q, i) => !cells[i].got),
+      tap(p) {
+        if (leaving) return false;
+        const cell = cells.find((q) => !q.got && Math.hypot(q.x - p.x, q.y - 5 - p.y) < Math.max(10, 24 / w.view().z));
+        if (!cell && w.markers.some((m) => m.up && Math.abs(p.x - m.x) < m.w / 2 + 3 && p.y < m.y + 3 && p.y > m.y - m.h - 8)) return false; // the landmarks work as always
+        to = cell || { x: p.x, y: p.y };
+        return true;
+      },
       end() {
         me.walk = false;
         if (!me.trip) Object.assign(me, keep);
@@ -456,8 +450,16 @@
         t += dt;
         skin.r = leaving ? skin.r : (skin.grow(dt), skin.r);
         me.walk = false;
-        if (!me.trip && (go[0] || go[1])) {
-          const x = clamp(me.x + go[0] * dt * 0.052, 10, w.W.w - 10), y = clamp(me.y + go[1] * dt * 0.052, 30, w.W.h - 6);
+        let [gx, gy] = go;
+        if (to && !me.trip) {
+          const far = Math.hypot(to.x - me.x, to.y - me.y);
+          if (far < 2) to = null;
+          else [gx, gy] = [(to.x - me.x) / far, (to.y - me.y) / far];
+        }
+        idle += dt;
+        if (!me.trip && (gx || gy)) {
+          idle = 0;
+          const x = clamp(me.x + gx * dt * 0.052, 10, w.W.w - 10), y = clamp(me.y + gy * dt * 0.052, 30, w.W.h - 6);
           Object.assign(me, { x, y, walk: true });
           w.follow(me.x, me.y - 8, dt);
           if (!s.own[Math.round(y) * w.W.w + Math.round(x)] && Math.floor(t / 420) !== Math.floor((t - dt) / 420)) w.ring(x, y); // he can walk on water here
@@ -471,8 +473,8 @@
             w.say("me", [words("Beep!", "Pí!"), words("Beep beep!", "Pí-pí!"), words("One more!", "Már csak egy!"), words("Full! Thank you for playing.", "Tele van! Köszi a játékot.")][got - 1], got === 4 ? 5000 : 1800);
             if (got === cells.length) leaving = 1;
           }
-        if (at(t - dt, t, 3000)) w.say("me", words("My batteries are low! Walk me to the four new ones.", "Merül az elemem! Vezess el a négy újhoz."), 5600);
-        if (!moved && t > 60000 && !leaving) leaving = 1;
+        if (at(t - dt, t, 3000)) w.say("me", words("My batteries are low! Tap one, and I'll get it.", "Merül az elemem! Koppints egyre, és érte megyek."), 5600);
+        if (idle > 60000 && !leaving) leaving = 1;
         if (leaving) return (leaving += dt) < 2600 || skin.shrink(dt);
         return true;
       },

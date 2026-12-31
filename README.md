@@ -124,7 +124,7 @@ Every visit rolls the dice, and at most one thing happens. Nobody's first visit 
 | `japan` | | A woodblock print. Tap the gate for a haiku, three times to go home |
 | `neon` | | Neon night, with a beat |
 | `film` | | A silent film of 1927. Catch the hat |
-| `handheld` | | Four shades of green. Walk Rajmi to four batteries, with the pad or the arrow keys |
+| `handheld` | | Four shades of green. Tap the four batteries and Rajmi fetches them (or use the arrow keys) |
 | `pieces` | | The map falls to pieces. Tap two of them and they change places |
 | `weightless` | | No gravity. Everything can be pushed |
 | `oldmap` | | Anno 1527, with sea monsters. The compass leads back |
