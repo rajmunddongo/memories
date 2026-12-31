@@ -166,7 +166,7 @@
   const latest = cards[cards.length - 1];
 
   function count() {
-    $("count").textContent = inland() ? say("found", eggs().found.size, eggs().all.length) : shown ? say("count", shown) : "\u00a0";
+    $("count").textContent = fate.count && map === fate.on ? tr(fate.count) : inland() ? say("found", eggs().found.size, eggs().all.length) : shown ? say("count", shown) : "\u00a0";
   }
   function nameOf(id) {
     if (id === "home") return tr(D.home.name);
@@ -1489,6 +1489,95 @@
     else if (k < level) leave(quiet, () => goTo(k, quiet));
   }
 
+  /* ------------------------------------------------------------------ what only happens now and then: js/events.js has the list and the dice */
+  const E = window.EVENTS;
+  const fate = { next: null, on: null, timer: 0, hinted: -1, title: null, count: null, words: null, keys: null, taps: [] }; // next: what is about to happen; on: the map on which something is happening
+  const seenBefore = () => (notes.get("events") || "").split(",").filter(Boolean);
+  function quiet() {
+    // the page looks as usual again
+    Object.assign(fate, { on: null, title: null, count: null, words: null, keys: null });
+    delete document.documentElement.dataset.event;
+    document.querySelectorAll(".board").forEach((b) => b.remove());
+    language();
+  }
+  /* what an event may do to the page around the map */
+  const stage = {
+    lang: () => lang,
+    tr,
+    say: (who, words, ms) => !busy() && speak(who, tr(words), ms),
+    name: (words, ms) => tell(words && { name: words }, ms),
+    title: (words) => ((fate.title = words), language(), headline()),
+    count: (words) => ((fate.count = words), count()),
+    nameOf,
+    panel: (on) => on || choose({ kind: "none" }, true),
+    keys: (f) => (fate.keys = f),
+    /* a box of its own over the map, until the event is over; write() fills it, and again in the other language.
+     * With close() it is a page that lies over everything else, and Escape closes it */
+    board(kind, write, close) {
+      const b = make("div", "board " + kind);
+      if (close) {
+        b.tabIndex = -1;
+        b.setAttribute("role", "alertdialog");
+        b.setAttribute("aria-modal", "true");
+        b.addEventListener("keydown", (e) => (e.stopPropagation(), e.key === "Escape" && close()));
+        document.body.append(b);
+      } else $("ui").append(b);
+      fate.words = () => b.isConnected && write(b);
+      fate.words();
+      if (close) b.focus();
+      return Object.assign(b, { words: fate.words });
+    },
+  };
+  function happen(e) {
+    fate.next = null;
+    const m = map;
+    return E.load().then(({ sheet, sprites, plays }) => {
+      if (m !== map || busy() || moving) return void ((fate.next = e), wonderAbout()); // too late, or too early
+      every().forEach((q) => q !== m && q.drop());
+      fate.on = m;
+      document.documentElement.dataset.event = e.id;
+      notes.set("events", [e.id, ...seenBefore().filter((id) => id !== e.id)].join(","));
+      if (choice.kind === "latest") map.select(null); // the name tag would only be in the way
+      m.happen(plays[e.id], sheet, sprites, stage, quiet);
+      tell(e, 6500);
+    });
+  }
+  /* waits until somebody looks at the right map; the house on the map before it knows that something is going on inside */
+  function wonderAbout(ms = 1500) {
+    clearTimeout(fate.timer);
+    fate.timer = setTimeout(() => {
+      const e = fate.next, k = e ? Math.max(0, LEVELS.findIndex((q) => q.id === (e.land || ""))) : 0;
+      if (!e) return;
+      if (busy() || moving || map.opening() || document.hidden) return wonderAbout();
+      if (k === level) return void happen(e).catch(() => {}); // without the drawings nothing happens, and nobody misses it
+      if (k > level && fate.hinted !== level && !talk.who) {
+        fate.hinted = level;
+        speak(LEVELS[level + 1].door, tr(e.hint), 8000);
+      }
+      wonderAbout();
+    }, ms);
+  }
+  /* seven taps on the title, and one of the big ones comes at once */
+  $("title").addEventListener("click", () => {
+    const now = Date.now(), seen = seenBefore();
+    fate.taps = [...fate.taps.filter((t) => now - t < 4000), now];
+    if (fate.taps.length < 7 || map.opening() || moving) return;
+    fate.taps = [];
+    fate.next = E.wonder(Math.random, { last: seen[0], all: seen, calm: calm.matches });
+    if (level) goTo(0);
+    wonderAbout(300);
+  });
+  /* one visit, one roll of the dice */
+  function rollTheDice() {
+    const asked = new URLSearchParams(location.search).get("event"), seen = seenBefore();
+    fate.next = asked ? E.find(asked) : E.roll(YEAR.date, Math.random, { first: !notes.get("been"), last: seen[0], calm: calm.matches });
+    notes.set("been", "1");
+    if (!fate.next) return;
+    const k = LEVELS.findIndex((q) => q.id === fate.next.land);
+    if (asked && k > level) goTo(k); // somebody wants to see it now
+    wonderAbout(asked ? 1200 : YEAR.hello ? 10500 : 4500);
+  }
+
   /* ------------------------------------------------------------------ the address bar: every postcard, the backpack, Hungary and Budapest have their own link */
   const LIFE = Date.now(), step = () => (history.state && history.state.life === LIFE ? history.state : { deep: 0 }); // only the steps we took ourselves
   const base = () => LEVELS[level].id;
@@ -1518,15 +1607,17 @@
   function language() {
     document.documentElement.lang = lang;
     document.title = say("title");
-    const t = $("title"), was = t.textContent, name = inland() ? tr(LEVELS[level].name) : say("title");
-    if (was !== name || !t.children.length) t.replaceChildren(...[...name].map((ch) => make("span", "", ch)));
-    t.setAttribute("aria-label", name);
+    const t = $("title"), was = t.textContent, usual = inland() ? tr(LEVELS[level].name) : say("title"), other = map === fate.on && fate.title, name = other ? tr(other) : usual;
+    if (other && other.picture) t.replaceChildren(map.sprite(other.picture, crisp(3.5)));
+    else if (was !== name || !t.children.length || t.querySelector("canvas")) t.replaceChildren(...[...name].map((ch) => make("span", "", ch)));
+    t.setAttribute("aria-label", usual);
     fill($("back"), level > 1 ? tr(LEVELS[level - 1].name) : say("back"), "left");
     $("pack").setAttribute("aria-label", say("toBag"));
     $("pack").title = say("toBag");
     count();
     headline();
     if (label.who) $("what").textContent = tr(label.who.name);
+    if (fate.words) fate.words();
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
     $("map").setAttribute("aria-label", say("mapLabel"));
     $("passport-open").setAttribute("aria-label", say("passport"));
@@ -1713,12 +1804,14 @@
       return;
     }
     if (map.opening()) return void map.skip();
+    if (fate.keys && map === fate.on && fate.keys(e, true)) return e.preventDefault();
     const pan = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (pan) (e.preventDefault(), map.pan(...pan));
     else if (e.key === "+" || e.key === "=") map.zoom(1.35);
     else if (e.key === "-") map.zoom(1 / 1.35);
     else if (e.key === "Escape") $("panel").hidden ? leave() : putAway();
   });
+  document.addEventListener("keyup", (e) => fate.keys && fate.keys(e, false));
   let sizing = 0, across = window.innerWidth;
   window.addEventListener("resize", () => {
     clearTimeout(sizing);
@@ -1785,6 +1878,7 @@
             choose({ kind: "latest" });
             if (YEAR.hello) setTimeout(() => !busy() && speak("me", tr(YEAR.hello), 7000), calm.matches ? 0 : 2200);
           }
+          rollTheDice();
         },
       });
     })

@@ -146,6 +146,7 @@
 
   const kept = (window.MEMORIES || {}).season, one = (s) => (ALL.includes(s) ? s : "");
   const season = one(asked("season")) || (wish ? "" : one(kept)) || ALL[Math.floor((month % 12) / 3)];
-  window.SEASONS = { all: ALL, now: season, days: DAYS, hello: (HELLO.find((h) => h[0]) || [])[1], scenery: SCENERY, guests: GUESTS, sea: { winter: "#1c4f7c", spring: "#1f6790", summer: "#1c5f86", autumn: "#1f5676" } };
+  const two = (n) => String(n).padStart(2, "0");
+  window.SEASONS = { all: ALL, now: season, date: [year, two(month), two(day)].join("-"), days: DAYS, hello: (HELLO.find((h) => h[0]) || [])[1], scenery: SCENERY, guests: GUESTS, sea: { winter: "#1c4f7c", spring: "#1f6790", summer: "#1c5f86", autumn: "#1f5676" } };
   document.documentElement.dataset.season = season;
 })();

@@ -181,7 +181,8 @@ test("nothing points to a file that is not there", () => {
 
 test("the site stays light", () => {
   const size = (f) => fs.statSync(path.join(ROOT, f)).size / 1024;
-  const first = [...list("js").map((f) => "js/" + f), ...list("css").map((f) => "css/" + f), "img/sprites.png", "img/world-shade.png", "img/world-winter.png", "img/trim.png"];
+  const late = /^(props|happenings|wonders)\.js$/; // only fetched when something happens, see js/events.js
+  const first = [...list("js").filter((f) => !late.test(f)).map((f) => "js/" + f), ...list("css").map((f) => "css/" + f), "img/sprites.png", "img/world-shade.png", "img/world-winter.png", "img/trim.png"];
   expect(first.reduce((n, f) => n + size(f), 0), "kB before the map shows").toBeLessThan(600);
   for (const f of [...list("img").map((f) => "img/" + f), ...INNER.flatMap(([, d]) => list(d).map((f) => d + "/" + f))].filter((f) => f.endsWith(".png"))) expect(size(f), f).toBeLessThan(120);
 });

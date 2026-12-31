@@ -8,6 +8,7 @@ const RULES = [
   [/^js\/(budapest|pesti)|^img\/budapest\//, "data", "budapest"],
   [/^js\/backpack|^img\/home\//, "data", "backpack"],
   [/^js\/seasons|^img\/(fall|lane)/, "data", "seasons"],
+  [/^js\/(events|happenings|wonders|props)|^img\/events/, "data", "events"],
   [/^js\/(world|sprites)|^img\/[^/]+$/, "data"],
   [/^js\/map/, "map", "hungary", "budapest"],
   [/^(js\/app|css\/|index)/, "screens", "postcards", "passport", "hungary", "budapest"],

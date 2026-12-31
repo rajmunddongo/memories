@@ -197,7 +197,7 @@
     scenery.forEach((q) => (q.away = T.all.filter((s) => scenery.some((o) => o.s === s && o.instead === q.f[0])))); // somebody else stands there in these seasons
     const here = (q) => {
       const s = seasonAt(q.x, q.y);
-      return q.woke && !q.found && (q.s ? q.s.includes(s) : !q.away.includes(s)) && (!q.c || awake.has(q.c)) && (q.dark == null || q.dark === dark > 0.5) ? s : "";
+      return q.woke && !q.found && !away(q) && (q.s ? q.s.includes(s) : !q.away.includes(s)) && (!q.c || awake.has(q.c)) && (q.dark == null || q.dark === dark > 0.5) ? s : "";
     };
 
     /* ---------------------------------------------------------------- places */
@@ -624,6 +624,7 @@
     }
     function change(to, x, y) {
       if (opening || !settled || to === (turn ? turn.to : season)) return Promise.resolve(false);
+      if (show && (show.skin || show.land)) drop(); // the seasons only know the usual map
       return ground(to).then((img) => {
         if (opening || to === (turn ? turn.to : season)) return false;
         if (turn) endTurn(); // somebody cannot wait
@@ -815,22 +816,119 @@
     function spr(n, x, y, cut = 0, h = 0) {
       const s = S[n];
       if (!s || cut >= s[2]) return;
-      const from = sheets[s[4] || 0], a = ctx.globalAlpha;
+      const a = ctx.globalAlpha, worn = (k) => (dressed && show.skin.sheet && show.skin.sheet(k)) || sheets[k], from = worn(s[4] || 0);
       const lay = (from, q, k) => {
         ctx.globalAlpha = a * k;
+        if (flipped) (ctx.save(), ctx.translate(0, 2 * Math.round(y) + (h || q[3])), ctx.scale(1, -1));
         ctx.drawImage(from, q[0] + cut, q[1], q[2] - cut, h || q[3], Math.round(x) + cut, Math.round(y), q[2] - cut, h || q[3]);
+        if (flipped) ctx.restore();
       };
       if (gloom < 1) lay(from, s, 1);
       if (gloom > 0) lay(byNight(from), s, gloom);
       const l = gloom > 0 && lamp > 0 && S[lightOn(n)];
-      if (l) lay(sheets[l[4] || 0], l, lamp);
+      if (l) lay(worn(l[4] || 0), l, lamp);
       ctx.globalAlpha = a;
     }
     function dots(x, y, w, h, c) {
-      ctx.fillStyle = gloom > 0 ? darker(c) : c;
+      const k = dressed && show.skin.dot ? show.skin.dot(c) : c;
+      ctx.fillStyle = gloom > 0 ? darker(k) : k;
       ctx.fillRect(Math.round(x), Math.round(y), w, h);
     }
     let selected = null, hovered = null, unread = null, clock = 0;
+
+    /* ---------------------------------------------------------------- what only happens now and then
+     * js/events.js says when, js/happenings.js says what. A happening is an object with whatever it needs of the following:
+     *   step(dt)            moves everything on; false: it is over            end()   tidies up then
+     *   land(ctx, base)     draws the ground itself                           ground()   on the ground, before anything stands there
+     *   things(), above()   who takes part, on the ground or over everything: { n, x, y, up, front, tap }
+     *   over(ctx, w, h)     at the very end, over the whole picture
+     *   tap(p), wipe(a, b)  a tap, a finger that moves; true: it was meant for us
+     *   bend(x, y, who)     moves whatever stands there: [to the right, down, turned by]
+     *   skin                other clothes for the map: { ground, sheet(k), dot(colour), x, y, r }, all around x, y as far as r, or wherever has(x, y) says so
+     *   hides(who)          who is away for a while: a marker, a piece of scenery, "me"; alone: nobody else moves
+     *   upside(m)           who stands on his head; dark: how dark it is (0 to 1); blackout: no lamps */
+    let show = null, flipped = false, dressed = false, quake = 0, ox = 0, oy = 0;
+    const within = (x, y) => !!(show && show.skin && (show.skin.has ? show.skin.has(x, y) : Math.hypot(x - show.skin.x, y - show.skin.y) < show.skin.r));
+    const bent = (x, y, who) => (show && show.bend && show.bend(x, y, who)) || [0, 0, 0];
+    const away = (q) => !!(show && show.hides && show.hides(q));
+    const alone = () => !!(show && show.alone);
+    /* turn: turned by so much; flip: looks the other way; rows: only so much of him has come out of the ground; draw(): he does it himself */
+    function part(q) {
+      if (q.draw) return void q.draw();
+      const s = S[q.n];
+      if (!s) return;
+      const x = q.x - ox, y = q.y - oy;
+      if (q.up > 2) dots(x - s[2] * 0.3, y - 1, Math.round(s[2] * 0.6), 2, "rgba(18,28,62,.3)"); // the shadow of whoever flies
+      ctx.globalAlpha = q.alpha == null ? 1 : q.alpha;
+      const rows = q.rows == null ? s[3] : clamp(Math.round(q.rows), 0, s[3]);
+      if (!rows) return void (ctx.globalAlpha = 1);
+      if (q.turn || q.flip) {
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y - (q.up || 0) - s[3] / 2));
+        if (q.flip) ctx.scale(-1, 1);
+        if (q.turn) ctx.rotate(q.turn);
+        spr(q.n, -s[2] / 2, s[3] / 2 - rows, 0, rows);
+        ctx.restore();
+      } else spr(q.n, x - s[2] / 2, y - (q.up || 0) - rows + 1, 0, rows);
+      ctx.globalAlpha = 1;
+    }
+    const cast = () => (show ? [...(show.above ? show.above() : []).reverse(), ...(show.things ? show.things() : [])] : []);
+    function castAt(px, py) {
+      const p = toArt(px, py);
+      let best = null, score = 1e9;
+      for (const q of cast()) {
+        const s = q.tap && S[q.n];
+        if (!s) continue;
+        const dx = Math.abs(p.x - q.x) / Math.max((q.reach || 22) / cam.z, s[2] / 2 + 1), dy = Math.abs(p.y - q.y + (q.up || 0) + s[3] / 2) / Math.max((q.reach || 22) / cam.z, s[3] / 2 + 1), d = Math.max(dx, dy);
+        if (d <= 1 && d < score) [best, score] = [q, d];
+      }
+      return best;
+    }
+    function drop() {
+      const was = show;
+      show = null;
+      quake = 0;
+      dirty = true;
+      if (!was) return;
+      if (was.end) was.end();
+      if (was.done) was.done();
+    }
+    /* what a happening may use. Everything counts in pixels of the map */
+    const kit = {
+      W, S, markers, byId, me, scenery, lines, onWay, clouds, awake, project, base, burst, drop, rnd, reduced: () => reduced,
+      ship: () => ship,
+      ids: () => ids.data,
+      sheet: (k) => sheets[k],
+      now: () => clock,
+      season: () => season,
+      isNight: () => darkGoal > 0,
+      size: (n) => [S[n][2], S[n][3]],
+      picture: (n, k) => api.sprite(n, k),
+      put: part,
+      spark: (x, y, vx, vy, c, life = 500, g = 0) => !reduced && bits.length < 900 && bits.push({ x, y, vx, vy, g, c, t: 0, life, big: true }),
+      rocket: (x, y) => !reduced && bits.length < 620 && rocket(x, y),
+      ctx,
+      corner: () => [ox, oy], // what lies in the upper left corner of the picture
+      dots: (x, y, w, h, c) => dots(x - ox, y - oy, w, h, c),
+      puff: (x, y, big) => puffs.push({ x, y, t: 0, big }),
+      ring: (x, y) => rings.push({ x, y, t: 0 }, { x, y, t: -220 }),
+      shake: (ms) => (quake = reduced ? 0 : Math.max(quake, ms)),
+      gust: (ms) => (flurry = reduced ? 0 : ms),
+      /* the piece of the map on the screen, and the part of it that no panel covers */
+      view: () => ({ x: left, y: top, w: vw / cam.z, h: vh / cam.z, z: cam.z, x0: left + (pad.left + 8) / cam.z, y0: top + Math.max(pad.top, 96) / cam.z, x1: left + (vw - pad.right - 8) / cam.z, y1: top + (vh - pad.bottom - 8) / cam.z }),
+      look: (x, y, ms, z) => !gesture && flyTo(x, y, z || cam.z, ms),
+      wide: () => Math.min(cam.z, homeZoom), // how close the view may be for something large
+      follow(x, y, dt) {
+        const to = aim(x, y, cam.z), k = 1 - Math.pow(0.02, dt / 1000);
+        if (gesture) return;
+        fly = glide = null;
+        cam.x = mix(cam.x, to.x, k);
+        cam.y = mix(cam.y, to.y, k);
+        dirty = true;
+      },
+      pixels: () => bctx.getImageData(0, 0, W.w, W.h).data, // the ground as it is now
+      free: (x, y, w, h, but) => ![...markers, ...scenery.filter(here).map((q) => ({ x: q.x, y: q.y, w: S[q.f[0]][2], h: S[q.f[0]][3], up: true })), { x: me.x, y: me.y, w: 12, h: 20, up: true }].some((m) => m !== but && m.up && Math.abs(m.x - x) < (m.w + w) / 2 + 2 && y - h < m.y + 2 && y > m.y - m.h - 2),
+    };
 
     function drawMarker(m, ix, iy, t) {
       const x = m.x - ix, y = m.y - iy;
@@ -910,7 +1008,7 @@
     /* he stands or walks there himself: he is not in the plane, not on the ship, and the first light has come */
     const onFoot = () => (me.trip ? !me.trip.fly : me.at && !(ship && me.at === ship.id) && !(opening && opening.t < 200));
     function drawMe(ix, iy, t) {
-      const f = body(me.trip ? 1 + (Math.floor(t / 130) % 2) : 0), x = me.x - ix, y = me.y - iy - (me.trip || reduced ? 0 : Math.floor(t / 520) % 2);
+      const goes = me.trip || me.walk, f = body(goes ? 1 + (Math.floor(t / 130) % 2) : 0), x = me.x - ix, y = me.y - iy - (goes || reduced ? 0 : Math.floor(t / 520) % 2);
       if (!me.trip) dots(x - 4, me.y - iy, 8, 1, "rgba(18,28,62,.3)");
       lamp = evening();
       spr(f, x - 6, y - tall(f));
@@ -1100,9 +1198,21 @@
       const w = Math.min(view.width, Math.ceil(vw / z) + 2), h = Math.min(view.height, Math.ceil(vh / z) + 2);
       const seen = (x, y, m) => x > ix - m && x < ix + w + m && y > iy - m && y < iy + h + m;
 
+      [ox, oy] = [ix, iy];
+      gloom = lamp = 0;
+      dressed = flipped = false;
       ctx.fillStyle = T.sea[season];
       ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(base, ix, iy, w, h, 0, 0, w, h);
+      if (show && show.land) show.land(ctx, base, w, h);
+      else ctx.drawImage(base, ix, iy, w, h, 0, 0, w, h);
+      const skin = show && show.skin;
+      if (skin && skin.ground && skin.r > 0) {
+        ctx.save();
+        if (skin.r < 1200) (ctx.beginPath(), ctx.arc(skin.x - ix, skin.y - iy, skin.r, 0, 6.284), ctx.clip());
+        ctx.drawImage(skin.ground, ix, iy, w, h, 0, 0, w, h);
+        ctx.restore();
+        dressed = skin.r > 260;
+      }
 
       // glints on the water
       for (let i = 0; i < (M.ice && season === "winter" ? 0 : W.glints.length); i += 2) {
@@ -1128,11 +1238,11 @@
       }
       if (opening && opening.t >= opening.hold) drawFront(ix, iy, w, h);
       if (turn) drawTurn(ix, iy, w, h);
-      drawRoute(ix, iy, t);
+      if (!alone()) drawRoute(ix, iy, t);
 
       // cloud shadows, then clouds, below everything you can tap
       const solid = deep ? clamp(2.4 - z / (homeZoom * 1.5), 0, 1) : 1; // everything on the ground steps aside on the way down
-      const soft = opening ? 0 : cloudFade * solid;
+      const soft = opening || alone() ? 0 : cloudFade * solid;
       if (soft > 0) {
         for (const pass of [0, 1])
           for (const c of clouds) {
@@ -1155,35 +1265,56 @@
 
       // the night falls on the ground, before anything stands on it
       if (dark > 0) drawNight(ix, iy, w, h, t, solid);
+      if (show && show.ground) show.ground();
       gloom = dark;
 
       // everything that stands on the ground, from back to front
-      const list = [], stand = (x, y, draw) => list.push([y, x, draw]);
-      for (const m of markers) if (m.up && seen(m.x, m.y, 60)) stand(m.x, m.y + (m === ship ? -2 : 0), () => drawMarker(m, ix, iy, t));
+      const list = [], stand = (x, y, draw, who) => list.push([y, x, draw, who]);
+      for (const m of markers) if (m.up && seen(m.x, m.y, 60) && !away(m)) stand(m.x, m.y + (m === ship ? -2 : 0), () => ((flipped = !!(show && show.upside && show.upside(m))), drawMarker(m, ix, iy, t), (flipped = false)), m);
       for (const q of scenery) {
         const s = seen(q.x, q.y, 60) && here(q), p = s && pose(q, s, t);
-        if (p) stand(p.x, q.y + (q.front || 0), () => drawScenery(q, p, ix, iy, t));
+        if (p) stand(p.x, q.y + (q.front || 0), () => drawScenery(q, p, ix, iy, t), q);
       }
-      if (lit >= STEPS) {
+      if (lit >= STEPS && !alone()) {
         for (const s of sails)
           if (seen(s.x, s.y, 20) && !(M.ice && season === "winter")) {
             const time = reduced ? 0 : t, x = s.x + Math.sin(time * 0.00012 + s.p) * 9, q = S[s.n];
-            stand(x, s.y, () => (dots(x - ix - 5, s.y - iy, 10, 1, "#bff0e4"), spr(s.n, x - ix - q[2] / 2, s.y - iy - q[3] + 1 + (Math.sin(time * 0.002 + s.p) > 0.4 ? 1 : 0))));
+            stand(x, s.y, () => (dots(x - ix - 5, s.y - iy, 10, 1, "#bff0e4"), spr(s.n, x - ix - q[2] / 2, s.y - iy - q[3] + 1 + (Math.sin(time * 0.002 + s.p) > 0.4 ? 1 : 0))), s);
           }
         for (const c of cars) {
           const p = c.now();
-          if (seen(p.x, p.y, 20)) stand(p.x, p.y - 1, () => (c.line.wake && dots(p.x - ix - p.w / 2 + 2, p.y - iy, p.w - 4, 1, "#bff0e4"), spr(p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1)));
+          if (seen(p.x, p.y, 20)) stand(p.x, p.y - 1, () => (c.line.wake && dots(p.x - ix - p.w / 2 + 2, p.y - iy, p.w - 4, 1, "#bff0e4"), spr(p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1)), c);
         }
       }
-      if (onFoot()) stand(me.x, me.y + 0.5, () => drawMe(ix, iy, t));
+      if (onFoot() && !away("me")) stand(me.x, me.y + 0.5, () => drawMe(ix, iy, t), "me");
+      if (show && show.things) for (const q of show.things()) stand(q.x, q.y + (q.front || 0), () => part(q), "cast");
       list.sort((a, b) => a[0] - b[0]);
       ctx.globalAlpha = solid;
-      if (solid) for (const [y, x, draw] of list) (lamp = lampAt(x, y)), draw();
+      const plain = dressed;
+      if (solid)
+        for (const [y, x, draw, who] of list) {
+          lamp = lampAt(x, y);
+          if (!show || who === "cast") {
+            draw();
+            continue;
+          }
+          const [dx, dy, a] = bent(x, y, who);
+          dressed = within(x, y);
+          if (dx || dy || a) {
+            ctx.save();
+            ctx.translate(Math.round(x - ix + dx), Math.round(y - iy + dy));
+            if (a) (ctx.translate(0, -9), ctx.rotate(a), ctx.translate(0, 9));
+            ctx.translate(ix - x, iy - y);
+            draw();
+            ctx.restore();
+          } else draw();
+        }
+      dressed = plain;
       ctx.globalAlpha = 1;
       lamp = 0;
 
       // smoke, whale, monster, balloons, rain, birds
-      if (lit >= STEPS && !reduced && solid === 1) {
+      if (lit >= STEPS && !reduced && solid === 1 && !alone()) {
         for (const q of wild) {
           const p = q.now();
           if (p && seen(p.x, p.y, 40)) spr(p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1);
@@ -1209,7 +1340,7 @@
           for (const [q, e] of [[0, 0], [1, f[1]], [2, f[0]]]) for (const d of [-1, 1]) dots(x + d * q, y + e, 1, 1, q ? "#f4f7fb" : "#c9d8e8");
         }
       }
-      if (lit >= STEPS && !reduced) {
+      if (lit >= STEPS && !reduced && !alone()) {
         for (const b of butterflies) {
           const s = seasonAt(...b.at);
           if ((s !== "spring" && s !== "summer") || dark > 0.5 || !seen(...b.at, 30)) continue;
@@ -1242,7 +1373,13 @@
       if (dark > 0.5) drawBats(ix, iy, t);
       drawBits(true, ix, iy);
       drawStar(ix, iy, t);
-      if (solid === 1) for (const m of markers) if (m.up && seen(m.x, m.y, 50)) drawBadge(m, ix, iy, t);
+      if (show && show.above) for (const q of show.above()) part(q);
+      if (solid === 1)
+        for (const m of markers)
+          if (m.up && seen(m.x, m.y, 50) && !away(m)) {
+            const [dx, dy] = bent(m.x, m.y, m);
+            drawBadge(m, ix - Math.round(dx), iy - Math.round(dy), t);
+          }
 
       if (me.trip && me.trip.fly) {
         const q = me.trip, p = tripPoint(q, q.t), n = tripPoint(q, Math.min(1, q.t + 0.02));
@@ -1254,15 +1391,20 @@
         const s = S["plane" + dir];
         spr("plane" + dir, p.x - ix - s[2] / 2, p.y - p.up - iy - s[3] / 2 - 4);
       }
-      drawGuests(ix, iy, t);
-      if (selected && selected.up && !opening && !deep) drawCursor(selected, ix, iy, t);
-      else if (hovered && hovered !== selected && hovered.up) {
+      if (!alone()) drawGuests(ix, iy, t);
+      if (selected && selected.up && !opening && !deep && !away(selected)) {
+        const [dx, dy] = bent(selected.x, selected.y, selected);
+        drawCursor(selected, ix - Math.round(dx), iy - Math.round(dy), t);
+      } else if (hovered && hovered !== selected && hovered.up && !away(hovered)) {
         const m = hovered;
         spr("pin", m.x - ix - 5 + (m.kind === "flag" ? 5 : 0), m.y - iy - m.h - 11 - (m.cards ? 9 : 0));
       }
 
+      dressed = false;
+      if (show && show.over) (ctx.save(), show.over(ctx, w, h), ctx.restore());
       if (squares > 1) coarse(w, h);
-      const fx = Math.round(-(left - ix) * z * dpr) / dpr, fy = Math.round(-(top - iy) * z * dpr) / dpr;
+      const jolt = quake > 0 ? Math.round(Math.sin(t * 0.09) * Math.min(2, quake / 160) * z) : 0;
+      const fx = Math.round(-(left - ix) * z * dpr) / dpr, fy = Math.round(-(top - iy) * z * dpr) / dpr + jolt;
       view.style.width = view.width * z + "px";
       view.style.height = view.height * z + "px";
       view.style.transform = `translate3d(${fx}px,${fy}px,0)`;
@@ -1276,9 +1418,13 @@
       if (turn) runTurn(dt);
       moveShip(dt);
       moveCamera(dt);
-      if (dark !== darkGoal) dark = reduced ? darkGoal : darkGoal > dark ? Math.min(darkGoal, dark + dt / 1100) : Math.max(darkGoal, dark - dt / 1100);
+      quake = Math.max(0, quake - dt);
+      if (show && show.step && show.step(dt) === false) drop();
+      if (show && show.dark != null) dark = show.dark;
+      else if (dark !== darkGoal) dark = reduced ? darkGoal : darkGoal > dark ? Math.min(darkGoal, dark + dt / 1100) : Math.max(darkGoal, dark - dt / 1100);
       if (opening) reach = 40 + (lit / (STEPS - 20)) * far_; // the first time they follow the light that wakes the countries
-      else if (darkGoal && dark > 0.4) reach = reduced || reach > 2000 ? EVERYWHERE : reach + dt * 0.2;
+      else if (show && show.blackout) reach = 0;
+      else if ((darkGoal || (show && show.dark)) && dark > 0.4) reach = reduced || reach > 2000 ? EVERYWHERE : reach + dt * 0.2;
       else if (!dark) reach = 0;
       if (!opening && cloudFade < 1) cloudFade = Math.min(1, cloudFade + dt / 1400);
       if (!reduced) {
@@ -1347,8 +1493,14 @@
       frameMs = dt;
       clock += dt;
       dirty = false;
-      step(dt);
-      draw(clock);
+      try {
+        step(dt);
+        draw(clock);
+      } catch (e) {
+        if (!show) throw e;
+        drop(); // the show may break off, the map goes on
+        console.error(e);
+      }
     }
 
     /* ---------------------------------------------------------------- touching the map */
@@ -1360,8 +1512,8 @@
       const p = toArt(px, py);
       let best = null, score = 1e9;
       for (const m of markers) {
-        if (!m.up) continue;
-        const cx = m.x + (m.kind === "flag" ? 5 : 0), cy = m.y - m.h / 2 - (m.cards ? 3 : 0);
+        if (!m.up || away(m)) continue;
+        const [bx, by] = bent(m.x, m.y, m), cx = m.x + bx + (m.kind === "flag" ? 5 : 0), cy = m.y + by - m.h / 2 - (m.cards ? 3 : 0);
         const hw = Math.max(23 / cam.z, (m.kind === "flag" ? 9 : m.w / 2) + 2), hh = Math.max(23 / cam.z, m.h / 2 + (m.cards ? 6 : 2));
         const dx = Math.abs(p.x - cx) / hw, dy = Math.abs(p.y - cy) / hh;
         if (dx > 1 || dy > 1) continue;
@@ -1409,6 +1561,9 @@
         finishOpening();
         return;
       }
+      const who = castAt(px, py);
+      if (who || (show && show.tap && show.tap(toArt(px, py), px, py))) return void (who && who.tap(), (dirty = true));
+      if (alone()) return void (puffs.push({ ...toArt(px, py), t: 0, big: 1 }), (dirty = true)); // nobody at home
       // guests fly above everything; the others wait until no landmark is meant
       const p = toArt(px, py), x = Math.floor(p.x), y = Math.floor(p.y), all = [...cars, ...wild, ...scenery];
       const m = markerAt(px, py), q = surpriseAt(px, py, 34, [star.v && star]) || surpriseAt(px, py, 14, [parcel, guest]) || (!inside(m, p) && surpriseAt(px, py, 0, all)) || (!m && surpriseAt(px, py, 20, all));
@@ -1486,12 +1641,12 @@
       const p = local(e);
       if (!fingers.has(e.pointerId)) {
         if (e.pointerType === "mouse" && !opening) {
-          const over = surpriseAt(p.x, p.y, 0, [star.v && star, parcel, guest]) || (!inside(markerAt(p.x, p.y), toArt(p.x, p.y)) && surpriseAt(p.x, p.y, 0, [...cars, ...wild, ...scenery])), m = over ? null : markerAt(p.x, p.y);
+          const over = alone() ? null : surpriseAt(p.x, p.y, 0, [star.v && star, parcel, guest]) || (!inside(markerAt(p.x, p.y), toArt(p.x, p.y)) && surpriseAt(p.x, p.y, 0, [...cars, ...wild, ...scenery])), m = over ? null : markerAt(p.x, p.y);
           if (m !== hovered) {
             hovered = m;
             dirty = true;
           }
-          view.style.cursor = m || over ? "pointer" : "";
+          view.style.cursor = m || over || castAt(p.x, p.y) ? "pointer" : "";
         }
         return;
       }
@@ -1510,6 +1665,12 @@
       }
       const g = gesture, dx = p.x - g.last.x, dy = p.y - g.last.y, now = performance.now(), dt = Math.max(1, now - g.t);
       g.moved = Math.max(g.moved, Math.hypot(p.x - g.x, p.y - g.y));
+      if (g.moved > 5 && g.kind === "press" && show && show.wipe && show.wipe(g.last, p)) {
+        Object.assign(g, { last: p, t: now, wiped: true });
+        dirty = true;
+        return;
+      }
+      if (g.wiped) return void (g.last = p);
       if (g.kind === "press" && g.moved > (e.pointerType === "mouse" ? 4 : 9)) {
         g.kind = "drag";
         fly = follow = null;
@@ -1559,7 +1720,7 @@
       view.style.cursor = "";
       if (g.kind === "drag" && e.type === "pointerup") {
         if (performance.now() - g.t < 70 && Math.hypot(g.vx, g.vy) * cam.z > 0.12 && !reduced) glide = { x: g.vx, y: g.vy };
-      } else if (g.kind === "press" && e.type === "pointerup") tap(p.x, p.y);
+      } else if (g.kind === "press" && !g.wiped && e.type === "pointerup") tap(p.x, p.y);
     };
     view.addEventListener("pointerup", release);
     view.addEventListener("pointercancel", release);
@@ -1727,6 +1888,17 @@
         else scenery.forEach((o) => (o.found = false)); // hide them all again
         dirty = true;
       },
+      /* play: what happens (js/happenings.js); sheet, sprites: how it looks; page: what the page adds, to speak for example; done: runs when it is over */
+      happen(play, sheet, sprites, page, done) {
+        drop();
+        sheets[3] = sheet;
+        for (const n of Object.keys(sprites)) S["lit:" + n] = S[n] = [...sprites[n], 3];
+        show = play({ ...kit, ...page, screen: () => [vw, vh], toArt }) || null;
+        if (show) show.done = done;
+        dirty = true;
+      },
+      happening: () => show,
+      drop,
       surprises: () => [star, guest, parcel, ...wild, ...scenery].filter((q) => q && q.burst && place(q)),
       poke: react,
       cars: () => cars,
@@ -1744,7 +1916,11 @@
       },
       label() {
         const m = selected && !opening ? selected : null, h = hovered && hovered !== selected ? hovered : null;
-        const at = (q) => q && { id: q.id, x: (q.x + (q.kind === "flag" ? 5 : 0) - left) * cam.z, y: (q.y - top) * cam.z, h: q.h * cam.z };
+        const at = (q) => {
+          if (!q || away(q)) return null;
+          const [dx, dy] = bent(q.x, q.y, q);
+          return { id: q.id, x: (q.x + dx + (q.kind === "flag" ? 5 : 0) - left) * cam.z, y: (q.y + dy - top) * cam.z, h: q.h * cam.z };
+        };
         return { selected: at(m), hovered: at(h) };
       },
       /* the marker's place on the screen, for the postcard that flies out of it */

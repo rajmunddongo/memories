@@ -13,6 +13,7 @@ const PHONE = [390, 844], SMALL = [320, 568], SIDEWAYS = [844, 390], TABLET = [8
 
 /* runs in the page before anything else */
 function before(kept) {
+  localStorage.removeItem("memories.been"); // always a first visit: no dice, unless a test asks for an event
   for (const [k, v] of Object.entries(kept)) if (localStorage.getItem("memories." + k) == null) localStorage.setItem("memories." + k, v);
 
   let make, started;

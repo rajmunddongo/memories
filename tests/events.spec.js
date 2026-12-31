@@ -1,0 +1,61 @@
+/* What only happens now and then: the dice, the dates, and every single event. */
+const { test, expect, PHONE, DESK } = require("./site");
+const vm = require("vm"), { read } = require("./content");
+
+const box = { window: {} };
+vm.runInNewContext(read("js/events.js"), box);
+const E = box.window.EVENTS;
+const roll = (day, seen, n = 20000) => {
+  let k = 1;
+  const dice = () => (k = (k * 16807) % 2147483647) / 2147483647, all = {};
+  for (let i = 0; i < n; i++) ((e) => (all[e ? e.id : "-"] = (all[e ? e.id : "-"] || 0) + 1 / n))(E.roll(day, dice, seen));
+  return all;
+};
+
+test("the dice: at most one thing, as often as promised, and never on the first visit", () => {
+  const usual = roll("2027-10-10");
+  expect(usual["-"]).toBeGreaterThan(0.71);
+  expect(usual["-"]).toBeLessThan(0.76);
+  expect(usual.fog + usual.sheep + usual.sausage).toBeCloseTo(0.2, 1);
+  expect(roll("2027-10-10", { first: true })).toEqual({ "-": expect.closeTo(1, 5) });
+  expect(roll("2027-10-10", { last: "fog" }).fog).toBeUndefined();
+  for (const id of Object.keys(roll("2027-10-10", { calm: true }))) if (id !== "-") expect(E.find(id).still, id).toBe(true);
+});
+
+test("the real days", () => {
+  for (const [day, id] of [["2027-01-15", "unix"], ["2027-04-01", "puskas"], ["2027-08-02", "eclipse"], ["2027-08-07", "asteroid"], ["2027-08-13", "friday13"]]) expect(roll(day, { first: true })[id], day).toBeCloseTo(1, 5);
+  for (const [day, id] of [["2027-02-24", "falun"], ["2027-05-15", "burgas"], ["2027-07-18", "cyclists"], ["2027-08-01", "race"], ["2027-12-19", "handball"]]) expect(roll(day)[id], day).toBeGreaterThan(0.2);
+  expect(roll("2028-08-02").eclipse).toBeUndefined();
+});
+
+test("every event has its words", () => {
+  for (const e of E.list) for (const o of [e.name, ...(e.land ? [e.hint] : [])]) for (const l of ["en", "hu"]) expect(o[l], e.id).toMatch(/\S/);
+});
+
+for (const [i, e] of E.list.entries())
+  test(`it happens: ${e.id}`, async ({ visit }) => {
+    test.setTimeout(60000);
+    const site = await visit({ size: i % 3 ? PHONE : DESK, lang: i % 2 ? "hu-HU" : "en-GB", at: "?event=" + e.id }), on = () => site.page.evaluate(() => !!theMap.happening());
+    for (let k = 0; k < 14 && !(await on()); k++) await site.run(500);
+    expect(await on()).toBe(true);
+    expect(await site.page.evaluate(() => theMap.land)).toBe(e.land || "");
+    // everybody who can be tapped is tapped, again and again
+    for (let k = 0; k < 7; k++) {
+      await site.run(3000);
+      await site.page.evaluate(() => {
+        const h = theMap.happening();
+        if (h) for (const q of [...(h.above ? h.above() : []), ...(h.things ? h.things() : [])]) if (q.tap) q.tap();
+      });
+    }
+    await site.page.evaluate(() => theMap.drop());
+    await site.run(200);
+    expect([await on(), await site.page.locator(".board").count()]).toEqual([false, 0]);
+  });
+
+test("seven taps on the title bring one of the big ones", async ({ visit }) => {
+  const site = await visit();
+  for (let k = 0; k < 7; k++) await site.page.locator("#title").click();
+  await site.run(1500);
+  const id = await site.page.evaluate(() => document.documentElement.dataset.event);
+  expect(E.find(id).chance).toBe("mythic");
+});

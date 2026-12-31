@@ -6,6 +6,7 @@ js/places.js does not need it.
 import backpack
 import budapest
 import cards
+import events
 import hungary
 import scenes
 import sights
@@ -35,3 +36,4 @@ if __name__ == "__main__":
     world.build(KEEP_CLEAR)
     hungary.build()
     budapest.build()
+    events.build()
