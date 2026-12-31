@@ -1,5 +1,8 @@
 """Small helpers for drawing pixel art with numpy: one array cell is one art pixel."""
 import math
+import struct
+import zlib
+
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -173,6 +176,15 @@ class Px:
             if n <= 256:
                 im = im.quantize(colors=n, dither=Image.Dither.NONE)
         im.save(path, optimize=True)
+
+    def save_sheet(self, path):
+        """Many colours with holes in between. Without the filters that PNG has for photos, flat pixels take a third less room."""
+        rows = np.zeros((self.h, 1 + self.w * 4), np.uint8)
+        rows[:, 1:] = self.a.reshape(self.h, -1)
+        packer = zlib.compressobj(9, zlib.DEFLATED, 15, 9)
+        parts = [(b"IHDR", struct.pack(">IIBBBBB", self.w, self.h, 8, 6, 0, 0, 0)), (b"IDAT", packer.compress(rows.tobytes()) + packer.flush()), (b"IEND", b"")]
+        with open(path, "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\n" + b"".join(struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d)) for k, d in parts))
 
     def save_cut(self, path):
         """The same with holes in it, for pictures of up to 255 colours."""

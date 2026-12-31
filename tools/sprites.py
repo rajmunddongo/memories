@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+import night
 import seasons
 from pixelkit import Px, B4, dither, noise2, rgb
 
@@ -755,6 +756,11 @@ def traveller(f, look=""):
 
 
 # ---------------------------------------------------------------- pieces of the page itself
+def lantern():
+    """for the way home at night"""
+    return Px(5, 7).rows(0, 0, [".KKK.", "K...K", ".KKK.", "KYYYK", "KYWYK", "KYYYK", ".KKK."], {"K": "#23204a", "Y": "#ffd25a", "W": "#fffbe0"})
+
+
 def stop(on):
     """where a postcard lies on the path"""
     p = Px(13, 9) if on else Px(9, 7)
@@ -901,7 +907,7 @@ def all_sprites():
         for i in range(3):
             if look:
                 s[f"me:{look}:{i}"] = traveller(i, look)
-    s["stop"], s["stop-on"], s["sign"], s["passport"], s["sun"], s["moon"] = stop(False), stop(True), sign(), passport(), sun(), moon()
+    s["stop"], s["stop-on"], s["sign"], s["passport"], s["sun"], s["moon"], s["lantern"] = stop(False), stop(True), sign(), passport(), sun(), moon(), lantern()
     s["sail0"], s["sail1"] = sail("R"), sail("B")
     for i, cs in enumerate([("#fff3d6", "#e2483d", "#b5353a"), ("#ffd25a", "#3da5b8", "#2a7f96"), ("#ffffff", "#f28a3c", "#c9662a")]):
         s[f"balloon{i}"] = balloon(cs)
@@ -910,7 +916,8 @@ def all_sprites():
     for n in FLAGS:
         s[f"flag:{n}:0"], s[f"flag:{n}:1"] = flagpole(n, 0), flagpole(n, 1)
         s[f"cloth:{n}"] = flag(n)
-    return {**s, **seasons.sprites(s)}
+    s.update(seasons.sprites(s))
+    return {**s, **night.lamps(s)}
 
 
 def build():
@@ -926,7 +933,7 @@ def build():
     sheet = Px(width, y + shelf)
     for n, (sx, sy) in spots.items():
         sheet.paste(s[n], sx, sy)
-    sheet.save(ROOT / "img" / "sprites.png")
+    sheet.save_sheet(ROOT / "img" / "sprites.png")
     atlas = {n: [*spots[n], s[n].w, s[n].h] for n in s}
     js = ROOT / "js" / "sprites.js"
     kept = [l for l in js.read_text().splitlines() if l.startswith("window.STAMPS")] if js.exists() else []      # that line belongs to stamps.py

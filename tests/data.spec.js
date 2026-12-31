@@ -100,6 +100,13 @@ test("everything a season brings has been drawn", () => {
   expect(Y.scenery.spring.filter((q) => q.egg != null).map((q) => q.egg)).toEqual([0, 1, 2, 3, 4, 5]);
 });
 
+test("every place has its lamps, whatever the season", () => {
+  for (const [places, drawn] of [[D.landmarks, S], [D.hungary, H.sprites], [D.budapest, C.sprites]])
+    for (const { sprite } of places)
+      for (const n of [sprite, ...Y.all.map((s) => s + ":" + sprite)].filter((n) => drawn[n]))
+        expect([drawn["lit:" + n], drawn["lit:" + sprite]].some((q) => q && q[2] === drawn[n][2] && q[3] === drawn[n][3]), n).toBe(true);
+});
+
 /* the maps behind the house: which places and jokes are on them, and where their land is */
 const INNER = [
   ["Hungary", "img/hungary", D.hungary, H, M, ([x, y]) => x > 16.1 && x < 22.9 && y > 45.7 && y < 48.6, [M.train]],

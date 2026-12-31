@@ -194,9 +194,9 @@
     b.hidden = !seen;
     if (seen) {
       // clear of the title, of the buttons on the right and of the panel; and not over what is just happening
-      const w = b.offsetWidth, h = b.offsetHeight, head = $("count").getBoundingClientRect(), tools = document.querySelector(".tools").getBoundingClientRect();
-      const below = talk.who.below || (at.y - h - 9 < head.bottom + 6 && at.x - w / 2 < Math.max(head.right, 330)), floor = $("panel").hidden || $("panel").offsetLeft + $("panel").offsetWidth < at.x ? 1e4 : $("panel").offsetTop + 3 - h;
-      const y = below ? Math.min(floor, at.y + at.h + 9) : at.y - h - 9;
+      const w = b.offsetWidth, h = b.offsetHeight, head = $("count").getBoundingClientRect(), top = ($("what").hidden ? head : $("what").getBoundingClientRect()).bottom + 6, tools = document.querySelector(".tools").getBoundingClientRect();
+      const below = talk.who.below || (at.y - h - 9 < top && at.x - w / 2 < Math.max(head.right, 330)), floor = $("panel").hidden || $("panel").offsetLeft + $("panel").offsetWidth < at.x ? 1e4 : $("panel").offsetTop + 3 - h;
+      const y = below ? Math.min(floor, Math.max(top, at.y + at.h + 9)) : at.y - h - 9;
       const room = (y < tools.bottom + 6 && y + h > tools.top - 6 ? tools.left - 6 : window.innerWidth) - 9, x = Math.round(Math.max(9, Math.min(room - w, at.x - w / 2)));
       b.classList.toggle("below", below);
       b.style.transform = `translate3d(${x}px,${Math.round(y)}px,0)`;

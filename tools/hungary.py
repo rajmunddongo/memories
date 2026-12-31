@@ -21,6 +21,7 @@ from scipy import ndimage as nd
 
 import folk
 import goodies
+import night
 import tales
 import towns
 from pixelkit import Px, dither, noise2
@@ -484,7 +485,7 @@ def sprites():
             s["winter:" + n] = snowed(p)
         if n in home:
             s["autumn:" + n] = turned(p) if n != "tokaj" else recoloured(p, {towns.FRESH: "#eebb52", towns.LAWN: "#dd8a34", towns.DEEP: "#a9452d"})      # there the vines turn
-    return s
+    return {**s, **night.lamps(s)}
 
 
 def places(s):
@@ -519,7 +520,7 @@ def build():
     folder.mkdir(exist_ok=True)
     g, s = ground(), sprites()
     sheet, atlas = packed(s)
-    sheet.save(folder / "sprites.png")
+    sheet.save_sheet(folder / "sprites.png")
     clear = [q[:4] for q in places(s)]
     for season in SEASONS:
         p, glints, rail = draw(season, g, clear)

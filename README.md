@@ -13,7 +13,8 @@ A little pixel world. The countries I have been to are in colour, the rest are s
 - Somebody left a backpack in the corner of that map. Open it to find out who made all this. The dog next to the house is Cody.
 - The map follows the seasons: snow, blossoms, sunflowers, falling leaves. The date decides. Hold the moon (or the sun) and pick another one, or tap whoever stands in front of the house. In Hungary that is somebody in Mohács, in Budapest the big hourglass.
 - There is something to find in every season. Santa, for one, loses things.
-- Day and night, English and Hungarian, phone and desktop.
+- Tap the moon and the lamps go on one after the other, beginning at our house. The stars lie in the sea and over the countries still in shadow. Catch a shooting star and you may make a wish.
+- English and Hungarian, phone and desktop.
 
 ![The map of Hungary](tools/hungary.png)
 
@@ -96,6 +97,6 @@ This needs [Node.js](https://nodejs.org) and Chrome. Without Chrome, run `npx pl
 
 ## The drawings
 
-All pictures are drawn by the Python scripts in `tools/`: the map (`world.py`), the landmarks and flags (`sprites.py`), everything the seasons bring (`seasons.py`), Hungary (`hungary.py` paints the land; the towns are in `towns.py`, the people in `folk.py`, the animals and tales in `tales.py`, the food and everything else in `goodies.py`), Budapest (`budapest.py` paints the land; the sights and bridges are in `sights.py`, everything that rolls, floats or flies in `rides.py`, the people, animals and food in `pesti.py`), the postcards (`cards.py` lists them, each scene is a function in one of the `cards_*.py` files, the people are in `hero.py` and `poses.py`), the stamps (`stamps.py`), the backpack, Cody and the front door (`backpack.py`). `python3 build.py` draws everything again.
+All pictures are drawn by the Python scripts in `tools/`: the map (`world.py`), the landmarks and flags (`sprites.py`), everything the seasons bring (`seasons.py`), the lamplight on the buildings (`night.py`; a new building needs its name in the list there), Hungary (`hungary.py` paints the land; the towns are in `towns.py`, the people in `folk.py`, the animals and tales in `tales.py`, the food and everything else in `goodies.py`), Budapest (`budapest.py` paints the land; the sights and bridges are in `sights.py`, everything that rolls, floats or flies in `rides.py`, the people, animals and food in `pesti.py`), the postcards (`cards.py` lists them, each scene is a function in one of the `cards_*.py` files, the people are in `hero.py` and `poses.py`), the stamps (`stamps.py`), the backpack, Cody and the front door (`backpack.py`). `python3 build.py` draws everything again.
 
 Country shapes are from [Natural Earth](https://www.naturalearthdata.com/) (public domain). The fonts are under the SIL Open Font License, see [`fonts/LICENSE.txt`](fonts/LICENSE.txt).

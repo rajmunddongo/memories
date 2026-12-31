@@ -58,6 +58,7 @@
     { c: "Hungary", at: [17.1, 47.0], f: ["cody0", "cody0", "cody0", "cody0", "cody0", "cody0", "cody1", "cody0", "cody1"], ms: 240, burst: "hearts", say: { en: "Woof!", hu: "Vau!" } },
   ];
   const RAIN = 6400; // how long a shower lasts
+  const STAR = 1200; // and how long a shooting star is to be seen
   /* How scenery moves: time and drawing in, distance from its place and maybe another drawing out. */
   const MOVES = {
     drift: (t, q) => [Math.sin(t * 0.00022 + q.x) * 7, Math.sin(t * 0.0015 + q.x) > 0.2 ? 1 : 0],
@@ -107,12 +108,17 @@
     autumn: { n: 26, fall: 13, wind: 10, sway: 7, lat: [64, 38], c: ["#e8562f", "#f7b733", "#c23a2a", "#ffd24a"] },
   };
   const TILE = 256;
+  const WISHES = [
+    { en: "Make a wish!", hu: "Kívánj valamit!" },
+    { en: "Caught another one? Wish again!", hu: "Még egyet elkaptál? Kívánj megint!" },
+    { en: "That was number three. Fairy-tale rules: no more wishes!", hu: "Ez volt a harmadik. A mesében sincs több kívánság!" },
+  ];
 
   /* The pieces of land. middle: what the view opens on; turns: where a new season begins; feast: where the fireworks of the 20th of August are;
    * lines: whatever follows a way: which cars, how far apart, how fast (art pixels in a millisecond) */
   const ABROAD = {
     land: window.WORLD, places: D.landmarks, ground: "img/world-", shade: "img/world-shade.png",
-    middle: D.home.at, turns: D.home.at, feast: "home", fit: [400, 250], clouds: 11, lamps: [8, 5], aurora: true, rain: [-4.7, 56.6], roost: [23.2, 47.2],
+    middle: D.home.at, turns: D.home.at, feast: "home", fit: [400, 250], clouds: 11, towns: [900, 11], aurora: true, rain: [-4.7, 56.6], roost: [23.2, 47.2],
     scenery: [...SCENERY, ...T.all.flatMap((s) => T.scenery[s].map((q) => ({ ...q, s })))],
     guests: T.guests,
     snowLine: (lon) => 44.2 + 3.4 * (0.5 - clamp((lon - 8) * 0.035, -0.45, 0.5)), // south of this line it does not snow; tools/world.py paints the snow with the same one
@@ -131,7 +137,7 @@
   const RAILWAY = { way: "rail", cars: ["engine", "carriage", "carriage", "carriage"], gap: 11, pace: 0.011, smoke: true };
   const INLAND = window.HUNGARY && {
     land: window.HUNGARY, places: D.hungary, ground: "img/hungary/land-", sheet: "img/hungary/sprites.png",
-    middle: [19.25, 47.12], turns: [18.72, 46.02], feast: "budapest", fit: [470, 330], clouds: 5, lamps: [80, 14], ice: true, // the lake freezes over
+    middle: [19.25, 47.12], turns: [18.72, 46.02], feast: "budapest", fit: [470, 330], clouds: 5, towns: [170, 14], ice: true, // the lake freezes over
     scenery: window.MAGYAR.scenery,
     guests: window.MAGYAR.guests,
     lines: [{ ...RAILWAY, ...window.MAGYAR.train }],
@@ -140,7 +146,7 @@
   };
   const TOWN = window.BUDAPEST && {
     land: window.BUDAPEST, places: D.budapest, ground: "img/budapest/land-", sheet: "img/budapest/sprites.png",
-    middle: [432, 356], turns: [538, 274], feast: "orszaghaz", fit: [480, 370], clouds: 4, lamps: [46, 9], roost: [311, 342],
+    middle: [432, 356], turns: [538, 274], feast: "orszaghaz", fit: [480, 370], clouds: 4, towns: [420, 9], roost: [311, 342],
     scenery: window.PESTI.scenery,
     guests: window.PESTI.guests,
     lines: window.PESTI.lines,
@@ -170,8 +176,8 @@
 
     const base = makeCanvas(W.w, W.h); // the ground: shadow, with the visited countries in colour
     const bctx = base.getContext("2d");
-    const lights = makeCanvas(W.w, W.h); // towns at night
-    let atlas, sheet, day, shade, ids, mask, maskData, buckets, veil, settled = false;
+    const towns = makeCanvas(W.w, W.h); // their lights at night
+    let sheets = [], day, shade, ids, mask, maskData, buckets, veil, settled = false;
 
     let dpr = 1, vw = 1, vh = 1, minZoom = 1, maxZoom = 6, homeZoom = 2;
     const cam = { x: 0, y: 0, z: 2 };
@@ -352,7 +358,14 @@
     const flakes = Array.from({ length: 640 }, () => ({ x: rnd() * TILE, y: rnd() * TILE, v: 0.7 + rnd() * 0.7, p: rnd() * 6.283, k: rnd() }));
     const snowTop = Array.from({ length: W.w }, (_, x) => (M.snowLine ? project([0, M.snowLine(W.west + x / W.scale)])[1] : W.h + 99));
     const butterflies = M.butterflies.map((p, i) => ({ at: project(p), p: i * 1.7, c: ["#ffffff", "#ffd23a", "#ff9dbf", "#8fd0ff"][i % 4] }));
-    const star = { t: 3000, x: 0, y: 0, on: false }; // a shooting star
+    /* a shooting star: it crosses the night, and stops for whoever catches it. v: how fast, and which way */
+    const star = {
+      t: 2500, x: 0, y: 0, v: 0, life: 0, on: false, wishes: 0, burst: "sparks", name: { en: "A shooting star", hu: "Hullócsillag" },
+      get say() {
+        return WISHES[clamp(star.wishes, 1, WISHES.length) - 1];
+      },
+      now: () => star.on && { x: star.x, y: star.y + 5, w: 9, h: 9 },
+    };
     const air = { x: 0, y: 0 }; // how far the wind has carried things
     let rockets = 600, flurry = 0; // flurry: somebody shakes the map like a snow globe
     let guest = null, parcel = null, nextGuest = 5000; // whoever flies over, and what he lost
@@ -373,7 +386,6 @@
     /* ---------------------------------------------------------------- the traveller */
     const me = { at: "home", x: 0, y: 0, trip: null, trail: [], look: "" };
     const body = (f) => ["me:" + me.look + ":" + f, "me:" + seasonAt(me.x, me.y) + ":" + f].find((n) => S[n]) || "traveller" + f;
-    const asMe = (n, up) => ({ n, x: me.x - 6 + S[n][2] / 2, y: me.y - tall(n) - up + S[n][3] - 1, w: S[n][2], h: S[n][3] });
     const tall = (n) => (S[n] ? S[n][3] - 1 : 18); // some hats reach higher than others
     const standAt = (m) => (m === ship ? { x: ship.x, y: ship.y } : { x: m.x + Math.round(m.kind === "flag" ? -9 : m.w / 2 + 5), y: m.y + 1 });
     if (inland) me.at = ""; // he comes out of the corner with the backpack as soon as there is somewhere to go
@@ -648,14 +660,53 @@
       }
     }
 
-    /* ---------------------------------------------------------------- night */
+    /* ---------------------------------------------------------------- night
+     * First the ground gets dark, then the lamps shine on it, and only then comes whatever stands there, so that no light
+     * ever lies over a building. What stands there is drawn from a dark copy of its sheet, and the light that falls on it
+     * ("lit:paris" is the light on "paris", see tools/night.py) goes on top. */
+    const EARTH = [66, 82, 158], THINGS = [150, 163, 222]; // what the night leaves of red, green and blue: on the ground, and on everything that stands there
+    const EVERYWHERE = 1e5;
     let dark = opts.night ? 1 : 0, darkGoal = dark;
-    let glow, glowSmall;
-    function makeGlow(r, stops) {
-      const c = makeCanvas(r * 2, r * 2), x = c.getContext("2d");
-      for (let y = 0; y < r * 2; y++)
-        for (let q = 0; q < r * 2; q++) {
-          const f = 1 - Math.hypot(q + 0.5 - r, y + 0.5 - r) / r;
+    let reach = dark ? EVERYWHERE : 0, spark = null; // the lamps go on one after the other: how far away from the first one they are burning
+    let gloom = 0, lamp = 0; // for whatever is being drawn right now: how dark it is there (never on signs and pointers), and how bright its lamp
+    const nights = new Map(), shades = new Map(), lights = new Map(); // made once, when somebody needs them
+    function byNight(img) {
+      if (!nights.has(img)) {
+        const c = makeCanvas(img.width, img.height), x = c.getContext("2d");
+        x.drawImage(img, 0, 0);
+        x.globalCompositeOperation = "multiply";
+        x.fillStyle = `rgb(${THINGS})`;
+        x.fillRect(0, 0, c.width, c.height);
+        x.globalCompositeOperation = "destination-in";
+        x.drawImage(img, 0, 0);
+        nights.set(img, c);
+      }
+      return nights.get(img);
+    }
+    /* the same for a single colour */
+    function darker(c) {
+      if (c[0] !== "#") return c;
+      const k = Math.round(gloom * 8), id = c + k;
+      if (!shades.has(id)) shades.set(id, `rgb(${THINGS.map((v, i) => Math.round(parseInt(c.slice(1 + i * 2, 3 + i * 2), 16) * mix(1, v / 255, k / 8)))})`);
+      return shades.get(id);
+    }
+    function lightOn(n) {
+      if (!lights.has(n)) lights.set(n, ["lit:" + n, "lit:" + n.split(":").pop()].find((q) => S[q]));
+      return lights.get(n);
+    }
+    for (const n of Object.keys(S)) if (/^(flag:|me:|traveller|lantern)/.test(n)) S["lit:" + n] = S[n]; // they stand right next to their lamp
+    const evening = () => clamp(dark * 1.4 - 0.4, 0, 1);
+    /* how bright the lamp at a place is: it flickers before it burns */
+    function lampAt(x, y) {
+      const s = reach >= EVERYWHERE ? 1 : spark ? (reach - Math.hypot(x - spark.x, y - spark.y)) / 30 : 0;
+      return evening() * (s <= 0 ? 0 : s < 0.3 ? 0.8 : s < 0.65 ? 0.15 : Math.min(1, s));
+    }
+    /* a round patch of light, or a flat one: as if it fell on the ground */
+    function makeGlow(rx, ry, stops) {
+      const c = makeCanvas(rx * 2, ry * 2), x = c.getContext("2d");
+      for (let y = 0; y < ry * 2; y++)
+        for (let q = 0; q < rx * 2; q++) {
+          const f = 1 - Math.hypot((q + 0.5 - rx) / rx, (y + 0.5 - ry) / ry);
           if (f <= 0) continue;
           const v = f * stops.length + (BAYER[(y & 3) * 4 + (q & 3)] + 0.5) / 16 - 0.5;
           const k = clamp(Math.floor(v), -1, stops.length - 1);
@@ -666,76 +717,87 @@
         }
       return c;
     }
+    const flash = makeGlow(22, 22, ["rgba(255,170,80,.10)", "rgba(255,180,90,.20)", "rgba(255,196,110,.32)", "rgba(255,220,150,.42)"]), pools = new Map();
+    function pool(x, y, wide, k) {
+      if (k <= 0) return;
+      if (!pools.has(wide)) pools.set(wide, makeGlow(wide, Math.min(9, Math.ceil(wide / 2)), ["rgba(120,72,20,.42)", "rgba(170,106,36,.55)", "rgba(210,140,56,.66)"]));
+      const c = pools.get(wide);
+      ctx.globalAlpha = k;
+      ctx.drawImage(c, Math.round(x) - c.width / 2, Math.round(y) - c.height / 2);
+    }
     function prepareNight() {
-      glow = makeGlow(22, ["rgba(255,170,80,.10)", "rgba(255,180,90,.20)", "rgba(255,196,110,.32)", "rgba(255,220,150,.42)"]);
-      glowSmall = makeGlow(5, ["rgba(255,170,80,.16)", "rgba(255,200,110,.34)", "rgba(255,226,150,.7)"]);
-      const x = lights.getContext("2d"), r = seeded(77), per = new Map();
-      const taken = [];
-      for (let i = 0; i < 60000; i++) {
+      spark = byId.get(M.feast);
+      const x = towns.getContext("2d"), r = seeded(91), taken = [], [most, apart] = M.towns;
+      const crowd = [...markers.filter((m) => m !== ship), ...scenery.map((q) => ({ x: q.x, y: q.y, w: S[q.f[0]][2], h: S[q.f[0]][3] }))];
+      for (let i = 0; i < 90000 && taken.length < most; i++) {
         const q = Math.floor(r() * W.w), y = Math.floor(r() * W.h), n = W.names[ids.data[y * W.w + q]];
-        if (!n || !awake.has(n)) continue;
-        const c = per.get(n) || 0;
-        per.set(n, c + 1);
-        if (c % M.lamps[0] || taken.some((t) => Math.hypot(t[0] - q, t[1] - y) < M.lamps[1])) continue; // towns keep some distance, big countries get more
+        if (!n || !awake.has(n) || taken.some((t) => Math.hypot(t[0] - q, t[1] - y) < apart)) continue;
+        if (crowd.some((m) => Math.abs(q - m.x) < m.w / 2 + 3 && y < m.y + 3 && y > m.y - m.h - 3)) continue; // no lights where they would only be in the way
         taken.push([q, y]);
         const size = r();
-        if (size < 0.34) x.drawImage(glowSmall, q - 5, y - 5);
-        x.fillStyle = size < 0.34 ? "#fff2c8" : size < 0.75 ? "#e8b45c" : "#a87a40";
-        x.fillRect(q, y, size < 0.14 ? 2 : 1, 1);
+        x.fillStyle = "#7a5a48";
+        if (size < 0.45) x.fillRect(q - 1, y, 3, 1), x.fillRect(q, y - 1, 1, 3);
+        x.fillStyle = size < 0.45 ? "#ffe9ae" : size < 0.8 ? "#f0b65e" : "#b98748";
+        x.fillRect(q, y, 1, 1);
       }
-      markers.forEach((m) => m !== ship && m.kind !== "flag" && x.drawImage(glow, m.x - 22, m.y - Math.round(m.h / 2) - 22));
     }
-    const bright = makeCanvas(1, 1);
-    let standing = []; // what stands on the ground in this frame, from back to front: depth, how to draw it, which drawing and where, how much of it is hidden
+    /* the sky lies in the sea, and over the land that is still asleep. It is far away: it moves only half as fast as the map */
+    const heavens = ((r) => Array.from({ length: 120 }, () => ({ x: r() * TILE, y: r() * TILE, v: 0.6 + r(), p: r() * 6.283, k: r() })))(seeded(4242));
+    function drawStars(ix, iy, w, h, t) {
+      const ice = M.ice && season === "winter", cx = vw / 2 / cam.z - cam.x / 2, cy = vh / 2 / cam.z - cam.y / 2;
+      for (const f of heavens) {
+        const shine = Math.sin(t * 0.0017 * f.v + f.p), big = f.k > 0.9;
+        for (let x = Math.round(wrap(f.x + cx, TILE)); x < w; x += TILE)
+          for (let y = Math.round(wrap(f.y + cy, TILE)); y < h; y += TILE) {
+            const a = x + ix, b = y + iy, n = a < 0 || b < 0 || a >= W.w || b >= W.h ? 0 : ids.data[b * W.w + a];
+            if (n ? awake.has(W.names[n]) : ice) continue;
+            if (big && shine > 0.2) (dots(x - 1, y, 3, 1, shine > 0.8 ? "#a9bdf5" : "#5f78c8"), dots(x, y - 1, 1, 3, shine > 0.8 ? "#a9bdf5" : "#5f78c8"));
+            dots(x, y, 1, 1, big || shine > 0.6 ? "#ffffff" : shine > -0.5 ? "#a9bdf5" : "#5f78c8");
+          }
+      }
+    }
     function drawNight(ix, iy, w, h, t, solid) {
-      const d = dark;
-      const dusk = Math.sin(Math.PI * d);
+      const dusk = Math.sin(Math.PI * dark), k = evening(), [r, g, b] = EARTH.map((v) => mix(255, v, dark));
       ctx.globalCompositeOperation = "multiply";
-      ctx.fillStyle = `rgb(${Math.round(mix(255, 84, d) + dusk * 40)},${Math.round(mix(255, 98, d) + dusk * 4)},${Math.round(mix(255, 188, d) - dusk * 24)})`;
+      ctx.fillStyle = `rgb(${[r + dusk * 40, g + dusk * 4, b - dusk * 24].map(Math.round)})`;
       ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "source-over";
+      if (!k) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h); // light adds up, and outside of the view nobody wipes it away
+      ctx.clip();
+      ctx.save();
+      ctx.globalAlpha = k;
+      drawStars(ix, iy, w, h, reduced ? 0 : t);
+      if (reach < EVERYWHERE) {
+        ctx.beginPath();
+        ctx.arc(spark ? spark.x - ix : 0, spark ? spark.y - iy : 0, reach, 0, 6.284);
+        ctx.clip();
+      }
+      ctx.drawImage(towns, ix, iy, w, h, 0, 0, w, h);
+      ctx.restore();
       ctx.globalCompositeOperation = "lighter";
-      const lamps = (ctx.globalAlpha = clamp(d * 1.4 - 0.4, 0, 1));
-      ctx.drawImage(lights, ix, iy, w, h, 0, 0, w, h);
       if (M.aurora && iy < 150 && !reduced && season !== "summer") {
         // northern lights; in summer the nights up there are too bright for them
+        ctx.globalAlpha = k;
         for (let x = -(ix % 3); x < w; x += 3) {
           const q = x + ix, s = Math.sin(q * 0.045 + t * 0.00032) + Math.sin(q * 0.021 - t * 0.0002);
           const y = Math.round(70 + s * 15 - iy), k = 0.55 + 0.45 * Math.sin(q * 0.09 + t * 0.0011), l = Math.round(18 + 14 * k);
-          ctx.fillStyle = `rgba(60,220,150,${(0.24 * k).toFixed(3)})`;
-          ctx.fillRect(x, y, 3, 5);
-          ctx.fillStyle = `rgba(60,200,170,${(0.15 * k).toFixed(3)})`;
-          ctx.fillRect(x, y - Math.round(l * 0.5), 3, Math.round(l * 0.5));
-          ctx.fillStyle = `rgba(140,90,220,${(0.12 * k).toFixed(3)})`;
-          ctx.fillRect(x, y - l, 3, Math.round(l * 0.5));
+          dots(x, y, 3, 5, `rgba(60,220,150,${(0.24 * k).toFixed(3)})`);
+          dots(x, y - Math.round(l * 0.5), 3, Math.round(l * 0.5), `rgba(60,200,170,${(0.15 * k).toFixed(3)})`);
+          dots(x, y - l, 3, Math.round(l * 0.5), `rgba(140,90,220,${(0.12 * k).toFixed(3)})`);
         }
       }
-      if (ship && ship.up) ctx.drawImage(glow, Math.round(ship.x) - ix - 22, Math.round(ship.y) - 7 - iy - 22);
-      if (me.trip || me.at) ctx.drawImage(glowSmall, Math.round(me.x) - ix - 5, Math.round(me.y) - iy - 13);
+      for (const m of markers) if (m.up && m.kind !== "flag") pool(m.x - ix, m.y - iy, Math.round(m.w * 0.78), solid * m.pop * lampAt(m.x, m.y));
       for (const q of scenery) {
         const s = q.glow && here(q), p = s && pose(q, s, t); // the light goes where they go
-        if (p) ctx.drawImage(glow, Math.round(p.x) - ix - 22, Math.round(p.y) - 8 - iy - 22);
+        if (p) pool(p.x - ix, p.y - iy, 17, solid * lampAt(p.x, p.y));
       }
-      // lamps, windows and lanterns are as bright as by day, unless somebody stands in front of them
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha *= solid;
-      if (bright.width !== view.width || bright.height !== view.height) (bright.width = view.width), (bright.height = view.height);
-      const b = bright.getContext("2d");
-      let any = false;
-      b.clearRect(0, 0, w, h);
-      for (const [, , p, cut] of standing) {
-        const n = p && ["lit:" + p.n, "lit:" + p.n.split(":").pop()].find((n) => S[n]);
-        if (!p || (!n && !any)) continue;
-        const x = Math.round(p.x - ix - p.w / 2), y = Math.round(p.y - iy - p.h + 1);
-        b.globalCompositeOperation = "destination-out";
-        if (any) put(b, p.n, x, y, cut);
-        b.globalCompositeOperation = "source-over";
-        if (n) (put(b, n, x, y, cut), (any = true));
-      }
-      if (any) ctx.drawImage(bright, 0, 0, w, h, 0, 0, w, h);
-      ctx.globalAlpha = lamps;
-      ctx.globalCompositeOperation = "lighter";
+      if (onFoot()) pool(me.x + 3 - ix, me.y - iy, 15, solid * k);
+      ctx.globalAlpha = k;
       if (season === "summer" && !turn && !reduced)
-        for (const f of flakes.slice(0, 90)) {
+        for (const f of flakes.slice(0, 45)) {
           // fireflies: they stay over the land that is awake
           const on = Math.sin(t * 0.0016 * f.v + f.p * 7);
           if (on < 0.25) continue;
@@ -745,19 +807,27 @@
               if (n && awake.has(W.names[n])) dots(x, y, 1, 1, on > 0.7 ? "#f4ff9a" : "#8fae3c");
             }
         }
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
+      ctx.restore();
     }
 
     /* ---------------------------------------------------------------- drawing */
-    /* cut: how many columns on the left are hidden */
-    function put(c, n, x, y, cut = 0) {
+    /* cut: how many columns on the left are hidden; h: how many rows there are to see */
+    function spr(n, x, y, cut = 0, h = 0) {
       const s = S[n];
-      if (s && cut < s[2]) c.drawImage(s[4] ? sheet : atlas, s[0] + cut, s[1], s[2] - cut, s[3], Math.round(x) + cut, Math.round(y), s[2] - cut, s[3]);
+      if (!s || cut >= s[2]) return;
+      const from = sheets[s[4] || 0], a = ctx.globalAlpha;
+      const lay = (from, q, k) => {
+        ctx.globalAlpha = a * k;
+        ctx.drawImage(from, q[0] + cut, q[1], q[2] - cut, h || q[3], Math.round(x) + cut, Math.round(y), q[2] - cut, h || q[3]);
+      };
+      if (gloom < 1) lay(from, s, 1);
+      if (gloom > 0) lay(byNight(from), s, gloom);
+      const l = gloom > 0 && lamp > 0 && S[lightOn(n)];
+      if (l) lay(sheets[l[4] || 0], l, lamp);
+      ctx.globalAlpha = a;
     }
-    const spr = (n, x, y, cut) => put(ctx, n, x, y, cut);
     function dots(x, y, w, h, c) {
-      ctx.fillStyle = c;
+      ctx.fillStyle = gloom > 0 ? darker(c) : c;
       ctx.fillRect(Math.round(x), Math.round(y), w, h);
     }
     let selected = null, hovered = null, unread = null, clock = 0;
@@ -776,8 +846,8 @@
         dots(l + 2, y - 1, m.w - 4, 1, "#bff0e4");
         spr(m.face > 0 ? "liner" : "liner-left", l, y - m.h + bob);
       } else if (m.kind === "flag") {
-        const s = S[m.sprite], wave = Math.floor(t / 420 + m.x) % 2 && !reduced ? ":1" : ":0", h = Math.max(2, Math.round(m.h * easeOut(p))), q = S[m.flag + wave];
-        ctx.drawImage(atlas, q[0], q[1], q[2], h, x - 3, y - h + 1, s[2], h);
+        const wave = Math.floor(t / 420 + m.x) % 2 && !reduced ? ":1" : ":0", h = Math.max(2, Math.round(m.h * easeOut(p)));
+        spr(m.flag + wave, x - 3, y - h + 1, 0, h);
       } else {
         const n = m.kind === "home" ? "home" + (Math.floor(t / 600) % 2) : m.sprite;
         spr(look(n, seasonAt(m.x, m.y)), x - m.w / 2, y - m.h + 1 + bounce);
@@ -837,6 +907,15 @@
       n = look(n, s);
       return { n, x: q.x + go[0], y: q.y + go[1] + bob - hop, w: S[n][2], h: S[n][3] };
     }
+    /* he stands or walks there himself: he is not in the plane, not on the ship, and the first light has come */
+    const onFoot = () => (me.trip ? !me.trip.fly : me.at && !(ship && me.at === ship.id) && !(opening && opening.t < 200));
+    function drawMe(ix, iy, t) {
+      const f = body(me.trip ? 1 + (Math.floor(t / 130) % 2) : 0), x = me.x - ix, y = me.y - iy - (me.trip || reduced ? 0 : Math.floor(t / 520) % 2);
+      if (!me.trip) dots(x - 4, me.y - iy, 8, 1, "rgba(18,28,62,.3)");
+      lamp = evening();
+      spr(f, x - 6, y - tall(f));
+      if (dark > 0.5) spr("lantern", x + 4, y - 8);
+    }
     function drawScenery(q, p, ix, iy, t) {
       if (q.go === "fly") {
         // the string down to whoever holds it, and the tail
@@ -846,13 +925,26 @@
       if (q.go === "leap") dots(q.x - 8 - ix, q.y + 3 - iy, 16, 1, "#bff0e4");
       spr(p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1, hiddenOf(q, p));
     }
+    function drawStar(ix, iy, t) {
+      if (!star.on) return;
+      const x = star.x - ix, y = star.y - iy;
+      if (!star.v) {
+        const k = star.life < 300 ? 0 : 1 + (Math.floor(t / 140) % 2); // somebody has caught it: it stays and glitters
+        dots(x - 2 - k, y, 5 + 2 * k, 1, "#ffd98a");
+        dots(x, y - 2 - k, 1, 5 + 2 * k, "#ffd98a");
+        dots(x - 1, y - 1, 3, 3, "#fff6d8");
+        return;
+      }
+      const way = Math.sign(star.v), tail = Math.round(Math.min(26, (STAR - star.life) * 0.1, star.life * 0.1));
+      for (let i = tail; i >= 0; i--) dots(x - way * i, y - i * 0.5, i < 4 ? 2 : 1, i < 4 ? 2 : 1, i < 4 ? "#ffffff" : i < 9 ? "#fff0b3" : i < 15 ? "#cfe0ff" : i < 21 ? "#8fa6ea" : "#5f78c8");
+    }
     const hiddenOf = (q, p) => (q.hide == null ? 0 : Math.max(0, q.hide - Math.round(p.x - p.w / 2)));
     /* a cloud with a shower under it, or with snow */
     function drawShower(x, y, s, t) {
       for (let i = 0; i < 13; i++)
         if (s === "winter") dots(x + ((i * 7 + Math.sin(t * 0.001 + i) * 2) % 24), y + 11 + ((t * 0.008 + i * 5) % 19), 1, 1, i % 3 ? "#ffffff" : "#7f9cc8");
         else dots(x + ((i * 7) % 24), y + 11 + ((t * 0.03 + i * 5) % 19), 1, 2, i % 3 ? "#9fd3ee" : "#e6f6ff");
-      ctx.drawImage(rainCloud, x - 3, y - 2);
+      spr("raincloud", x - 3, y - 2);
     }
     /* snow, petals, leaves: they belong to the place, not to the screen */
     function drawSky(s, ix, iy, w, h, t) {
@@ -914,7 +1006,7 @@
         if (b.c === "flash") {
           ctx.globalCompositeOperation = "lighter";
           ctx.globalAlpha = left;
-          ctx.drawImage(glow, b.x - ix - 22, b.y - iy - 22);
+          ctx.drawImage(flash, b.x - ix - 22, b.y - iy - 22);
           ctx.globalAlpha = 1;
           ctx.globalCompositeOperation = "source-over";
         } else if (b.c === "heart") spr("heart", b.x - ix - 3, b.y - iy - 3);
@@ -1061,39 +1153,34 @@
         ctx.globalAlpha = 1;
       }
 
+      // the night falls on the ground, before anything stands on it
+      if (dark > 0) drawNight(ix, iy, w, h, t, solid);
+      gloom = dark;
+
       // everything that stands on the ground, from back to front
-      const list = (standing = []);
-      for (const m of markers)
-        if (m.up && seen(m.x, m.y, 60)) {
-          const s = seasonAt(m.x, m.y), p = m.pop === 1 && (m.kind === "home" || m.kind === "landmark") && { n: look(m.kind === "home" ? "home" + (Math.floor(t / 600) % 2) : m.sprite, s), x: m.x, y: m.y, w: m.w, h: m.h };
-          list.push([m.y + (m === ship ? -2 : 0), () => drawMarker(m, ix, iy, t), p]);
-        }
+      const list = [], stand = (x, y, draw) => list.push([y, x, draw]);
+      for (const m of markers) if (m.up && seen(m.x, m.y, 60)) stand(m.x, m.y + (m === ship ? -2 : 0), () => drawMarker(m, ix, iy, t));
       for (const q of scenery) {
         const s = seen(q.x, q.y, 60) && here(q), p = s && pose(q, s, t);
-        if (p) list.push([q.y + (q.front || 0), () => drawScenery(q, p, ix, iy, t), p, hiddenOf(q, p)]);
+        if (p) stand(p.x, q.y + (q.front || 0), () => drawScenery(q, p, ix, iy, t));
       }
       if (lit >= STEPS) {
         for (const s of sails)
           if (seen(s.x, s.y, 20) && !(M.ice && season === "winter")) {
             const time = reduced ? 0 : t, x = s.x + Math.sin(time * 0.00012 + s.p) * 9, q = S[s.n];
-            list.push([s.y, () => (dots(x - ix - 5, s.y - iy, 10, 1, "#bff0e4"), spr(s.n, x - ix - q[2] / 2, s.y - iy - q[3] + 1 + (Math.sin(time * 0.002 + s.p) > 0.4 ? 1 : 0)))]);
+            stand(x, s.y, () => (dots(x - ix - 5, s.y - iy, 10, 1, "#bff0e4"), spr(s.n, x - ix - q[2] / 2, s.y - iy - q[3] + 1 + (Math.sin(time * 0.002 + s.p) > 0.4 ? 1 : 0))));
           }
         for (const c of cars) {
           const p = c.now();
-          if (seen(p.x, p.y, 20)) list.push([p.y - 1, () => (c.line.wake && dots(p.x - ix - p.w / 2 + 2, p.y - iy, p.w - 4, 1, "#bff0e4"), spr(p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1)), p]);
+          if (seen(p.x, p.y, 20)) stand(p.x, p.y - 1, () => (c.line.wake && dots(p.x - ix - p.w / 2 + 2, p.y - iy, p.w - 4, 1, "#bff0e4"), spr(p.n, p.x - ix - p.w / 2, p.y - iy - p.h + 1)));
         }
       }
-      if (!me.trip && me.at && !(ship && me.at === ship.id) && !(opening && opening.t < 200)) {
-        const idle = reduced ? 0 : Math.floor(t / 520) % 2;
-        list.push([me.y + 0.5, () => (dots(me.x - ix - 4, me.y - iy, 8, 1, "rgba(18,28,62,.3)"), spr(body(0), me.x - ix - 6, me.y - iy - tall(body(0)) - idle)), asMe(body(0), idle)]);
-      } else if (me.trip && !me.trip.fly) {
-        const f = body(1 + (Math.floor(t / 130) % 2));
-        list.push([me.y + 0.5, () => spr(f, me.x - ix - 6, me.y - iy - tall(f)), asMe(f, 0)]);
-      }
+      if (onFoot()) stand(me.x, me.y + 0.5, () => drawMe(ix, iy, t));
       list.sort((a, b) => a[0] - b[0]);
       ctx.globalAlpha = solid;
-      if (solid) for (const l of list) l[1]();
+      if (solid) for (const [y, x, draw] of list) (lamp = lampAt(x, y)), draw();
       ctx.globalAlpha = 1;
+      lamp = 0;
 
       // smoke, whale, monster, balloons, rain, birds
       if (lit >= STEPS && !reduced && solid === 1) {
@@ -1114,7 +1201,7 @@
             ctx.globalAlpha = 1;
           }
           if (wet < 0.6) drawShower(x, y, s, t);
-          else ctx.drawImage(rainCloud, x - 3, y - 2);
+          else spr("raincloud", x - 3, y - 2);
         }
         for (const q of scenery) if (q.go === "tuck" && q.hit != null && clock - q.hit < RAIN - 700) for (const d of [-14, 12]) drawShower(Math.round(q.x - ix + d + (clock - q.hit) * 0.002), Math.round(q.y - iy - 52 + d / 4), seasonAt(q.x, q.y), t);
         if (birds.v) for (let i = 0; i < 5; i++) {
@@ -1135,7 +1222,6 @@
         drawSky(season, ix, iy, w, h, t);
         if (turn) drawSky(turn.to, ix, iy, w, h, t);
       }
-      drawBits(false, ix, iy);
       for (let i = puffs.length - 1; i >= 0; i--) {
         const p = puffs[i];
         p.t += frameMs;
@@ -1150,10 +1236,12 @@
       }
       ctx.globalAlpha = 1;
 
-      if (dark > 0.01) drawNight(ix, iy, w, h, t, solid);
+      // from here on nothing gets dark any more: sparks and fireworks, the shooting star, signs and pointers
+      gloom = 0;
+      drawBits(false, ix, iy);
       if (dark > 0.5) drawBats(ix, iy, t);
-      drawBits(true, ix, iy); // fireworks shine in the dark
-      if (star.on) for (let i = 0; i < 12; i++) dots(star.x - i * 1.6 - ix, star.y - i * 0.8 - iy, 1, 1, i < 3 ? "#ffffff" : i < 7 ? "#cfe0ff" : "#7f97d8");
+      drawBits(true, ix, iy);
+      drawStar(ix, iy, t);
       if (solid === 1) for (const m of markers) if (m.up && seen(m.x, m.y, 50)) drawBadge(m, ix, iy, t);
 
       if (me.trip && me.trip.fly) {
@@ -1182,13 +1270,16 @@
     }
 
     /* ---------------------------------------------------------------- the loop */
-    let last = 0, paused = false, cloudFade = 0, cloudShade = {}, rainCloud, running = false;
+    let last = 0, paused = false, cloudFade = 0, cloudShade = {}, running = false;
     function step(dt) {
       if (opening) runOpening(dt);
       if (turn) runTurn(dt);
       moveShip(dt);
       moveCamera(dt);
       if (dark !== darkGoal) dark = reduced ? darkGoal : darkGoal > dark ? Math.min(darkGoal, dark + dt / 1100) : Math.max(darkGoal, dark - dt / 1100);
+      if (opening) reach = 40 + (lit / (STEPS - 20)) * far_; // the first time they follow the light that wakes the countries
+      else if (darkGoal && dark > 0.4) reach = reduced || reach > 2000 ? EVERYWHERE : reach + dt * 0.2;
+      else if (!dark) reach = 0;
       if (!opening && cloudFade < 1) cloudFade = Math.min(1, cloudFade + dt / 1400);
       if (!reduced) {
         for (const c of clouds) {
@@ -1214,10 +1305,13 @@
           }
           if (T.days.hearts && season === "winter" && rnd() < dt / 330 && byId.has("paris")) burst("hearts", byId.get("paris").x, byId.get("paris").y - 24, 1);
           if (star.on) {
-            star.x += dt * 0.16;
-            star.y += dt * 0.08;
-            if ((star.life -= dt) < 0) Object.assign(star, { on: false, t: (T.days.stars ? 700 : 3800) + rnd() * 5000 });
-          } else if (season === "summer" && dark > 0.7 && (star.t -= dt) < 0) Object.assign(star, { on: true, life: 620, x: left + rnd() * aw * 0.8, y: top + (0.12 + rnd() * 0.3) * ah });
+            star.x += dt * star.v;
+            star.y += dt * Math.abs(star.v) * 0.5;
+            if ((star.life -= dt) < 0) Object.assign(star, { on: false, t: (T.days.stars ? 500 : 3500) + rnd() * 5500 });
+          } else if (darkGoal && dark > 0.7 && (star.t -= dt) < 0) {
+            const way = rnd() < 0.5 ? -1 : 1;
+            Object.assign(star, { on: true, life: STAR, v: way * clamp(aw / 1500, 0.1, 0.22), x: left + (0.5 - way * (0.2 + rnd() * 0.2)) * aw, y: top + (0.16 + rnd() * 0.34) * ah });
+          }
         }
         runGuests(dt);
         const gust = 1 + (season === "autumn" ? 3.2 : 1.2) * Math.pow(Math.max(0, Math.sin(clock * 0.00042)), 10) + (flurry > 0 ? 2.4 : 0);
@@ -1307,6 +1401,7 @@
       }
       if (q.drop && !q.empty) lose(q, p);
       if (q === parcel) parcel = null;
+      if (q === star) Object.assign(star, { v: 0, life: 2600, wishes: star.wishes + 1 });
       if (onFind) onFind(q);
     }
     function tap(px, py) {
@@ -1316,7 +1411,7 @@
       }
       // guests fly above everything; the others wait until no landmark is meant
       const p = toArt(px, py), x = Math.floor(p.x), y = Math.floor(p.y), all = [...cars, ...wild, ...scenery];
-      const m = markerAt(px, py), q = surpriseAt(px, py, 14, [parcel, guest]) || (!inside(m, p) && surpriseAt(px, py, 0, all)) || (!m && surpriseAt(px, py, 20, all));
+      const m = markerAt(px, py), q = surpriseAt(px, py, 34, [star.v && star]) || surpriseAt(px, py, 14, [parcel, guest]) || (!inside(m, p) && surpriseAt(px, py, 0, all)) || (!m && surpriseAt(px, py, 20, all));
       if (q) react(q);
       if (q && !q.pass) return;
       for (const c of clouds)
@@ -1391,7 +1486,7 @@
       const p = local(e);
       if (!fingers.has(e.pointerId)) {
         if (e.pointerType === "mouse" && !opening) {
-          const over = surpriseAt(p.x, p.y, 0, [parcel, guest]) || (!inside(markerAt(p.x, p.y), toArt(p.x, p.y)) && surpriseAt(p.x, p.y, 0, [...cars, ...wild, ...scenery])), m = over ? null : markerAt(p.x, p.y);
+          const over = surpriseAt(p.x, p.y, 0, [star.v && star, parcel, guest]) || (!inside(markerAt(p.x, p.y), toArt(p.x, p.y)) && surpriseAt(p.x, p.y, 0, [...cars, ...wild, ...scenery])), m = over ? null : markerAt(p.x, p.y);
           if (m !== hovered) {
             hovered = m;
             dirty = true;
@@ -1493,27 +1588,25 @@
       canvas: view,
       markers: () => markers.map((m) => ({ id: m.id, kind: m.kind, door: m.door })),
       ready: Promise.all([loadImage("img/sprites.png"), ground(season), M.shade && loadImage(M.shade), loadImage(W.ids), M.sheet && loadImage(M.sheet)]).then(([a, d, s, i, more]) => {
-        atlas = a;
+        sheets = [a, more];
         day = d;
         shade = s;
-        sheet = more;
         ids = { image: i };
         scenery.forEach((q) => ([q.x, q.y] = project(q.at).map(Math.round)));
         prepareLight();
         prepareNight();
         for (const n of ["cloud0", "cloud1", "cloud2"]) {
           const q = S[n], c = makeCanvas(q[2], q[3]), x = c.getContext("2d");
-          x.drawImage(atlas, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]);
+          x.drawImage(a, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]);
           x.globalCompositeOperation = "source-in";
           x.fillStyle = "#121c3e";
           x.fillRect(0, 0, q[2], q[3]);
           cloudShade[n] = c;
         }
         {
-          const q = S.cloud1;
-          rainCloud = makeCanvas(q[2], q[3]);
-          const x = rainCloud.getContext("2d");
-          x.drawImage(atlas, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]);
+          const q = S.cloud1, c = (sheets[2] = makeCanvas(q[2], q[3])), x = c.getContext("2d");
+          S.raincloud = [0, 0, q[2], q[3], 2];
+          x.drawImage(a, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]);
           x.globalCompositeOperation = "source-atop";
           x.fillStyle = "rgba(72,86,118,.62)";
           x.fillRect(0, 0, q[2], q[3]);
@@ -1634,7 +1727,7 @@
         else scenery.forEach((o) => (o.found = false)); // hide them all again
         dirty = true;
       },
-      surprises: () => [guest, parcel, ...wild, ...scenery].filter((q) => q && q.burst && place(q)),
+      surprises: () => [star, guest, parcel, ...wild, ...scenery].filter((q) => q && q.burst && place(q)),
       poke: react,
       cars: () => cars,
       celebrate(kind) {
@@ -1669,9 +1762,9 @@
       },
       sprite(name, scale) {
         const s = S[look(name, turn ? turn.to : season)];
-        if (!s || !atlas) return null;
+        if (!s || !sheets.length) return null;
         const c = makeCanvas(s[2], s[3]);
-        c.getContext("2d").drawImage(s[4] ? sheet : atlas, s[0], s[1], s[2], s[3], 0, 0, s[2], s[3]);
+        c.getContext("2d").drawImage(sheets[s[4] || 0], s[0], s[1], s[2], s[3], 0, 0, s[2], s[3]);
         c.style.width = s[2] * scale + "px";
         c.style.height = s[3] * scale + "px";
         c.className = "px";
