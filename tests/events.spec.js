@@ -35,7 +35,7 @@ test("every event has its words", () => {
 for (const [i, e] of E.list.entries())
   test(`it happens: ${e.id}`, async ({ visit }) => {
     test.setTimeout(60000);
-    const site = await visit({ size: i % 3 ? PHONE : DESK, lang: i % 2 ? "hu-HU" : "en-GB", at: "?event=" + e.id }), on = () => site.page.evaluate(() => !!theMap.happening());
+    const site = await visit({ size: i % 3 ? PHONE : DESK, lang: i % 2 ? "hu-HU" : "en-GB", at: "?event=" + e.id, day: i % 2 ? "2026-12-31" : "2026-12-30" }), on = () => site.page.evaluate(() => !!theMap.happening());
     for (let k = 0; k < 14 && !(await on()); k++) await site.run(500);
     expect(await on()).toBe(true);
     expect(await site.page.evaluate(() => theMap.land)).toBe(e.land || "");
@@ -83,4 +83,26 @@ test("the secret page opens after five seconds on the passport, and starts whate
     expect(await site.page.evaluate(() => document.documentElement.dataset.event)).toBe(id);
   }
   await expect(secret).toHaveCount(0);
+});
+
+test("day and night, while something happens", async ({ visit }) => {
+  const night = (site) => site.page.evaluate(() => document.getElementById("night").getAttribute("aria-pressed") === "true"), going = (site) => site.page.evaluate(() => !!theMap.happening());
+  const wait = async (site) => { for (let k = 0; k < 20 && !(await going(site)); k++) await site.run(500); await site.run(2500); };
+  const press = (site) => site.click("#night", 1500);
+  let site = await visit({ at: "?event=starstorm" }); // it brings the night along, and takes it away again
+  await wait(site);
+  expect(await night(site)).toBe(true);
+  await press(site);
+  expect([await going(site), await night(site)]).toEqual([false, false]);
+  site = await visit({ at: "?event=eclipse", day: "2026-12-31" }); // no eclipse at night
+  await wait(site);
+  expect(await night(site)).toBe(false);
+  await site.page.evaluate(() => theMap.drop());
+  expect(await night(site)).toBe(true);
+  site = await visit({ at: "?event=neon", day: "2026-12-31" }); // two looks
+  await wait(site);
+  const colour = () => site.page.evaluate(() => [...theMap.happening().skin.ground.getContext("2d").getImageData(5, 300, 1, 1).data].slice(0, 3).reduce((a, b) => a + b));
+  expect([await night(site), (await colour()) < 200]).toEqual([true, true]);
+  await press(site);
+  expect([await going(site), await night(site), (await colour()) > 500]).toEqual([true, false, true]);
 });

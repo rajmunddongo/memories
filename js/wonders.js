@@ -274,7 +274,7 @@
     const skin = dress(w, { x: sun[0], y: sun[1] }, ground), spot = (n, lon, lat) => ((p) => ({ n, x: Math.round(p[0]), y: Math.round(p[1]) }))(w.project([lon, lat]));
     const gate = spot("torii", 19.6, 55.5), hill = spot("fuji", 27.3, 48.6), tower = spot("pagoda", 29.2, 52.4), fixed = [gate, hill, tower], cranes = [];
     const trees = spread(w, 13, 32, 26, 40, (k) => k > 0, fixed).map((p) => ({ ...p, n: "sakura" })), poles = spread(w, 5, 40, 40, 70, (k) => k > 0, [...fixed, ...trees]).map((p, i) => ({ ...p, i }));
-    const lamps = [-1, 1].map((d) => ({ n: "paperlamp", x: home.x + d * (home.w / 2 + 5), y: home.y - 9 })), petals = Array.from({ length: 60 }, () => ({ x: rnd(), y: rnd(), v: 0.6 + rnd() * 0.8, p: rnd() * 6.283 }));
+    const lamps = [-1, 1].map((d) => ({ n: "paperlamp", glow: 1, x: home.x + d * (home.w / 2 + 5), y: home.y - 9 })), petals = Array.from({ length: 60 }, () => ({ x: rnd(), y: rnd(), v: 0.6 + rnd() * 0.8, p: rnd() * 6.283 }));
     let t = 0, haiku = 0, next = 2500, leaving = false;
     w.look(gate.x, gate.y + 62, 1600, w.wide());
     const tell = (q, a, h, more) => (q.tap = () => (w.burst("petals", q.x, q.y - h * 0.6, 18), w.say(mouth(q, h), a, 3600), more && more()));
@@ -339,47 +339,48 @@
 
   /* Neon night: everything glows, and the light has a beat. */
   H.neon = (w) => {
-    const s = survey(w), home = w.byId.get("home"), GLOW = ["#ff2fd0", "#b45cff", "#4f7bff", "#19e8ff", "#5cffb1"].map(rgb), NIGHT = rgb("#0a0620"), GRID = rgb("#1c1150"), LAND = rgb("#170d38"), DIM = rgb("#0f0928");
-    const hue = (x, y, o, k) => {
-      const v = wrap((x + y * 1.4) / 210, 1) * GLOW.length, i = Math.floor(v), a = GLOW[i], b = GLOW[(i + 1) % GLOW.length];
-      for (let j = 0; j < 3; j++) o[j] = mix(a[j], b[j], v - i) * k;
-    };
-    const lay = (o, c) => o.forEach((v, j) => (o[j] = Math.min(255, v + c[j])));
-    const ground = painted(w, (i, x, y, o) => {
-      const own = s.own[i];
-      if (!own) {
-        const d = Math.round(s.toLand[i] / 3), k = d < 2 ? 0.42 : d < 3 ? 0.24 : d < 5 ? 0.12 : d < 7 ? 0.05 : 0;
-        hue(x, y, o, k);
-        return void lay(o, !(x % 20) || !(y % 20) ? GRID : NIGHT);
-      }
-      const d = Math.round(s.toSea[i] / 3), been = own === 2;
-      hue(x, y, o, s.edge[i] === 2 ? (been ? 1 : 0.32) : s.edge[i] === 1 ? (been ? 0.55 : 0.16) : been ? (d < 3 ? 0.34 : d < 5 ? 0.16 : (x + y) % 6 === 0 ? 0.1 : 0) : 0);
-      lay(o, been ? LAND : DIM);
-    });
-    const skin = dress(w, home, ground, (r, g, b, q, y, o) => {
-      if (dark(r, g, b)) return hue(q * 3, y * 5, o, 1);
-      const l = light(r, g, b);
-      if (l > 0.82) return void put(o, [r, g, b], 0.92);
-      put(o, [20 + r * 0.3, 8 + g * 0.24, 48 + b * 0.38]);
-    });
-    let t = 0;
+    const s = survey(w), home = w.byId.get("home"), GLOW = ["#ff2fd0", "#b45cff", "#4f7bff", "#19e8ff", "#5cffb1"].map(rgb), DAY = ["#e4009d", "#8226e0", "#2c56f0", "#009fc0", "#00a56b"].map(rgb);
+    const NIGHT = ["#0a0620", "#1c1150", "#170d38", "#0f0928"].map(rgb), PALE = ["#eee8ff", "#ddd2fb", "#fff7fd", "#d6cdea"].map(rgb), made = {};
+    /* at night the lines shine, by day they are drawn on bright paper */
+    function look(night) {
+      if (made[night]) return made[night];
+      const [sea, grid, land, dim] = night ? NIGHT : PALE, all = night ? GLOW : DAY, hue = (x, y, o, k, on) => {
+        const v = wrap((x + y * 1.4) / 210, 1) * all.length, i = Math.floor(v), a = all[i], b = all[(i + 1) % all.length];
+        for (let j = 0; j < 3; j++) o[j] = night ? Math.min(255, mix(a[j], b[j], v - i) * k + on[j]) : mix(on[j], mix(a[j], b[j], v - i), k);
+      };
+      const ground = painted(w, (i, x, y, o) => {
+        const own = s.own[i], been = own === 2, d = Math.round((own ? s.toSea[i] : s.toLand[i]) / 3);
+        if (!own) return hue(x, y, o, d < 2 ? 0.42 : d < 3 ? 0.24 : d < 5 ? 0.12 : d < 7 ? 0.05 : 0, !(x % 20) || !(y % 20) ? grid : sea);
+        hue(x, y, o, s.edge[i] === 2 ? (been ? 1 : 0.32) : s.edge[i] === 1 ? (been ? 0.55 : 0.16) : !been ? 0 : d < 3 ? 0.34 : d < 5 ? 0.16 : (x + y) % 6 === 0 ? 0.1 : 0, been ? land : dim);
+      });
+      made[night] = dress(w, home, ground, (r, g, b, q, y, o) => {
+        if (dark(r, g, b)) return hue(q * 3, y * 5, o, 1, [0, 0, 0]);
+        if (!night) return void put(o, [mix(r, 255, 0.4), mix(g, 250, 0.4), mix(b, 255, 0.4)]);
+        if (light(r, g, b) > 0.82) return void put(o, [r, g, b], 0.92);
+        put(o, [20 + r * 0.3, 8 + g * 0.24, 48 + b * 0.38]);
+      });
+      made[night].own = true;
+      return made[night];
+    }
+    let t = 0, skin = look(w.isNight());
     w.look(home.x, home.y - 10, 1600, w.wide());
     return {
-      skin,
-      dark: 0,
+      get skin() {
+        return skin;
+      },
+      turn: (night) => ((r) => ((skin = look(night)), (skin.r = r)))(skin.r),
       ground: () => hem(w, skin, ["#ff2fd0", "#19e8ff", "#ffffff"]),
       over(ctx, vw, vh) {
         // a wave of light runs over the lines, twice in three seconds
-        if (w.reduced()) return;
+        if (w.reduced() || skin.r < 1000 || !w.isNight()) return;
         const [ox, oy] = w.corner(), x = home.x - ox, y = home.y - 10 - oy, r = (t % 1500) * 0.3;
-        if (skin.r < 1000) return;
         ctx.beginPath();
         ctx.arc(x, y, r + 26, 0, 6.284);
         ctx.arc(x, y, r, 0, 6.284, true);
         ctx.clip();
         ctx.globalCompositeOperation = "lighter";
         ctx.globalAlpha = 0.75 * (1 - r / 460);
-        ctx.drawImage(ground, ox, oy, vw, vh, 0, 0, vw, vh);
+        ctx.drawImage(skin.ground, ox, oy, vw, vh, 0, 0, vw, vh);
       },
       step(dt) {
         t += dt;
@@ -392,14 +393,18 @@
 
   /* Four shades of green, and Rajmi walks where you want him to. There are four batteries to find. */
   H.handheld = (w) => {
-    const s = survey(w), me = w.me, home = w.byId.get("home"), G = ["#1b2c18", "#3f6233", "#87a648", "#cddb89"].map(rgb), before = w.pixels();
-    const ground = painted(w, (i, x, y, o) => {
-      if (!s.own[i]) return void put(o, G[s.toLand[i] < 5 ? 2 : x % 8 === (y >> 2) % 2 * 4 && y % 8 === 3 ? 2 : 3]);
-      if (s.edge[i]) return void put(o, G[s.own[i] === 2 ? 0 : 1]);
+    const s = survey(w), me = w.me, home = w.byId.get("home"), G = ["#1b2c18", "#3f6233", "#87a648", "#cddb89"].map(rgb), before = w.pixels(), made = {};
+    const paint = (P) => painted(w, (i, x, y, o) => {
+      if (!s.own[i]) return void put(o, P[s.toLand[i] < 5 ? 2 : x % 8 === (y >> 2) % 2 * 4 && y % 8 === 3 ? 2 : 3]);
+      if (s.edge[i]) return void put(o, P[s.own[i] === 2 ? 0 : 1]);
       const l = light(before[i * 4], before[i * 4 + 1], before[i * 4 + 2]);
-      put(o, s.own[i] === 1 ? G[(x + y) & 1 ? 1 : 2] : G[l * 1.25 > 0.42 + dither(x, y) * 0.5 ? 3 : 2]);
+      put(o, s.own[i] === 1 ? P[(x + y) & 1 ? 1 : 2] : P[l * 1.25 > 0.42 + dither(x, y) * 0.5 ? 3 : 2]);
     });
-    const skin = dress(w, home, ground, (r, g, b, q, y, o) => put(o, G[dark(r, g, b) ? 0 : ((l) => (l < 0.36 ? 1 : l < 0.7 ? 2 : 3))(light(r, g, b))]));
+    function look(night) {
+      const P = night ? [...G].reverse() : G; // like a negative
+      return (made[night] = made[night] || Object.assign(dress(w, home, paint(P), (r, g, b, q, y, o) => put(o, P[dark(r, g, b) ? 0 : ((l) => (l < 0.36 ? 1 : l < 0.7 ? 2 : 3))(light(r, g, b))])), { own: true }));
+    }
+    let skin = look(w.isNight());
     const cells = spread(w, 4, 16, 14, 46, (k) => k === 2).map((p) => ({ ...p })), keep = { x: me.x, y: me.y };
     let t = 0, got = 0, go = [0, 0], leaving = 0, moved = false;
     const press = (x, y) => ((go = [x, y]), (moved = moved || !!(x || y)));
@@ -437,8 +442,10 @@
     });
     const cast = cells.map(battery);
     return {
-      skin,
-      dark: 0,
+      get skin() {
+        return skin;
+      },
+      turn: (night) => ((r) => ((skin = look(night)), (skin.r = r)))(skin.r),
       ground: () => hem(w, skin, ["#1b2c18", "#87a648", "#cddb89"]),
       things: () => cast.filter((q, i) => !cells[i].got),
       end() {
@@ -548,6 +555,7 @@
       w.burst("sparks", hat.x, hat.y - hat.up, 16);
     };
     w.panel(false);
+    w.night(false); // the light is off in the cinema, not on the screen
     show("title", 3000);
     const reel = { n: "projector", ...beside(w, w.me.x, w.me.y, 26, 26, 18) };
     return {
@@ -619,7 +627,7 @@
           vignette = c;
         }
         ctx.drawImage(vignette, 0, 0);
-        if (caught < 2 && t > 4400) w.put(hat); // the only thing in colour
+        if (caught < 2 && t > 4400) w.put({ ...hat, glow: 1 }); // the only thing in colour
         // the picture opens like an eye, and closes like one
         const [ox, oy] = w.corner(), open = t < 5200 ? ease(part(t, 2900, 4700)) : over ? 1 - ease(part(over, 4300, 5600)) : 1;
         if (open < 1) {
@@ -638,10 +646,11 @@
 
   /* The sky throws everything it has. Catch it with taps, or with one long wipe. */
   H.starstorm = (w) => {
-    const was = w.isNight() ? 1 : 0, rnd = w.rnd, stars = [], END = 36000;
+    const rnd = w.rnd, stars = [], END = 36000;
     let t = 0, n = 0, comet = null, over = 0, spoke = false;
     const count = () => w.count(words(n + (n === 1 ? " star" : " stars"), n + " csillag"));
     count();
+    w.night(true);
     function born(far) {
       const v = w.view(), way = rnd() < 0.72 ? 1 : -1, pace = 0.06 + rnd() * 0.1;
       stars.push({ x: v.x + rnd() * v.w * 1.2 - v.w * 0.1 - way * v.w * 0.3, y: far ? v.y - 6 : v.y + rnd() * v.h * 0.55, vx: way * pace, vy: pace * (0.45 + rnd() * 0.4), life: 1500 + rnd() * 1500, t: 0, gold: rnd() < 0.12 });
@@ -661,9 +670,7 @@
       return hit;
     }
     return {
-      get dark() {
-        return was ? 1 : t < END + 6000 ? part(t, 0, 1500) : 1 - part(t, END + 6000, END + 7500);
-      },
+      needs: true,
       tap: (p) => !over && (grab(p.x, p.y, 30 / w.view().z) || true),
       wipe(a, b) {
         if (over) return false;
@@ -752,7 +759,7 @@
       w.say(mouth(man, 19), words("FIRE! I have invented fire!", "TŰZ! Feltaláltam a tüzet!"), 4600);
     };
     const flame = {
-      x: fire.x, y: fire.y, front: 1,
+      x: fire.x, y: fire.y, front: 1, glow: 1,
       draw() {
         w.dots(fire.x - 5, fire.y - 1, 11, 2, "#5b3a2e");
         w.dots(fire.x - 3, fire.y - 2, 7, 1, "#8a5a3c");
@@ -768,6 +775,7 @@
     return {
       skin,
       hides: (q) => q === "me",
+      hush: true,
       things: () => [man, flame, ...herd.filter((q) => cold(q.x, q.y - 4))],
       land(ctx, base, vw, vh) {
         const [ox, oy] = w.corner();
@@ -880,7 +888,11 @@
       },
       things: () => (swims() || off ? [duck] : []),
       above: () => [tap],
+      hush: true,
       over() {
+        w.lit(0.45, () => this.stream());
+      },
+      stream() {
         // the stream, down to where it hits the map
         if (off > 400) return;
         const sx = tap.x + SPOUT[0], sy = tap.y + SPOUT[1], long = 40;
@@ -925,7 +937,7 @@
 
   /* Somebody has switched off gravity. */
   H.weightless = (w) => {
-    const me = w.me, rnd = w.rnd, was = w.isNight() ? 1 : 0, cody = w.scenery.find((q) => q.f[0] === "cody0"), own = new Map(), END = 30000, drops = [];
+    const me = w.me, rnd = w.rnd, cody = w.scenery.find((q) => q.f[0] === "cody0"), own = new Map(), END = 30000, drops = [];
     const self = { n: "astro0", x: me.x, y: me.y, reach: 26 }, dog = cody && { n: "cosmocody", x: cody.x, y: cody.y, reach: 26 };
     let t = 0;
     const of = (q) => own.get(q) || own.set(q, { p: rnd() * 6.283, v: 0.6 + rnd() * 0.8, high: 14 + rnd() * 24, spin: 0, a: 0 }).get(q);
@@ -935,12 +947,11 @@
     const ride = (q) => ((f) => Object.assign(q, { dx: f[0], up: -f[1], turn: f[2] }))(float(q));
     const SAY = [words("Wheee!", "Hűűű!"), words("I can see my postcard from here!", "Innen látom a képeslapomat!"), words("Is this in the travel insurance?", "Erre vonatkozik az utasbiztosítás?"), words("Who's holding my foundations?", "Kinél van az alapom?")];
     let said = 0;
+    w.night(true); // the stars lie deeper then; by day it works, too
     self.tap = () => ((of(self).spin = 0.012), w.say(mouth(self, 20), words("One small step… woah!", "Kis lépés egy… hűha!"), 2800));
     if (dog) dog.tap = () => ((of(dog).spin = -0.014), w.say(mouth(dog, 15), words("Woooof.", "Vaaaú."), 2200));
     return {
-      get dark() {
-        return was || (t < END + 3000 ? part(t, 0, 2600) : 1 - part(t, END + 3000, END + 4400));
-      },
+      floats: true,
       hides: (q) => q === "me" || q === cody,
       bend: (x, y, q) => (q && q !== "me" && !q.line ? float(q) : [0, 0, 0]),
       things: () => [self, dog].filter(Boolean).map((q) => (ride(q), { ...q, x: q.x + q.dx, tap: q.tap })),
@@ -1033,7 +1044,7 @@
       w.burst("sparks", q.x, q.y - 7, 10);
       w.say(mouth(q, 14), q.k === 1 ? words("Knock knock.", "Kopp, kopp.") : words("Mama?", "Mama?"), 2200);
     }));
-    const hills = [w.project([-19, 64.6]), w.project([15.2, 37.8]), [home.x + 58, home.y - 48], [home.x - 78, home.y - 52]].map(([x, y]) => ({ n: "volcano0", x: Math.round(x), y: Math.round(y) })), ferns = spread(w, 60, 14, 12, 17).map((p) => ({ ...p, n: "fern" })), flyers = [];
+    const hills = [w.project([-19, 64.6]), w.project([15.2, 37.8]), [home.x + 58, home.y - 48], [home.x - 78, home.y - 52]].map(([x, y]) => ({ n: "volcano0", glow: 0.75, x: Math.round(x), y: Math.round(y) })), ferns = spread(w, 60, 14, 12, 17).map((p) => ({ ...p, n: "fern" })), flyers = [];
     const rain = Array.from({ length: 10 }, (_, i) => ({ ...inView(rnd(), 0.05 + rnd() * 0.95), when: HIT + 700 + i * 780 + rnd() * 300 })), big = { x: home.x - 30, y: home.y + 34, when: BIG, big: true }, craters = [], baby = { n: "hatch2", ...beside(w, home.x, home.y + 5, 16, 16, 20), reach: 24 };
     let t = 0, flash = 0, after = 0, next = 3000;
     baby.tap = () => (w.burst("hearts", baby.x, baby.y - 10, 16), w.say(mouth(baby, 14), [words("Mama?", "Mama?"), words("Mama! Mama! Mama!", "Mama! Mama! Mama!")][Math.floor(rnd() * 2)], 2400));
@@ -1041,15 +1052,14 @@
       skin,
       alone: true,
       hides: () => play.alone,
-      dark: undefined,
       ground() {
         hem(w, skin, ["#7cbf4e", "#ffd25a", "#2c743c"]);
-        for (const c of craters) w.put({ n: "crater", x: c.x, y: c.y + 7 });
+        for (const c of craters) w.put({ glow: 0.6, n: "crater", x: c.x, y: c.y + 7 });
       },
       things: () => (after ? [baby] : [...hills, ...ferns, ...nests, ...herd].filter((q) => Math.hypot(q.x - skin.x, q.y - skin.y) < skin.r)),
       above: () => (after ? [] : [...flyers, ...[...rain, big].filter((m) => t > m.when - 1300 && t < m.when).map((m) => {
         const k = (m.when - t) / 1300;
-        return { n: turn("meteor", 90, 2, t), x: m.x - k * 150, y: m.y - k * 190 + 10 };
+        return { glow: 1, n: turn("meteor", 90, 2, t), x: m.x - k * 150, y: m.y - k * 190 + 10 };
       })]),
       over(ctx, vw, vh) {
         const glow = after ? 0 : part(t, HIT - 3500, HIT + 1500) * 0.36;
@@ -1110,7 +1120,6 @@
         return true;
       },
     };
-    delete play.dark;
     return play;
   };
 
@@ -1184,7 +1193,7 @@
 
   /* Ragnarök. The giant has got the address wrong. */
   H.ragnarok = (w) => {
-    const { W, rnd } = w, home = w.byId.get("home"), was = w.isNight() ? 1 : 0, [wide, tall] = w.size("titan"), gx = home.x - 80, gy = home.y - 78, start = { x: gx + 44, y: gy }; // there his axe comes down
+    const { W, rnd } = w, home = w.byId.get("home"), [wide, tall] = w.size("titan"), gx = home.x - 80, gy = home.y - 78, start = { x: gx + 44, y: gy }; // there his axe comes down
     // the crack: from the top of the map through his axe down to the sea in the south
     const way = new Int16Array(W.h), jag = noise(rnd, 9), bow = noise(rnd, 60);
     for (let y = 0; y < W.h; y++) way[y] = Math.round(start.x + (bow(3, y) - bow(3, start.y)) * 90 + (jag(7, y) - 0.5) * 17 + (y % 7 < 3 ? 1 : 0));
@@ -1201,7 +1210,7 @@
       });
     }
     let t = 0, gap = 0, long = 0, phase = "rise", asked = 0;
-    const man = { n: "titan", x: gx, y: gy, rows: 0, reach: 30 }, plasters = [];
+    const man = { n: "titan", glow: 0.5, x: gx, y: gy, rows: 0, reach: 30 }, plasters = [];
     const patch = (y) => plasters.push({ n: "plaster", x: way[y], y: y + 6, when: 21500 + plasters.length * 300, turn: (rnd() - 0.5) * 0.5 });
     for (let y = Math.round(start.y) + 18; y < W.h - 60; y += 27) patch(y);
     for (let y = Math.round(start.y) - 12; y > 40; y -= 31) patch(y);
@@ -1221,10 +1230,22 @@
     man.tap = () => (w.shake(240), w.say(mouth(man, tall - 14), POKE[asked++ % 3], 3000));
     const side = (x, y) => (x < way[clamp(Math.round(y), 0, W.h - 1)] ? -1 : 1), say = (a, ms) => w.say(mouth(man, tall - 16), a, ms);
     w.look(home.x - 46, home.y - 64, 2200, w.wide());
+    let rows = 0;
+    function lava(ctx, ox, oy) {
+      for (let y = 0; y < rows; y++) {
+        const m = way[clamp(y + oy, 0, W.h - 1)] - ox, a = Math.sin((y + oy) * 0.13 + t * 0.003) * 2, f = Math.sin((y + oy) * 0.31 - t * 0.006);
+        for (const [k, c] of [[0.8, "#4b0f1a"], [0.56, "#a3241c"], [0.36, "#e8542a"], [0.18, f > 0 ? "#ffd25a" : "#ff9a3c"]]) {
+          const r = Math.round(gap * k);
+          if (r > 0) (ctx.fillStyle = c), ctx.fillRect(Math.round(m + a * (1 - k)) - r, y, r * 2, 1);
+        }
+      }
+    }
     const play = {
-      dark: was,
+      hush: true,
+      shade: 0,
       land(ctx, base, vw, vh) {
         const [ox, oy] = w.corner();
+        rows = vh;
         if (gap < 0.5) {
           ctx.drawImage(base, ox, oy, vw, vh, 0, 0, vw, vh);
           return;
@@ -1232,18 +1253,13 @@
         // fire down there
         ctx.fillStyle = "#1c0a14";
         ctx.fillRect(0, 0, vw, vh);
-        for (let y = 0; y < vh; y++) {
-          const m = way[clamp(y + oy, 0, W.h - 1)] - ox, a = Math.sin((y + oy) * 0.13 + t * 0.003) * 2, f = Math.sin((y + oy) * 0.31 - t * 0.006);
-          for (const [k, c] of [[0.8, "#4b0f1a"], [0.56, "#a3241c"], [0.36, "#e8542a"], [0.18, f > 0 ? "#ffd25a" : "#ff9a3c"]]) {
-            const r = Math.round(gap * k);
-            if (r > 0) (ctx.fillStyle = c), ctx.fillRect(Math.round(m + a * (1 - k)) - r, y, r * 2, 1);
-          }
-        }
+        lava(ctx, ox, oy);
         const g = Math.round(gap);
         ctx.drawImage(halves[0][0], ox + g, oy, vw, vh, 0, 0, vw, vh);
         ctx.drawImage(halves[1][0], ox - g, oy, vw, vh, 0, 0, vw, vh);
       },
       ground() {
+        if (gap >= 0.5 && w.dark() > 0) (w.ctx.globalAlpha = w.dark()), lava(w.ctx, ...w.corner()), (w.ctx.globalAlpha = 1); // fire needs no lamp
         if (gap < 0.5 && long > 0) {
           // the crack runs south, and north behind his back
           for (let y = Math.max(0, Math.round(start.y - long)); y < Math.min(W.h, start.y + long); y++) w.dots(way[y] - 1, y, 3, 1, "#2b1a1f"), phase === "glued" || w.dots(way[y], y, 1, 1, "#ff8a3c");
@@ -1263,7 +1279,7 @@
       step(dt) {
         const last = t, is = (ms) => at(last, t, ms);
         t += dt;
-        play.dark = was || 0.55 * (part(t, 1200, 5200) - part(t, FIX, FIX + 4000));
+        play.shade = 0.55 * (part(t, 1200, 5200) - part(t, FIX, FIX + 4000));
         if (is(400)) w.shake(900), w.say("home", words("Did you hear that?", "Ezt hallottad?"), 2600);
         if (is(2400)) w.shake(1500);
         if (t > 2800 && t < DOWN) man.rows = tall * easeOut(part(t, 2800, 6400));
@@ -1376,6 +1392,7 @@
           ctx.fillRect(0, Y(0), vw, Math.round(b.h * rows));
           ctx.fillStyle = "#6d4a36";
           for (let y = Y(0); y < Y(0) + b.h * rows; y += 9) ctx.fillRect(0, y, vw, 1);
+          if (w.dark() > 0) (ctx.fillStyle = `rgba(18,20,62,${(0.6 * w.dark()).toFixed(2)})`), ctx.fillRect(0, Y(0), vw, Math.round(b.h * rows));
         }
         const draw = (piece, px, py, lift, a) => {
           const pw = Math.round(b.w), ph = Math.round(b.h), gap = done ? Math.round(2 * (1 - gone)) : t > 900 ? 2 : 0;
@@ -1383,7 +1400,7 @@
           ctx.translate(Math.round(px + pw / 2), Math.round(py + ph / 2 - lift));
           if (a) ctx.rotate(a);
           if (lift) (ctx.fillStyle = "rgba(20,12,10,.45)"), ctx.fillRect(-pw / 2 + 5, -ph / 2 + 5 + lift, pw - 4, ph - 4);
-          ctx.fillStyle = "#fff6df";
+          ctx.fillStyle = w.dark() > 0.5 ? "#8a90c2" : "#fff6df";
           ctx.fillRect(-Math.floor(pw / 2) + gap - 1, -Math.floor(ph / 2) + gap - 1, pw - gap * 2 + 2, ph - gap * 2 + 2);
           ctx.drawImage(copy, X(piece) + gap, Y(piece) + gap, pw - gap * 2, ph - gap * 2, -Math.floor(pw / 2) + gap, -Math.floor(ph / 2) + gap, pw - gap * 2, ph - gap * 2);
           ctx.restore();

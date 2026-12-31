@@ -667,7 +667,7 @@
      * ("lit:paris" is the light on "paris", see tools/night.py) goes on top. */
     const EARTH = [66, 82, 158], THINGS = [150, 163, 222]; // what the night leaves of red, green and blue: on the ground, and on everything that stands there
     const EVERYWHERE = 1e5;
-    let dark = opts.night ? 1 : 0, darkGoal = dark;
+    let dark = opts.night ? 1 : 0, darkGoal = dark, mode = dark; // mode: what somebody has chosen; dark: with the shade of whatever is happening
     let reach = dark ? EVERYWHERE : 0, spark = null; // the lamps go on one after the other: how far away from the first one they are burning
     let gloom = 0, lamp = 0; // for whatever is being drawn right now: how dark it is there (never on signs and pointers), and how bright its lamp
     const nights = new Map(), shades = new Map(), lights = new Map(); // made once, when somebody needs them
@@ -776,7 +776,7 @@
         ctx.arc(spark ? spark.x - ix : 0, spark ? spark.y - iy : 0, reach, 0, 6.284);
         ctx.clip();
       }
-      ctx.drawImage(towns, ix, iy, w, h, 0, 0, w, h);
+      if (!alone() && !(show && show.hush)) ctx.drawImage(towns, ix, iy, w, h, 0, 0, w, h);
       ctx.restore();
       ctx.globalCompositeOperation = "lighter";
       if (M.aurora && iy < 150 && !reduced && season !== "summer") {
@@ -790,12 +790,12 @@
           dots(x, y - l, 3, Math.round(l * 0.5), `rgba(140,90,220,${(0.12 * k).toFixed(3)})`);
         }
       }
-      for (const m of markers) if (m.up && m.kind !== "flag") pool(m.x - ix, m.y - iy, Math.round(m.w * 0.78), solid * m.pop * lampAt(m.x, m.y));
+      for (const m of markers) if (m.up && m.kind !== "flag" && !away(m)) pool(m.x + bent(m.x, m.y, m)[0] - ix, m.y + (show && show.floats ? 0 : bent(m.x, m.y, m)[1]) - iy, Math.round(m.w * 0.78), solid * m.pop * lampAt(m.x, m.y));
       for (const q of scenery) {
         const s = q.glow && here(q), p = s && pose(q, s, t); // the light goes where they go
         if (p) pool(p.x - ix, p.y - iy, 17, solid * lampAt(p.x, p.y));
       }
-      if (onFoot()) pool(me.x + 3 - ix, me.y - iy, 15, solid * k);
+      if (onFoot() && !away("me")) pool(me.x + bent(me.x, me.y, "me")[0] + 3 - ix, me.y - iy, 15, solid * k);
       ctx.globalAlpha = k;
       if (season === "summer" && !turn && !reduced)
         for (const f of flakes.slice(0, 45)) {
@@ -846,14 +846,24 @@
      *   bend(x, y, who)     moves whatever stands there: [to the right, down, turned by]
      *   skin                other clothes for the map: { ground, sheet(k), dot(colour), x, y, r }, all around x, y as far as r, or wherever has(x, y) says so
      *   hides(who)          who is away for a while: a marker, a piece of scenery, "me"; alone: nobody else moves
-     *   upside(m)           who stands on his head; dark: how dark it is (0 to 1); blackout: no lamps */
+     *   upside(m)           who stands on his head; shade: how dark it gets by day (0 to 1); blackout: no lamps; hush: no lights of little towns
+     *   needs, turn(night)  true: only at night, false: only by day; somebody has switched to day or night
+     *   whoever takes part has a glow: 0 as dark as the night, 1 shines by himself */
     let show = null, flipped = false, dressed = false, quake = 0, ox = 0, oy = 0;
     const within = (x, y) => !!(show && show.skin && (show.skin.has ? show.skin.has(x, y) : Math.hypot(x - show.skin.x, y - show.skin.y) < show.skin.r));
     const bent = (x, y, who) => (show && show.bend && show.bend(x, y, who)) || [0, 0, 0];
     const away = (q) => !!(show && show.hides && show.hides(q));
     const alone = () => !!(show && show.alone);
     /* turn: turned by so much; flip: looks the other way; rows: only so much of him has come out of the ground; draw(): he does it himself */
+    const nightAt = (x, y) => (show && show.skin && show.skin.own && within(x, y) ? 0 : dark);
     function part(q) {
+      const was = [gloom, lamp];
+      gloom = nightAt(q.x, q.y) * (1 - (q.glow == null ? 0.35 : q.glow));
+      lamp = 0;
+      drawPart(q);
+      [gloom, lamp] = was;
+    }
+    function drawPart(q) {
       if (q.draw) return void q.draw();
       const s = S[q.n];
       if (!s) return;
@@ -900,6 +910,8 @@
       ids: () => ids.data,
       sheet: (k) => sheets[k],
       now: () => clock,
+      dark: () => dark,
+      lit: (k, f) => ((gloom = dark * (1 - k)), f(), (gloom = 0)),
       season: () => season,
       isNight: () => darkGoal > 0,
       size: (n) => [S[n][2], S[n][3]],
@@ -1264,7 +1276,13 @@
       }
 
       // the night falls on the ground, before anything stands on it
-      if (dark > 0) drawNight(ix, iy, w, h, t, solid);
+      if (dark > 0) {
+        const own = skin && skin.own; // it knows by itself how it looks at night
+        ctx.save();
+        if (own) (ctx.beginPath(), ctx.rect(0, 0, w, h), ctx.arc(skin.x - ix, skin.y - iy, Math.max(0.1, skin.r), 0, 6.284, true), ctx.clip());
+        if (!own || skin.r < 1200) drawNight(ix, iy, w, h, t, solid);
+        ctx.restore();
+      }
       if (show && show.ground) show.ground();
       gloom = dark;
 
@@ -1300,6 +1318,7 @@
           }
           const [dx, dy, a] = bent(x, y, who);
           dressed = within(x, y);
+          gloom = nightAt(x, y);
           if (dx || dy || a) {
             ctx.save();
             ctx.translate(Math.round(x - ix + dx), Math.round(y - iy + dy));
@@ -1310,6 +1329,7 @@
           } else draw();
         }
       dressed = plain;
+      gloom = nightAt(ix + w / 2, iy + h / 2);
       ctx.globalAlpha = 1;
       lamp = 0;
 
@@ -1420,11 +1440,11 @@
       moveCamera(dt);
       quake = Math.max(0, quake - dt);
       if (show && show.step && show.step(dt) === false) drop();
-      if (show && show.dark != null) dark = show.dark;
-      else if (dark !== darkGoal) dark = reduced ? darkGoal : darkGoal > dark ? Math.min(darkGoal, dark + dt / 1100) : Math.max(darkGoal, dark - dt / 1100);
+      if (mode !== darkGoal) mode = reduced ? darkGoal : darkGoal > mode ? Math.min(darkGoal, mode + dt / 1100) : Math.max(darkGoal, mode - dt / 1100);
+      dark = Math.max(mode, (show && show.shade) || 0);
       if (opening) reach = 40 + (lit / (STEPS - 20)) * far_; // the first time they follow the light that wakes the countries
       else if (show && show.blackout) reach = 0;
-      else if ((darkGoal || (show && show.dark)) && dark > 0.4) reach = reduced || reach > 2000 ? EVERYWHERE : reach + dt * 0.2;
+      else if ((darkGoal || (show && show.shade > 0.4)) && dark > 0.4) reach = reduced || reach > 2000 ? EVERYWHERE : reach + dt * 0.2;
       else if (!dark) reach = 0;
       if (!opening && cloudFade < 1) cloudFade = Math.min(1, cloudFade + dt / 1400);
       if (!reduced) {
@@ -1876,6 +1896,7 @@
       },
       night(on) {
         darkGoal = on ? 1 : 0;
+        if (show && show.turn) show.turn(!!on);
         dirty = true;
       },
       /* the season on the map; with a name, turn to that one, starting where somebody turns the year, or all at once */

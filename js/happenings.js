@@ -109,7 +109,7 @@
           const x0 = -wrap(ox + Math.round(still ? 0 : t * (0.004 + i * 0.005)), N), y0 = -wrap(oy + i * 60, N);
           for (let x = x0; x < vw; x += N) for (let y = y0; y < vh; y += N) vx.drawImage(c, x, y);
         });
-        if (w.isNight()) (vx.fillStyle = "rgba(44,58,120,.62)"), vx.fillRect(0, 0, vw, vh);
+        if (w.dark() > 0) (vx.fillStyle = `rgba(44,58,120,${(0.62 * w.dark()).toFixed(2)})`), vx.fillRect(0, 0, vw, vh);
         vx.globalCompositeOperation = "destination-out";
         vx.drawImage(holes, -ox, -oy);
         ctx.globalAlpha = k;
@@ -231,11 +231,12 @@
 
   /* All lamps go out, and only the house knows where the fuses are. */
   H.powercut = (w) => {
-    const home = w.byId.get("home"), was = w.isNight() ? 1 : 0, eyes = [];
+    const home = w.byId.get("home"), eyes = [];
     let t = 0, clicks = 0, fixed = 0, told = 0;
     w.look(home.x, home.y - 14, 1300);
+    w.night(true);
     const play = {
-      dark: was,
+      needs: true,
       blackout: false,
       tap(p) {
         if (!play.blackout || Math.abs(p.x - home.x) > home.w / 2 + 6 || p.y > home.y + 8 || p.y < home.y - home.h - 8) return false;
@@ -248,10 +249,8 @@
       },
       step(dt) {
         t += dt;
-        if (!was && t < 1500) play.dark = part(t, 0, 1500);
         if (fixed) {
           fixed += dt;
-          if (!was && fixed > 9000) play.dark = 1 - part(fixed, 9000, 10500);
           return fixed < 10600;
         }
         if (t > 3600 && t < 4600) play.blackout = Math.floor(t / 90) % 3 > 0;
@@ -604,7 +603,7 @@
   /* 1 April 1927: Ferenc Puskás is born. A golden ball for his hundredth birthday. */
   H.puskas = (w) => {
     const { W, rnd } = w, own = W.names.indexOf("Hungary"), ids = w.ids(), inside = (x, y) => ids[Math.round(y) * W.w + Math.round(x)] === own;
-    const v = w.view(), ball = { x: (v.x0 + v.x1) / 2 - 40, y: mix(v.y0, v.y1, 0.6), n: "goldball0", up: 0, vx: 0.07, vy: -0.03, vz: 0, reach: 32 }, goal = { x: 0, y: 0, n: "goal", front: -3 };
+    const v = w.view(), ball = { x: (v.x0 + v.x1) / 2 - 40, y: mix(v.y0, v.y1, 0.6), n: "goldball0", glow: 0.8, up: 0, vx: 0.07, vy: -0.03, vz: 0, reach: 32 }, goal = { x: 0, y: 0, n: "goal", front: -3 };
     let t = 0, goals = 0, roll = 0, pause = 0, over = 0, idle = 0;
     function place() {
       const q = w.view();
@@ -674,18 +673,17 @@
 
   /* The song contest in Burgas, on the Black Sea. */
   H.burgas = (w) => {
-    const [x, y] = w.project([27.2, 42.1]).map(Math.round), stage = { x, y: y + 6, n: "showstage0", front: 6 }, was = w.isNight() ? 1 : 0, [, tall] = w.size("showstage0");
+    const [x, y] = w.project([27.2, 42.1]).map(Math.round), stage = { x, y: y + 6, n: "showstage0", front: 6, glow: 1 }, [, tall] = w.size("showstage0");
     const list = w.markers.filter((m) => m.kind === "landmark"), pick = () => list.splice(Math.floor(w.rnd() * list.length), 1)[0], tens = pick(), twelve = pick();
     let t = 0;
     const play = {
-      dark: was,
+      needs: true,
       things: () => [stage],
       step(dt) {
         const last = t, at = (ms) => last < ms && t >= ms, say = (a, ms) => w.say(mouth({ x, y: stage.y - tall }, 4), a, ms);
         t += dt;
-        play.dark = was || (t < 24000 ? part(t, 0, 1800) : 1 - part(t, 24000, 25600));
         stage.n = turn("showstage", 260, 3, t);
-        if (at(60)) w.look(x - 20, y - 26, 1500);
+        if (at(60)) w.night(true), w.look(x - 20, y - 26, 1500);
         if (at(2600)) say(words("Good evening, Europe! Can you hear us?", "Jó estét, Európa! Halljátok?"), 3400);
         if (at(6600)) say(words("Our ten points go to…", "Tíz pontot kap…"), 2400);
         if (at(12800)) w.look(x - 20, y - 26, 1300);
@@ -703,7 +701,7 @@
       },
       over(ctx) {
         // beams of light over the sea
-        const [ox, oy] = w.corner(), k = play.dark;
+        const [ox, oy] = w.corner(), k = w.dark();
         ctx.globalCompositeOperation = "lighter";
         ["255,80,150", "80,200,255", "255,210,90", "150,110,255"].forEach((c, i) => {
           const a = Math.sin(t * 0.0011 + i * 1.7) * 0.75, x0 = x + (i - 1.5) * 12 - ox, y0 = stage.y - tall * 0.72 - oy;
@@ -910,16 +908,18 @@
 
   /* 2 August 2027: total in the south of Spain and in parts of Tunisia, almost half in Budapest. Here everybody gets the whole thing. */
   H.eclipse = (w) => {
-    const WAY = [[-25, 38.4], [-6.3, 36.4], [-0.6, 35.6], [10.8, 34.6], [20.1, 32], [32.6, 25.8], [40, 21.5]].map((p) => w.project(p)), was = w.isNight() ? 1 : 0, FULL = [11500, 17500], END = 29000;
+    const WAY = [[-25, 38.4], [-6.3, 36.4], [-0.6, 35.6], [10.8, 34.6], [20.1, 32], [32.6, 25.8], [40, 21.5]].map((p) => w.project(p)), FULL = [11500, 17500], END = 29000;
     let t = 0;
     const cover = () => (t < FULL[0] ? part(t, 1500, FULL[0]) : t < FULL[1] ? 1 : 1 - part(t, FULL[1], END - 1500)); // how much of the sun is gone
     const cody = w.scenery.find((q) => q.f[0] === "cody0"), at = (last, ms) => last < ms && t >= ms;
+    w.night(false); // it is ten in the morning
     const play = {
-      dark: was,
+      needs: false,
+      shade: 0,
       step(dt) {
         const last = t;
         t += dt;
-        play.dark = Math.max(0, Math.pow(cover(), 2.2) * 0.97);
+        play.shade = Math.max(0, Math.pow(cover(), 2.2) * 0.97);
         if (at(last, 1500)) w.say("me", words("Eclipse glasses on. And no peeking!", "Szemüveget fel! Leskelődni tilos!"), 4800);
         if (at(last, 8200)) w.say("home", words("Is it bedtime already?", "Máris alvás van?"), 3400);
         if (at(last, FULL[0] + 500) && cody) w.say(cody, words("Awoooo?", "Vaúúú?"), 3000);
@@ -937,7 +937,8 @@
           w.dots(x - a, y + b, Math.round(a * 2), 1, c);
         }
       },
-      above() {
+      above: () => play.sky().map((q) => ({ ...q, glow: 1 })),
+      sky() {
         const v = w.view(), x = Math.round((v.x0 + v.x1) / 2 - 8), y = Math.round(v.y0 + 62), up = Math.round(-90 * (1 - easeOut(part(t, 0, 1400))) - 90 * ease(part(t, END, END + 1800))), way = t < FULL[0] ? 1 - part(t, 1500, FULL[0]) : t < FULL[1] ? 0 : -part(t, FULL[1], END - 1500);
         if (t > FULL[0] && t < FULL[1]) return [{ n: "corona" + (Math.floor(t / 420) % 2), x, y: y + 7 }, { n: "moondisc", x, y: y - 3 }];
         return [{ n: "sunbig", x, y: y + up }, ...(Math.abs(way) < 1 ? [{ n: "moondisc", x: x + way * 25, y: y - 3 + up - Math.abs(way) * 5 }] : [])];

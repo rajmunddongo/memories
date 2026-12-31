@@ -1500,6 +1500,9 @@
     Object.assign(fate, { on: null, title: null, count: null, words: null, keys: null });
     delete document.documentElement.dataset.event;
     document.querySelectorAll(".board").forEach((b) => b.remove());
+    const back = fate.mode;
+    fate.mode = null;
+    if (back != null && back !== night) turnNight(back);
     language();
   }
   /* what an event may do to the page around the map */
@@ -1510,6 +1513,12 @@
     name: (words, ms) => tell(words && { name: words }, ms),
     title: (words) => ((fate.title = words), language(), headline()),
     count: (words) => ((fate.count = words), count()),
+    /* the event would like it to be night, or day; afterwards everything is as it was, unless somebody has pressed the button */
+    night(on) {
+      if (night === on) return;
+      if (fate.mode == null) fate.mode = night;
+      turnNight(on);
+    },
     nameOf,
     panel: (on) => on || choose({ kind: "none" }, true),
     keys: (f) => (fate.keys = f),
@@ -1742,6 +1751,11 @@
       language();
     })
   );
+  function turnNight(on) {
+    night = on;
+    every().forEach((m) => m.night(on));
+    dayAndNight();
+  }
   function dayAndNight() {
     const b = $("night"), s = map.sprite(night ? "sun" : "moon", crisp(2));
     b.replaceChildren(...(s ? [s] : []));
@@ -1752,9 +1766,10 @@
   $("night").onclick = () => {
     if (hold.done) return void (hold.done = false); // the end of a long press
     if (seasonMenu(false)) return;
-    night = !night;
-    every().forEach((m) => m.night(night));
-    dayAndNight();
+    const h = map === fate.on && map.happening();
+    fate.mode = null; // from now on it is his choice
+    if (h && h.needs === night) map.drop(); // no star storm by day, no eclipse at night
+    turnNight(!night);
   };
   /* hold the sun or the moon: the four seasons */
   const hold = { timer: 0, done: false };
