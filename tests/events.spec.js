@@ -59,3 +59,28 @@ test("seven taps on the title bring one of the big ones", async ({ visit }) => {
   const id = await site.page.evaluate(() => document.documentElement.dataset.event);
   expect(E.find(id).chance).toBe("mythic");
 });
+
+test("the secret page opens after five seconds on the passport, and starts whatever is tapped", async ({ visit }) => {
+  const site = await visit(), hold = () => site.page.locator("#passport-open").dispatchEvent("pointerdown", { button: 0 }), secret = site.page.locator(".secret");
+  await hold();
+  await site.run(4000);
+  await site.page.locator("#passport-open").dispatchEvent("pointerup");
+  await site.run(2000);
+  await expect(secret).toHaveCount(0);
+  await hold();
+  await site.run(5100);
+  await expect(secret.locator(".list button")).toHaveCount(E.list.length);
+  expect(await site.eyes("outside", ".secret .sheet", ".secret .x", ".secret .tabs .btn")).toEqual([]);
+  if (process.env.SHOT) await site.page.screenshot({ path: "/home/claude/out/events/shots/s0.png" });
+  await site.click(".secret .tabs .btn:nth-child(2)");
+  expect(await secret.locator(".list p").count()).toBeGreaterThan(125);
+  if (process.env.SHOT) await site.page.screenshot({ path: "/home/claude/out/events/shots/s1.png" });
+  await site.click(".secret .tabs .btn:nth-child(1)");
+  for (const id of ["neon", "giant"]) {
+    if (!(await secret.count())) (await hold(), await site.run(5100));
+    await secret.locator(".list button", { hasText: E.find(id).name.en }).click();
+    await site.run(1500);
+    expect(await site.page.evaluate(() => document.documentElement.dataset.event)).toBe(id);
+  }
+  await expect(secret).toHaveCount(0);
+});

@@ -52,6 +52,7 @@
       toNight: "Switch to night", toDay: "Switch to day", zoomIn: "Zoom in", zoomOut: "Zoom out", places: "Places on the map", mapLabel: "Map of the places I've been",
       bag: "My backpack", toBag: "Open my backpack", lid: "Open the backpack", closeBag: "Close the bag",
       seasons: "Seasons", toSeason: { winter: "Make it winter", spring: "Make it spring", summer: "Make it summer", autumn: "Make it autumn" }, eggs: (n) => n + " of 6", allEggs: "All six! The bunny is proud of you.",
+      secret: "The secret page", tabs: ["Events", "Easter eggs"], kinds: { real: "Real days of 2027", common: "Common: 1 visit in 5", rare: "Rare: 1 in 20", legendary: "Legendary: 1 in 100", mythic: "Mythic: 1 in 250" }, year: { winter: "Winter", spring: "Spring", summer: "Summer", autumn: "Autumn" },
     },
     hu: {
       title: "Emlékek", count: (n) => "Eddig " + n + " ország",
@@ -65,6 +66,7 @@
       toNight: "Legyen éjszaka", toDay: "Legyen nappal", zoomIn: "Közelítés", zoomOut: "Távolítás", places: "Helyek a térképen", mapLabel: "Térkép a helyekről, ahol jártam",
       bag: "A hátizsákom", toBag: "A hátizsákom kinyitása", lid: "A hátizsák kinyitása", closeBag: "Becsukom",
       seasons: "Évszakok", toSeason: { winter: "Legyen tél", spring: "Legyen tavasz", summer: "Legyen nyár", autumn: "Legyen ősz" }, eggs: (n) => n + " a 6-ból", allEggs: "Mind a hat! A nyuszi büszke rád.",
+      secret: "A titkos oldal", tabs: ["Események", "Rejtett poénok"], kinds: { real: "2027 igazi napjai", common: "Gyakori: minden 5. látogatás", rare: "Ritka: minden 20.", legendary: "Legendás: minden 100.", mythic: "Mitikus: minden 250." }, year: { winter: "Tél", spring: "Tavasz", summer: "Nyár", autumn: "Ősz" },
     },
   };
   let lang = notes.get("lang") || ((navigator.language || "en").toLowerCase().startsWith("hu") ? "hu" : "en");
@@ -1533,7 +1535,7 @@
     const m = map;
     return E.load().then(({ sheet, sprites, plays }) => {
       if (m !== map || busy() || moving) return void ((fate.next = e), wonderAbout()); // too late, or too early
-      every().forEach((q) => q !== m && q.drop());
+      every().forEach((q) => q.drop());
       fate.on = m;
       document.documentElement.dataset.event = e.id;
       notes.set("events", [e.id, ...seenBefore().filter((id) => id !== e.id)].join(","));
@@ -1567,6 +1569,79 @@
     if (level) goTo(0);
     wonderAbout(300);
   });
+  /* the secret page: hold the passport for five seconds. Everything that can happen, one tap away, and everything there is to find */
+  function secrets(page) {
+    const old = document.querySelector(".secret");
+    if (old) old.remove();
+    if (page == null) return $("passport-open").focus();
+    const b = make("div", "secret"), sheet = make("div", "sheet box"), tabs = make("div", "tabs"), list = make("div", "list"), x = make("button", "x"), shut = () => secrets(null);
+    const line = (text, small, go) => {
+      const q = make(go ? "button" : "p", "", text);
+      if (small) q.append(make("small", "", small));
+      if (go) (q.type = "button"), (q.onclick = go);
+      list.append(q);
+    };
+    b.setAttribute("role", "dialog");
+    b.setAttribute("aria-modal", "true");
+    b.setAttribute("aria-label", say("secret"));
+    say("tabs").forEach((t, i) => {
+      const q = make("button", "btn" + (i === page ? " gold" : ""), t);
+      q.type = "button";
+      q.setAttribute("aria-pressed", String(i === page));
+      q.onclick = () => secrets(i);
+      tabs.append(q);
+    });
+    if (!page)
+      for (const [k, name] of Object.entries(say("kinds"))) {
+        list.append(make("h3", "", name));
+        for (const e of E.list.filter((q) => (q.chance || "real") === k)) {
+          const land = LEVELS.findIndex((q) => q.id === (e.land || "")), when = e.days ? e.days.map(date).join(" – ") : "";
+          line(tr(e.name), [when, e.land && tr(LEVELS[land].name)].filter(Boolean).join(", "), () => {
+            shut();
+            fate.next = e;
+            if (land !== level) goTo(land);
+            wonderAbout(300);
+          });
+        }
+      }
+    else {
+      LEVELS.forEach((L, k) => {
+        if (!k) return;
+        const J = L.jokes, e = eggs(k), all = [...J.scenery, ...(J.lines || [J.train]), ...YEAR.all.flatMap((s) => J.guests[s].flatMap((g) => [g, g.drop]))].filter((q) => q && q.id);
+        list.append(make("h3", "", `${tr(L.name)} (${e.found.size}/${e.all.length})`));
+        for (const id of e.all) ((q) => q && line((e.found.has(id) ? "✓ " : "") + tr(q.name), tr(q.say)))(all.find((q) => q.id === id));
+      });
+      for (const s of YEAR.all) {
+        list.append(make("h3", "", say("title") + ": " + say("year")[s]));
+        for (const t of new Set([...YEAR.scenery[s], ...YEAR.guests[s]].filter((q) => q.say).map((q) => tr(q.say)))) line(t);
+      }
+    }
+    x.type = "button";
+    x.setAttribute("aria-label", say("close"));
+    x.append(icon("cross"));
+    x.onclick = shut;
+    b.onclick = (e) => e.target === b && shut();
+    b.addEventListener("keydown", (e) => (e.stopPropagation(), e.key === "Escape" && shut()));
+    sheet.append(tabs, list, x);
+    b.append(sheet);
+    document.body.append(b);
+    tabs.children[page].focus();
+  }
+  const press = { timer: 0, done: false };
+  $("passport-open").addEventListener("pointerdown", (e) => {
+    if (e.button || map.opening()) return;
+    press.done = false;
+    clearTimeout(press.timer);
+    press.timer = setTimeout(() => {
+      press.done = true;
+      if (navigator.vibrate) navigator.vibrate(12);
+      secrets(0);
+    }, 5000);
+  });
+  for (const e of ["pointerup", "pointercancel", "pointerleave"]) $("passport-open").addEventListener(e, () => clearTimeout(press.timer));
+  document.addEventListener("pointerup", () => setTimeout(() => (press.done = false), 350)); // letting go is no tap
+  $("passport-open").addEventListener("contextmenu", (e) => e.preventDefault());
+
   /* one visit, one roll of the dice */
   function rollTheDice() {
     const asked = new URLSearchParams(location.search).get("event"), seen = seenBefore();
@@ -1763,7 +1838,7 @@
     $("seasons").querySelector('[aria-checked="true"]').focus();
   });
   if (D.name && document.fonts) setTimeout(() => document.fonts.load('32px "Press Start 2P"', D.name), 2500); // so the name is there when the passport opens
-  $("passport-open").onclick = openPassport;
+  $("passport-open").onclick = () => press.done || openPassport();
   $("p-close").onclick = () => closePassport();
   $("p-prev").onclick = () => leaf(-1);
   $("p-next").onclick = () => leaf(1);

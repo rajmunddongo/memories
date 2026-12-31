@@ -190,6 +190,17 @@ canvas.px { display: block; flex: none; }
 .board.oops.off { animation: off .42s steps(8) forwards; }
 @keyframes off { 55% { transform: scale(1, .008); filter: brightness(3); } 100% { transform: scale(0, .008); filter: brightness(3); } }
 @media (max-height: 460px) { .board.oops { gap: 9px; } .board.oops canvas, .board.oops .hint { display: none; } .terminal { top: calc(150px + var(--st)); } }
+/* the secret page behind the passport */
+.secret { position: fixed; inset: 0; z-index: 8; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 480px); place-content: stretch center; align-items: center; padding: calc(24px + var(--st)) 21px calc(30px + var(--sb)); background: rgba(18, 28, 62, .66); }
+.secret .sheet { position: relative; max-height: 100%; display: flex; flex-direction: column; gap: 15px; padding: 15px; }
+.secret .tabs { display: flex; gap: 15px; margin-right: 45px; }
+.secret .tabs .btn { height: 45px; font-size: 25px; padding: 0 3px 3px; }
+.secret .list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.secret h3 { font: 400 32px/30px "Jersey 15", Impact, sans-serif; margin: 18px 0 9px; color: var(--red); }
+.secret h3:first-child { margin-top: 3px; }
+.secret .list :is(button, p) { display: block; width: 100%; padding: 9px 3px 11px; border-top: 3px solid var(--edge); text-align: left; }
+.secret .list button:is(:hover, :active) { background: #ffeec2; }
+.secret small { display: block; font-size: 21px; line-height: 21px; color: var(--muted); }
 /* the page around it plays along */
 [data-event="film"] :is(#ui, #map .tag) { filter: grayscale(1) sepia(.25); }
 [data-event="handheld"] :is(#ui, #map .tag) { filter: grayscale(1) sepia(1) hue-rotate(38deg) saturate(1.5) brightness(.95); }
