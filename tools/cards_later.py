@@ -696,3 +696,74 @@ def berlin():
     for x, y in [(xa - 10, ys + 2), (xc + 6, ys + 3)]:             # and his hands on their shoulders
         p.rows(x, y, ["tsss", "tsss", "sSsS", ".s.S"], dict(s="#e2a780", S="#b9785c", t="#f4c49e"))
     return p
+
+
+def murau():
+    """Four of us arm in arm on the snow, up on the mountain above Murau."""
+    INK, SKIN, SHADE, BLACK = "#23204a", "#f6cba8", "#dfa37f", "#20202a"
+    unit = lambda n: (n - n.min()) / (n.max() - n.min())
+    p = Px(96, 128); yy, xx = grid(p)
+    # the sky, deep blue above and pale above the mountains
+    p.fill(yy < 76, dither(np.clip(yy / 72 - (xx - 48) / 700, 0, 1), ["#2d4f94", "#335aa6", "#3c68b8", "#4a7ac9", "#5f90d8", "#7da9e4", "#a3c5ee"], 1.5))
+    for cx, cy, rx, ry in ((6, 61, 13, 4), (20, 62, 11, 3), (31, 59, 8, 3), (43, 61, 9, 2), (37, 53, 5, 2), (27, 54, 3, 1), (56, 51, 3, 1), (4, 53, 3, 1), (60, 62, 8, 2), (90, 62, 9, 2)):
+        p.ellipse(cx, cy + 1, rx, ry, "#c9d3ea"); p.ellipse(cx, cy, rx, ry, "#fff3dc"); p.ellipse(cx - 1, cy - .5, rx * .6, ry * .6, "#ffffff")
+    # snowy ridges, then the dark woods
+    n = unit(noise2(128, 96, 2.2, 1.4, 5)); back = 64 + 1.8 * np.sin(xx / 8.5) + 1.1 * np.sin(xx / 3.7 + 1) - 2.4 * np.exp(-((xx - 88) / 3.2) ** 2)
+    p.fill((yy >= back) & (yy < 80), dither(np.clip((yy - back) / 8 + (n - .5) * .9, 0, 1), ["#f4f8ff", "#cfdcf2", "#9db4dc", "#7089bd", "#4d659c"], 1.2))
+    front = 68.5 + 1.5 * np.sin(xx / 12 + 2.2) + .7 * np.sin(xx / 4.1)
+    p.fill((yy >= front) & (yy < 80), dither(np.clip((yy - front) / 6 + (n - .5) * .8, 0, 1), ["#4a5f92", "#35497a", "#293a66", "#223158"], 1.1))
+    # trampled snow: small lumps far away, big ones in front, lit from the left
+    def lumps(a, b, s):
+        q = unit(noise2(128, 96, a, b, s)); return np.clip(.34 + 2.6 * (np.roll(q, -1, 1) - np.roll(q, 1, 1)) + 1.7 * (np.roll(q, -1, 0) - np.roll(q, 1, 0)), 0, 1)
+    near = np.clip((yy - 74) / 42, 0, 1); snow = yy >= 73.5 - xx / 60
+    p.fill(snow, dither(np.clip(lumps(1.6, 1, 9) * (1 - near) + lumps(3.1, 2, 12) * near - .1 * (yy < 77), 0, 1), ["#ffffff", "#f2f6fe", "#dde7f8", "#bccdec", "#98aedc", "#7c94c9"], 1.0))
+
+    def skier(goggles, lens, main, shade, light, legs, legs2, extra, smile, outer=()):
+        q = Px(25, 52)
+        for s in outer:                                                                                    # an arm that hangs down
+            x = 2 if s < 0 else 20
+            q.rect(x, 19, 3, 12, main), q.rect(x + (2 if s > 0 else 0), 20, 1, 11, shade if s > 0 else light)
+        q.rect(6, 31, 6, 15, legs), q.rect(13, 31, 6, 15, legs), q.rect(10, 32, 2, 14, legs2), q.rect(17, 32, 2, 14, legs2)
+        for x in (5, 13): q.rect(x, 45, 7, 4, "#9298a8"), q.rect(x, 47, 7, 2, "#5f6577"), q.dot(x + 2, 45, "#ffffff")
+        q.rect(6, 17, 13, 1, main), q.rect(5, 18, 15, 14, main), q.rect(17, 19, 3, 13, shade), q.rect(5, 19, 2, 12, light), q.rect(5, 31, 15, 1, shade)
+        q.rect(8, 15, 9, 3, BLACK)                                                                          # the scarf
+        q.rect(8, 1, 9, 1, BLACK), q.rect(6, 2, 13, 1, BLACK), q.rect(5, 3, 15, 11, BLACK), q.rect(8, 2, 5, 1, "#4a4a5c")
+        q.rect(7, 9, 11, 7, SKIN), q.rect(16, 9, 2, 6, SHADE), q.rect(7, 15, 11, 1, SHADE)
+        q.rect(5, 4, 15, 5, goggles)
+        for i in range(13): q.rect(6 + i, 5, 1, 3, lens[i * len(lens) // 13])
+        q.rect(7, 5, 3, 1, "#ffffff")
+        for x in (9, 14): q.rect(x, 11, 1, 2, INK), q.dot(x - 1 if x < 12 else x + 1, 13, "#f0a58e")
+        q.dot(12, 12, SHADE); smile(q); extra(q)
+        return q.outline(INK) or q
+
+    def grin(q): q.rect(10, 14, 4, 1, "#ffffff"), q.dot(9, 13, "#b5604c"), q.dot(14, 13, "#b5604c")
+    def calm(q): q.rect(10, 14, 4, 1, "#b5604c")
+    def smirk(q): q.rect(10, 14, 4, 1, "#b5604c"), q.dot(14, 13, "#b5604c")
+    def bearded(q): q.rect(8, 14, 9, 2, "#6b4632"), q.rect(10, 13, 5, 1, "#6b4632"), q.rect(10, 14, 4, 1, "#ffffff")
+    def one(q):
+        q.rect(12, 18, 1, 13, "#111119"), q.rect(8, 21, 1, 4, "#e8583c"), q.rect(15, 20, 1, 4, "#e8583c"), q.rect(2, 30, 3, 4, "#15151d")
+        q.rect(7, 9, 1, 3, "#4a2f22"), q.rect(17, 9, 1, 3, "#4a2f22"), q.rect(8, 9, 2, 1, "#4a2f22")
+    def two(q):
+        q.rect(12, 18, 1, 13, "#9cc8ea"), q.rect(7, 18, 2, 10, "#2f4250"), q.rect(16, 18, 2, 10, "#2f4250"), q.rect(8, 2, 9, 1, "#e9ecf4"), q.rect(8, 1, 7, 1, "#ffffff")
+        q.rect(5, 18, 3, 3, "#15151d"), q.rect(17, 18, 3, 2, SKIN)                                         # the hands of the other two
+    def three(q):
+        q.rect(5, 18, 15, 3, BLACK), q.rect(5, 21, 15, 1, "#f0843c"), q.rect(5, 25, 1, 6, BLACK), q.rect(19, 24, 1, 7, BLACK), q.rect(12, 18, 1, 13, "#c3c8d2"), q.rect(6, 32, 1, 13, "#ffffff"), q.rect(8, 15, 9, 2, BLACK)
+    def four(q):
+        q.rect(6, 17, 13, 1, BLACK), q.rect(5, 20, 5, 1, "#ffffff"), q.rect(14, 20, 5, 1, "#ffffff"), q.rect(12, 18, 1, 13, "#1f3b8c"), q.rect(20, 21, 1, 9, "#ffffff")
+        q.rect(20, 30, 3, 2, SKIN), q.rect(19, 32, 4, 4, "#15151d")
+
+    team = [(8, 66, skier("#15151d", ["#39466b", "#232c48"], "#2b2b36", "#1c1c25", "#41414f", "#24242e", "#191921", one, calm, (-1,))),
+            (26, 68, skier("#3a3a48", ["#ff6a4a", "#ffae3c", "#ffe25a", "#8fdc5a", "#35c3c0"], "#bfe2f9", "#93c0e6", "#e6f5ff", "#24242e", "#191921", two, grin)),
+            (45, 67, skier("#ffffff", ["#54465f", "#2f2838"], "#eceef2", "#c3c8d2", "#ffffff", "#dc343a", "#a8222d", three, bearded)),
+            (64, 65, skier("#15151d", ["#dbe8fa", "#8fb0e4", "#4f76bd"], "#2f56bf", "#213f95", "#5079de", "#24242e", "#191921", four, smirk, (1,)))]
+    for x, y, q in team:                                                                                   # blue shadows on the snow
+        p.ellipse(x + 11, y + 50, 13, 2.4, "#8ea6d8")
+    for x, c in ((26, "#2b2b36"), (45, BLACK), (64, "#2f56bf")):                                            # arm in arm
+        p.rect(x - 3, 87, 9, 6, INK), p.rect(x - 3, 88, 9, 4, c)
+    p.rect(61, 88, 6, 1, "#ffffff")
+    for x, y, q in team: p.paste(q, x, y)
+    rng = np.random.default_rng(4)
+    for x, y, q in team:                                                                                   # up to the ankles in it
+        for k in range(4, 22):
+            h = int(rng.integers(0, 3)); p.rect(x + k, y + 50 - h, 1, h + 1, "#ffffff" if rng.random() < .55 else "#dde7f8")
+    return p

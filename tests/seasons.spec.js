@@ -34,20 +34,18 @@ test("whoever stands in front of the house turns the year", async ({ visit }) =>
   }
 });
 
-test("people ski at Murau in winter, and the rest of the year nobody takes up any room there", async ({ visit }) => {
+test("people ski at Murau in winter, and the slope with its postcard stays all year", async ({ visit }) => {
   const site = await visit({ at: "?season=winter" }), austria = () => site.page.evaluate(() => theMap.surprises().filter((q) => q.c === "Austria").map((q) => q.f[0]));
-  const landmarks = await site.page.evaluate(() => theMap.markers().length);
   const seen = new Set();
   for (let i = 0; i < 30; i++) ((await austria()).forEach((f) => seen.add(f)), await site.run(200)); // they come and go
-  expect([...seen].sort()).toEqual(["piste", "ski-green0", "ski-me0"]);
-  expect(await site.page.evaluate(() => theMap.markers().length), "it is no landmark").toBe(landmarks);
-  const at = S.winter.find((q) => q.f[0] === "piste").at;
-  await site.show(at);
-  await site.tap(at, 3);
-  expect(await site.eyes("said")).toMatch(/Murau/);
+  expect([...seen].sort()).toEqual(["ski-green0", "ski-me0"]);
+  await site.show([13.62, 48.57]);
+  await site.tap([13.62, 48.57], 5);
+  await site.run(1500);
+  await expect(site.page.locator("#panel h2")).toHaveText("Murau");
   for (const season of ["spring", "summer", "autumn"]) {
     await next(site);
-    expect([await now(site), await austria()]).toEqual([season, []]);
+    expect([await now(site), await austria(), await site.page.evaluate(() => !!theMap.spot("murau"))]).toEqual([season, [], true]);
   }
 });
 

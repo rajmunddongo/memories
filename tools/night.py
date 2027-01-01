@@ -10,6 +10,7 @@ from pixelkit import B4, Px, rgb
 PANE = "#ffe282"
 # everything that stands in lamplight, with the colours that have light behind them: windows, doors, the face of a clock
 PANES = dict(
+    piste=[],
     lush=["#dff5c8", "#ffe0a3"],
     home=[], cody=[], snowman=[], stork=[], sunflower=[], scarecrow=[], camp=[], chestnuts=[], icecream=[], crete=[], tenerife=[], basalt=[], peak=[], pisa=[], caleche=[], crayfish=[],
     amsterdam=["#ffe9a8", "#bfe3f0"], paris=["#6b4a3a"], prague=["#ffe08a"], vasa=["#ffe08a", "#2b1c22"], london=["#cdeaf4", "#fff3d6", "#8f6c38"], castle=["#e8a84c", "#8a4a3a"], portofino=["#2f5a6a"],

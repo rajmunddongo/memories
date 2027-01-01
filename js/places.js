@@ -59,6 +59,7 @@ window.MEMORIES = {
     { id: "reynisfjara", country: "iceland", sprite: "basalt", name: { en: "Reynisfjara", hu: "Reynisfjara" }, at: [-19.8, 63.95] },
     { id: "bari", country: "italy", sprite: "bari", name: { en: "Bari", hu: "Bari" }, at: [16.6, 41.1] },
     { id: "lower-austria", country: "austria", sprite: "peak", name: { en: "Lower Austria", hu: "Alsó-Ausztria" }, at: [15.7, 48.15] },
+    { id: "murau", country: "austria", sprite: "piste", name: { en: "Murau", hu: "Murau" }, at: [13.62, 48.57] }, // the skiers belong to winter, see js/seasons.js
     { id: "orava", country: "slovakia", sprite: "orava", name: { en: "Orava Castle", hu: "Árva vára" }, at: [18.8, 48.8] },
     { id: "krakow", country: "poland", sprite: "krakow", name: { en: "Kraków", hu: "Krakkó" }, at: [21.2, 51.2] },
     { id: "neuschwanstein", country: "germany", sprite: "castle", name: { en: "Neuschwanstein", hu: "Neuschwanstein" }, at: [10.75, 47.4] },
@@ -275,6 +276,12 @@ window.MEMORIES = {
       place: { en: "Neuschwanstein, Germany", hu: "Neuschwanstein, Németország" },
       text: { en: "Fairy-tale castle, real snow, completely wrong shoes.", hu: "Mesebeli kastély, igazi hó, teljesen rossz cipő." },
       alt: { en: "Rajmi and a friend in the snow, Neuschwanstein castle behind them", hu: "Rajmi és egy barátja a hóban, mögöttük a neuschwansteini kastély" },
+    },
+    {
+      id: "murau", landmark: "murau", date: "2026-12-20", upright: true, // this winter; the day is a guess, it only decides the order
+      place: { en: "Murau, Austria", hu: "Murau, Ausztria" },
+      text: { en: "", hu: "" },
+      alt: { en: "Four friends in ski gear, arm in arm on the snow, mountains behind them", hu: "Négy barát síruhában, egymást átkarolva a hóban, mögöttük hegyek" },
     },
   ],
 

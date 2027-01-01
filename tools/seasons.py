@@ -138,14 +138,18 @@ def rider(f):
     return art([["..RR...", ".RRRR..", ".FFFF..", ".BBBB..", "BBBBBnn", "nnnnnn.", ".n..n.."], ["RR.....", "RRR....", "FFF....", "BBBB...", "BBBBnn.", "nnnnnn.", ".n..n.."]][f])
 
 
-def piste():
-    """The slope at Murau, next to the Austrian mountain. MOVES.ski in js/map.js knows the same curve."""
+def piste(season="winter"):
+    """The slope at Murau, next to the Austrian mountain. MOVES.ski in js/map.js knows the same curve. Without snow a cow lives there."""
+    W, w, s = dict(winter=(P["W"], P["w"], P["s"]), spring=("#c3e683", "#93cb5b", "#6bab42"), summer=("#a3d660", "#79ba47", "#589838"), autumn=("#e6bd62", "#ca9643", "#a67533"))[season]
     p = Px(28, 17)
     top = lambda x: 15 - 8 * ((min(max(x, 1), 26) - 1) / 25) ** 1.15
     for x in range(1, 27):
         y = round(top(x)) - (2 if x in (13, 14) else 1 if x in (15, 16) else 0)      # with a little jump
-        p.rect(x, y, 1, 16 - y, P["W"]); p.rect(x, y + 3 + x % 3 // 2, 1, max(0, 13 - y - x % 3 // 2), P["w"]); p.rect(x, y + 6, 1, max(0, 10 - y), P["s"])
+        p.rect(x, y, 1, 16 - y, W); p.rect(x, y + 3 + x % 3 // 2, 1, max(0, 13 - y - x % 3 // 2), w); p.rect(x, y + 6, 1, max(0, 10 - y), s)
     p.outline(INK)
+    if season != "winter":
+        p.rows(14, 2, ["......b.b", ".wwbbwwww", "bwwbbwwKw", ".wwwwwwpp", ".K.K..K.K"], {"w": "#ffffff", "b": "#8a5a3c", "K": INK, "p": "#f0a58e"})
+        return p
     for x, c in ((20, "R"), (8, "B")):                    # two gates, too thin for an outline
         y = round(top(x))
         p.rect(x, y - 6, 1, 6, INK); p.rect(x + 1, y - 6, 3, 2, P[c]); p.rect(x + 1, y - 4, 2, 1, P[c])
@@ -564,6 +568,8 @@ def sprites(s):
     o["bunny-left0"], o["bunny-left1"] = o["bunny0"], o["bunny1"]
     o["bunny-right0"], o["bunny-right1"] = o.pop("bunny0").flipped(), o.pop("bunny1").flipped()
     o["piste"] = piste()
+    for when in ("spring", "summer", "autumn"):
+        o[when + ":piste"] = piste(when)
     for i in range(2):
         o[f"ski-me{i}"], o[f"ski-green{i}"] = ski("me", i), ski("green", i)
     o["skater"], o["pond"], o["hill"], o["chestnuts"] = skater(), pond(), hill(), cart("nuts")

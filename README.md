@@ -154,7 +154,7 @@ Tap everybody and see what they say. All year round:
 - Hold the moon: the four seasons. In spring six painted eggs are hidden for the bunny
 - Our house leads to Hungary, the Parliament there to Budapest, and the backpack in the corner to the bag
 
-*Winter:* Winter! / Happy New Year! / Again! Again! / I meant to do that. / You've got mail. / Murau! Fresh snow, first run. / Murau! My legs say stop, the lift says one more. / Murau! Where are the brakes on these? / Careful, they're hot! / They suit me. / Who needs snow? / Nice and cool. / Excuse me, which way is south? / Ho ho ho!
+*Winter:* Winter! / Happy New Year! / Again! Again! / I meant to do that. / You've got mail. / Murau! My legs say stop, the lift says one more. / Murau! Where are the brakes on these? / Careful, they're hot! / They suit me. / Who needs snow? / Nice and cool. / Excuse me, which way is south? / Ho ho ho!
 
 *Spring:* Spring! / Seen my eggs? There are six. / Baa! / Special delivery!
 

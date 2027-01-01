@@ -83,7 +83,6 @@
       { c: "Poland", at: [18.2, 53.1], f: ["pond"] },
       { c: "Poland", at: [18.2, 52.95], f: ["skater"], go: "skate", burst: "snow", say: { en: "I meant to do that.", hu: "Ez direkt volt." } },
       { c: "United Kingdom", at: [-2.8, 54], f: ["robin0", "robin0", "robin0", "robin1", "robin1"], ms: 700, burst: "hearts", say: { en: "You've got mail.", hu: "Leveled jött." } },
-      { c: "Austria", at: [13.62, 48.57], f: ["piste"], burst: "snow", say: { en: "Murau! Fresh snow, first run.", hu: "Murau! Friss hó, első csúszás." } },
       { c: "Austria", at: [13.62, 48.57], f: ["ski-me0", "ski-me1"], ms: 420, go: "ski", late: 0, still: 780, front: 1, burst: "snow", say: { en: "Murau! My legs say stop, the lift says one more.", hu: "Murau! A lábam szerint elég volt, a lift szerint még egy kör." } },
       { c: "Austria", at: [13.62, 48.57], f: ["ski-green0", "ski-green1"], ms: 300, go: "ski", late: 0.5, still: 5260, front: 1, burst: "snow", say: { en: "Murau! Where are the brakes on these?", hu: "Murau! Hol van ezeken a fék?" } },
       { c: "Italy", at: [13.3, 42.05], f: ["chestnuts"], glow: true, burst: "sparks", say: { en: "Careful, they're hot!", hu: "Vigyázz, forró!" } },

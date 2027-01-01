@@ -133,7 +133,7 @@ STAMPS = {  # file: sprite, lettering, date of the first photo there, shape, ink
 DAY, DUSK, GREY, SNOW, NIGHT, HOT = ["#4f9fdb", "#8fcfee", "#d8f1ee", "#fff0c8"], ["#57337a", "#c75a80", "#f68f6c", "#ffd795"], ["#7f9fc0", "#a9c3da", "#d5e2ec"], ["#8fb7de", "#c9def0", "#ffffff"], ["#12143c", "#2b2560", "#57337a"], ["#7fc4e0", "#c9e6e0", "#fbe6b8", "#f9c987"]
 POSTAGE = {"crete": ("HELLAS", DUSK), "amsterdam": ("NEDERLAND", NIGHT), "paris": ("FRANCE", GREY), "prague": ("ČESKO", DAY), "vasa": ("SVERIGE", ["#3a2a3f", "#6b4a4a", "#b9774a"]),
            "tenerife": ("ESPAÑA", DAY), "london": ("UK", GREY), "cruise": ("M. MUSICA", DUSK), "castle": ("DEUTSCHLAND", SNOW),
-           "caleche": ("TUNISIE", HOT), "crayfish": ("SVERIGE", ["#1c3f86", "#3f74c4", "#8fb7e4"]), "portofino": ("ITALIA", DAY), "ibiza": ("ESPAÑA", DAY), "peak": ("ÖSTERREICH", DAY, "hohewand"), "mosque": ("ABU DHABI", HOT), "dubai": ("DUBAI", DUSK),
+           "caleche": ("TUNISIE", HOT), "crayfish": ("SVERIGE", ["#1c3f86", "#3f74c4", "#8fb7e4"]), "portofino": ("ITALIA", DAY), "piste": ("ÖSTERREICH", DAY), "ibiza": ("ESPAÑA", DAY), "peak": ("ÖSTERREICH", DAY, "hohewand"), "mosque": ("ABU DHABI", HOT), "dubai": ("DUBAI", DUSK),
            "basalt": ("ÍSLAND", DAY), "bari": ("ITALIA", DAY), "orava": ("SLOVENSKO", GREY), "krakow": ("POLSKA", ["#1b3a92", "#3a69c4", "#8fb3e6"]), "brandenburg": ("DEUTSCHLAND", ["#184a98", "#2f7fcc", "#76b8ec"]),
            # the towns of Hungary
            "church": ("MAGYARORSZÁG", DAY), "parliament": ("MAGYARORSZÁG", DUSK), "tihany": ("MAGYARORSZÁG", DAY), "esztergom": ("MAGYARORSZÁG", DAY), "gyor": ("MAGYARORSZÁG", GREY), "sopron": ("MAGYARORSZÁG", GREY), "keszthely": ("MAGYARORSZÁG", DAY),
