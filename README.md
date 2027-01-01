@@ -85,7 +85,7 @@ It writes `photos/paris.jpg`. The "See the photo" button shows up as soon as tha
 
 ## What happens now and then
 
-Every visit rolls the dice, and at most one thing happens. Nobody's first visit is disturbed, except on the real days. **To see one right away, add its name to the address: `?event=ragnarok`.** With `?event=none` nothing happens. Hold the passport button for five seconds and a hidden page lists them all, ready to be started, with the easter eggs on its second tab. And there is another secret: tap the title seven times, and one of the mythic ones comes at once.
+Every visit rolls the dice, and at most one thing happens. Nothing happens by itself on somebody's first visit, not even on the real days. **To see one right away, add its name to the address: `?event=ragnarok`.** With `?event=none` nothing happens. Hold the passport button for five seconds and a hidden page lists them all, ready to be started, with the easter eggs on its second tab. And there is another secret: tap the title seven times, and one of the mythic ones comes at once.
 
 | `?event=` | When | What happens |
 |---|---|---|

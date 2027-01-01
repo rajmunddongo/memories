@@ -64,9 +64,9 @@
   function roll(day, dice, seen = {}) {
     const list = LIST.filter((e) => !seen.calm || e.still), one = (list) => list[Math.min(list.length - 1, Math.floor(dice() * list.length))] || null;
     const real = list.filter((e) => e.days && day >= e.days[0] && day <= e.days[e.days.length - 1]), today = real.find((e) => e.days.length === 1);
+    if (seen.first) return null; // whoever comes for the first time gets to know the map as it is
     if (today) return today;
     if (real.length && dice() < CHANCE.real) return one(real);
-    if (seen.first) return null; // whoever comes for the first time gets to know the map as it is
     let n = dice();
     for (const k of ["mythic", "legendary", "rare", "common"]) if ((n -= CHANCE[k]) < 0) return one(list.filter((e) => e.chance === k && e.id !== seen.last));
     return null;

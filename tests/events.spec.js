@@ -23,7 +23,7 @@ test("the dice: at most one thing, as often as promised, and never on the first 
 });
 
 test("the real days", () => {
-  for (const [day, id] of [["2027-01-15", "unix"], ["2027-04-01", "puskas"], ["2027-08-02", "eclipse"], ["2027-08-07", "asteroid"], ["2027-08-13", "friday13"]]) expect(roll(day, { first: true })[id], day).toBeCloseTo(1, 5);
+  for (const [day, id] of [["2027-01-15", "unix"], ["2027-04-01", "puskas"], ["2027-08-02", "eclipse"], ["2027-08-07", "asteroid"], ["2027-08-13", "friday13"]]) expect([roll(day)[id], roll(day, { first: true })[id]], day).toEqual([expect.closeTo(1, 5), undefined]);
   for (const [day, id] of [["2027-02-24", "falun"], ["2027-05-15", "burgas"], ["2027-07-18", "cyclists"], ["2027-08-01", "race"], ["2027-12-19", "handball"]]) expect(roll(day)[id], day).toBeGreaterThan(0.2);
   expect(roll("2028-08-02").eclipse).toBeUndefined();
 });
