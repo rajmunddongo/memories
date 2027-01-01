@@ -3,7 +3,7 @@ const { execSync, spawnSync } = require("child_process");
 const git = (what) => execSync("git " + what, { encoding: "utf8" }).split("\n").filter(Boolean);
 
 const RULES = [
-  [/^js\/places|^photos\/|^img\/(postcards|stamps)\//, "data", "postcards"],
+  [/^js\/places|^photos\/|^img\/(postcards|stamps)\//, "data", "postcards", "map"],
   [/^js\/(hungary|magyar)|^img\/hungary\//, "data", "hungary"],
   [/^js\/(budapest|pesti)|^img\/budapest\//, "data", "budapest"],
   [/^js\/backpack|^img\/home\//, "data", "backpack"],

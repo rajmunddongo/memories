@@ -142,6 +142,8 @@ test("at night the light falls on the ground, and every building keeps its dark 
 
 test("the lights go on one after the other, beginning at our house", async ({ visit }) => {
   const site = await visit({ at: "?season=summer", size: DESK });
+  await site.page.evaluate(() => theMap.select("neuschwanstein")); // from here London and our house are both in view
+  await site.run(3000);
   await site.click("#night", 1200);
   const dusk = await buildings(site);
   await site.run(4000);
@@ -181,7 +183,8 @@ test("nothing moves for those who asked for calm", async ({ visit }) => {
   const b = await look();
   await site.run(9000);
   expect(await look(), "and no star falls").toBe(b);
-  await site.click(".panel .btn.gold");
+  await site.page.evaluate(() => (location.hash = "#neuschwanstein")); // not every postcard has a photo
+  await site.run(1500);
   await site.click("#photo");
   expect(await site.page.locator("img.real").count(), "the photo is there at once").toBe(1);
 });
